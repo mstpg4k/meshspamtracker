@@ -1,0 +1,258 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MeshSpamTracker T114 setup</title>
+<style>
+body{font-family:system-ui,Segoe UI,Arial,sans-serif;background:#111;color:#eee;margin:0;padding:16px;max-width:820px;margin:auto}
+h1{font-size:22px;margin:4px 0 2px}h2{font-size:16px;margin:0 0 8px}
+.card{background:#1c1c1c;border:1px solid #333;border-radius:10px;padding:14px;margin:12px 0}
+label{display:block;font-size:13px;color:#bbb;margin-top:10px}
+input,select{width:100%;box-sizing:border-box;padding:9px;border-radius:6px;border:1px solid #444;background:#222;color:#eee;font-size:15px}
+button{padding:10px 14px;border-radius:6px;border:0;background:#2a6df4;color:#fff;font-size:15px;margin:6px 6px 0 0;cursor:pointer}
+button.g{background:#444}button.r{background:#a33}button:disabled{opacity:.4;cursor:default}
+.row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
+#msg{white-space:pre-wrap;font-family:Consolas,monospace;font-size:12px;color:#9c9;max-height:150px;overflow:auto;background:#000;padding:8px;border-radius:6px}
+.warn{background:#3a2a00;border-color:#a70}
+@media(max-width:560px){.row{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<div style="font-size:13px;margin-bottom:6px"><a href="../" style="color:#8ab4ff">&larr; meshspamtracker.org</a></div><h1>MeshSpamTracker T114 setup</h1>
+<div class="hint"><b>USB (computer):</b> connect the Heltec T114 with a USB data cable, press "Connect by USB" and pick the port named "MeshSpamTracker T114". Chrome or Edge on a computer.<br>
+<b>Bluetooth (Android phone or computer, firmware 2.7.0 or newer):</b> on the board, press the button until the BLUETOOTH screen shows, hold the button 1 second to switch Bluetooth on, then press "Connect by Bluetooth" here and pick the device named T114-XXXX. Bluetooth switches itself off after 10 minutes without a connection and after every restart.</div>
+<div class="card warn" id="nows" style="display:none">This browser has neither Web Serial nor Web Bluetooth. Use Chrome or Edge on a computer, or Chrome on Android.</div>
+<div class="card warn" id="nobt" style="display:none">Bluetooth is not available on this page. Chrome only allows it on secure pages. Open it from https://meshspamtracker.org/t114/ in Chrome.</div>
+<div class="card"><button id="con" onclick="connect()">Connect by USB</button><button id="conb" onclick="connectBle()">Connect by Bluetooth</button><button class="g" id="dis" onclick="disconnect()" disabled>Disconnect</button>
+<div id="st">Not connected.</div></div>
+
+<div class="card"><h2>Live map</h2>
+<button id="lvb" class="dl" onclick="liveToggle()" disabled>Start live map</button>
+<button class="g dl" onclick="liveLoad()" disabled>Add earlier readings</button>
+<button class="g" onclick="mapZoom(1)">+</button><button class="g" onclick="mapZoom(-1)">&minus;</button>
+<button class="g" id="fol" onclick="mapFollow()">Following me</button>
+<div id="lvi" class="hint">Needs firmware 2.8.0. Each new spam or bot message appears as a dot where the board received it.</div>
+<canvas id="map" style="width:100%;height:60vh;margin-top:8px;border-radius:8px;background:#0b0f14;touch-action:none;display:block"></canvas>
+<div class="hint"><span style="color:#39f">&#9679;</span> below &minus;110 &nbsp;<span style="color:#3dd">&#9679;</span> &minus;110 &nbsp;<span style="color:#ee3">&#9679;</span> &minus;100 &nbsp;<span style="color:#f93">&#9679;</span> &minus;90 &nbsp;<span style="color:#f33">&#9679;</span> &minus;80 dBm or better. Big dot with a white ring = heard directly. Square = bot. White line = your path. Star = strongest reading.<br>Background map &copy; OpenStreetMap contributors (needs mobile data; the dots work without it). The dots show where you were, not where the sender is.</div></div>
+
+<div class="card"><h2>Radio</h2>
+<label>MeshCore preset</label><select id="pre" onchange="usePre()"><option value="-1">Custom / pick a preset...</option></select>
+<div class="row"><div><label>Frequency MHz</label><input id="freq" inputmode="decimal"></div>
+<div><label>Bandwidth kHz</label><select id="bw"><option>7.8</option><option>10.4</option><option>15.6</option><option>20.8</option><option>31.25</option><option>41.7</option><option selected>62.5</option><option>125</option><option>250</option><option>500</option></select></div>
+<div><label>Spreading factor</label><select id="sf"><option>5</option><option>6</option><option selected>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
+<div><label>Coding rate</label><select id="cr"><option selected>5</option><option>6</option><option>7</option><option>8</option></select></div></div>
+<div class="hint">Use the same values as the mesh you want to listen to. The board only receives, it never transmits. Check that your T114 is the right hardware for the band (868/915 MHz and 433 MHz are different boards).</div></div>
+
+<div class="card"><h2>What to track</h2>
+<label>Spam channel hashes (hex, comma separated)</label><input id="chans" placeholder="e.g. 11,81">
+<label>Spam message lengths (ciphertext bytes, empty = any)</label><input id="lens" placeholder="e.g. 96,128">
+<label>Path hash size rule</label><select id="hs"><option value="0">off</option><option value="1">channel messages with 1-byte path hashes count as spam</option><option value="2">channel messages with 2-byte path hashes count as spam</option><option value="3">channel messages with 3-byte path hashes count as spam</option></select>
+<label>Bot sender names (comma separated, lookalike letters are matched)</label><input id="bot" placeholder="e.g. spambot">
+<label>Keywords in readable messages (comma separated)</label><input id="kw">
+<label>Repeaters to ignore for "direct" (hex, comma separated)</label><input id="ign" placeholder="your own / nearby repeaters, e.g. a1,b2">
+<label>Extra channel key (optional, hex or base64)</label><input id="xkey"></div>
+
+<div class="card"><h2>Field options</h2>
+<div class="row2"><div><label>Automatic new stop every (metres, 0 = off)</label><input id="auto" inputmode="numeric" value="0"></div>
+<div><label>Compass uses readings of the last (minutes)</label><input id="win" inputmode="numeric" value="30"></div></div>
+<div class="row2"><div><label>Packet log keeps</label><select id="logall"><option value="0">tracked packets only (spam and bot)</option><option value="1">every packet (fills up in minutes on a busy mesh)</option></select></div>
+<div><label>Screen</label><select id="flip"><option value="0">normal</option><option value="1">upside down</option></select></div></div>
+<button onclick="save()" id="sv" disabled>Save to the board</button>
+<button class="g" onclick="expS()">Export settings file</button>
+<button class="g" onclick="document.getElementById('imp').click()">Import settings file</button>
+<input type="file" id="imp" accept=".json,application/json" style="display:none" onchange="impS(this)">
+<div class="hint">Import also accepts the settings file exported by the Heltec V3 version. The board restarts after saving.</div></div>
+
+<div class="card"><h2>Data</h2>
+<button onclick="grab('log','csv')" class="dl" disabled>Download packet log</button>
+<button onclick="grab('stops','csv')" class="dl" disabled>Download stops table</button>
+<br><button onclick="grab('kml','kml')" class="dl" disabled>Stops map (KML)</button>
+<button onclick="stopsGpx()" class="dl" disabled>Stops (GPX)</button>
+<button onclick="readingsFile('kml')" class="dl" disabled>Readings map (KML)</button>
+<button onclick="readingsFile('gpx')" class="dl" disabled>Readings (GPX)</button><br>
+<button class="g dl" onclick="send('stop')" disabled>New stop</button>
+<button class="r dl" onclick="clr()" disabled>Clear log and stops</button>
+<button class="g dl" onclick="dfu()" disabled>Update firmware...</button>
+<div class="hint">KML opens in Google Earth and can be imported into Google My Maps. GPX is for other mapping and GPS apps. "Stops" has one point per stop; "Readings" has one point per spam or bot message, coloured by signal strength.</div>
+<div class="hint">Over Bluetooth the packet log can take a minute to download; the board does not listen to the mesh while it is sending. Firmware update always needs the USB cable.</div>
+<div class="hint">Firmware update: the board restarts as a USB drive. Copy the new .uf2 file onto that drive and it restarts by itself. Settings are kept.</div></div>
+
+<div class="card"><h2>Messages</h2><div id="msg"></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const PRESETS=[['Australia',915.8,250,10,5,2],['Australia (Narrow)',916.575,62.5,7,7,2],['Australia (Mid)',915.075,125,9,5,2],['Australia: SA, WA',923.125,62.5,8,8,2],['Australia: QLD',923.125,62.5,8,5,2],['Brazil',923.125,62.5,8,8,0],['Canada',910.525,62.5,7,5,3],['Costa Rica',910.525,125,11,5,0],['EU/UK (Narrow)',869.618,62.5,8,8,0],['EU/UK (Deprecated)',869.525,250,11,5,0],['Czech Republic (Narrow)',869.432,62.5,7,5,2],['EU 433MHz (Long Range)',433.65,250,11,5,0],['EU 433MHz (Narrow)',433.65,62.5,8,8,0],['Hungary',869.618,62.5,7,5,2],['Netherlands',869.618,62.5,7,5,0],['Netherlands (Limburg)',869.618,62.5,8,8,2],['New Zealand (Narrow)',917.375,62.5,7,5,2],['New Zealand (Gisborne)',917.375,250,11,5,1],['Portugal 433',433.375,62.5,9,6,2],['Portugal 868',869.618,62.5,7,6,2],['Slovakia',869.618,62.5,7,5,2],['Switzerland',869.618,62.5,8,8,0],['Thailand',921.0,62.5,7,5,0],['USA',910.525,62.5,7,5,0],['USA - Southern California',927.875,62.5,7,5,3],['Vietnam (Narrow)',920.25,62.5,8,5,0],['Vietnam (Deprecated)',920.25,250,11,5,0]];
+(function(){const sel=$('pre');PRESETS.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=p[0]+' · '+p[1]+' MHz SF'+p[3]+' BW'+p[2]+' CR'+p[4];sel.appendChild(o)})})();
+function usePre(){const i=+$('pre').value;if(i>=0){const p=PRESETS[i];$('freq').value=p[1];$('bw').value=String(p[2]);$('sf').value=String(p[3]);$('cr').value=String(p[4])}}
+const KEYS=['freq','bw','sf','cr','chans','lens','hs','bot','kw','ign','xkey','auto','win','logall','flip'];
+let capSeen=0,capFail=null,port=null,writer=null,reader=null,buf='',cap=null,capName='',capWait=null,lastStatus=null,filled=false,poll=null,dec=new TextDecoder();
+const NUS='6e400001-b5a3-f393-e0a9-e50e24dcca9e',NUS_RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e',NUS_TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const HAS_SER='serial' in navigator,HAS_BT='bluetooth' in navigator;
+let bdev=null,brx=null,btx=null,bq=Promise.resolve(),capTick=null,enc=new TextEncoder();
+if(!HAS_SER&&!HAS_BT)$('nows').style.display='block';else if(!HAS_BT)$('nobt').style.display=HAS_SER&&!/Android/i.test(navigator.userAgent)?'none':'block';
+function isOn(){return !!(writer||brx)}
+function log(t){const m=$('msg');m.textContent+=t+'\n';m.scrollTop=m.scrollHeight}
+function ui(on){$('con').disabled=on||!HAS_SER;$('conb').disabled=on||!HAS_BT;$('dis').disabled=!on;$('sv').disabled=!on;document.querySelectorAll('.dl').forEach(b=>b.disabled=!on)}
+async function connect(){
+ try{port=await navigator.serial.requestPort();await port.open({baudRate:115200});
+  try{await port.setSignals({dataTerminalReady:true,requestToSend:true})}catch(e){}
+  writer=port.writable.getWriter();readLoop();ui(true);filled=false;$('st').textContent='Connected, waiting for the board...';
+  await send('time '+Math.floor(Date.now()/1000));await send('get');
+  poll=setInterval(()=>{if(!cap)send('get')},3000);
+ }catch(e){log('Could not connect: '+e.message)}
+}
+async function connectBle(){
+ try{bdev=await navigator.bluetooth.requestDevice({filters:[{services:[NUS]},{namePrefix:'T114-'}],optionalServices:[NUS]});
+  $('st').textContent='Connecting to '+(bdev.name||'the board')+'...';
+  bdev.addEventListener('gattserverdisconnected',onBleGone);
+  const g=await bdev.gatt.connect(),sv=await g.getPrimaryService(NUS);
+  const rx=await sv.getCharacteristic(NUS_RX);btx=await sv.getCharacteristic(NUS_TX);
+  btx.addEventListener('characteristicvaluechanged',e=>feed(e.target.value));
+  await btx.startNotifications();brx=rx;bq=Promise.resolve();buf='';dec=new TextDecoder();
+  ui(true);filled=false;$('st').textContent='Connected by Bluetooth, waiting for the board...';
+  await send('time '+Math.floor(Date.now()/1000));await send('get');
+  poll=setInterval(()=>{if(!cap&&!capWait)send('get')},5000);
+ }catch(e){log('Bluetooth: '+e.message);if(bdev&&!brx){try{bdev.removeEventListener('gattserverdisconnected',onBleGone);if(bdev.gatt.connected)bdev.gatt.disconnect()}catch(x){}bdev=null;btx=null;if(!writer)$('st').textContent='Not connected.'}}
+}
+function onBleGone(){if(!bdev)return;log('Bluetooth connection closed.');bleDrop()}
+function bleDrop(){liveOff();clearInterval(poll);const d=bdev;bdev=null;brx=null;btx=null;try{if(d){d.removeEventListener('gattserverdisconnected',onBleGone);if(d.gatt.connected)d.gatt.disconnect()}}catch(e){}
+ if(capWait){clearInterval(capTick);capWait=null;cap=null;if(capFail)capFail(new Error('closed'))}ui(false);$('st').textContent='Not connected.'}
+function feed(v){buf+=dec.decode(v,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).replace(/\r$/,'');buf=buf.slice(i+1);onLine(line)}}
+function bleSend(l){const d=enc.encode(l+'\n'),c=brx;
+ bq=bq.then(async()=>{for(let i=0;i<d.length&&brx===c;i+=20)await c.writeValue(d.slice(i,i+20))}).catch(e=>{log('Bluetooth write failed: '+e.message)});return bq}
+async function disconnect(){if(bdev){bleDrop();return}liveOff();clearInterval(poll);try{if(reader)await reader.cancel()}catch(e){}try{if(writer)writer.releaseLock()}catch(e){}try{if(port)await port.close()}catch(e){}port=writer=reader=null;ui(false);$('st').textContent='Not connected.'}
+async function send(l){if(brx)return bleSend(l);if(!writer)return;try{await writer.write(new TextEncoder().encode(l+'\n'))}catch(e){log('Write failed: '+e.message);disconnect()}}
+async function readLoop(){
+ try{reader=port.readable.getReader();
+  for(;;){const {value,done}=await reader.read();if(done)break;feed(value)}
+ }catch(e){log('Connection closed: '+e.message)}
+ finally{try{reader.releaseLock()}catch(e){}if(port)disconnect()}
+}
+function onLine(l){
+ if(l.startsWith('#RD ')){onRd(l.slice(4));return}
+ if(l.startsWith('#POS ')){onPos(l.slice(5));return}
+ if(cap!==null){capSeen=Date.now();if(l==='#END '+capName){const c=cap;cap=null;if(capWait)capWait(c);capWait=null}else cap.push(l);return}
+ if(l.startsWith('#BEGIN ')){capName=l.slice(7);cap=[];return}
+ if(l.startsWith('#STATUS ')){try{onStatus(JSON.parse(l.slice(8)))}catch(e){log('Bad status line')}return}
+ if(l.startsWith('#PKT '))return;
+ if(l.length)log(l);
+}
+function onStatus(s){lastStatus=s;
+ if(!filled){for(const k of KEYS)if(s[k]!==undefined&&$(k))$(k).value=String(k=='freq'?(s.freq?+s.freq.toFixed(4):''):k=='bw'?+s.bw:s[k]);filled=true;matchPre()}
+ const gps=s.gpsAlive?(s.gps==2?'fix, '+s.sats+' satellites ('+s.lat+', '+s.lon+')':s.gps==1?'weak fix':'no fix yet ('+s.sats+' satellites)'):'no data from the GPS module (bytes on pin A '+s.gpsA+', pin B '+s.gpsB+', speed '+s.gpsBaud+')';
+ const tm=s.t&&s.t!='0'?new Date(Number(s.t)).toLocaleString()+' ('+['','mesh','computer','GPS'][s.src]+' clock)':'no clock yet';
+ $('st').innerHTML='';const add=t=>{const d=document.createElement('div');d.textContent=t;$('st').appendChild(d)};
+ add('Firmware '+s.fw+' · '+(s.freq?(s.radio?'radio listening on '+s.freq+' MHz':'RADIO FAILED (error '+s.radioErr+')'):'radio not set up yet')+(s.fs?'':' · SETTINGS STORAGE FAILED'));
+ add('Packets '+s.pk+' · CRC errors '+s.crc+' · spam '+s.spam+' ('+s.copies+' copies) · bot '+s.bots+' · stop '+s.stop);
+ add('GPS: '+gps);add('Clock: '+tm+' · battery '+(s.bat?s.batPct+'% ('+(s.bat/1000).toFixed(2)+' V)':'not read')+' · log '+s.logPct+'% full');
+}
+function matchPre(){const f=+$('freq').value,b=+$('bw').value,sf=+$('sf').value,cr=+$('cr').value;const i=PRESETS.findIndex(p=>Math.abs(p[1]-f)<0.0005&&p[2]==b&&p[3]==sf&&p[4]==cr);$('pre').value=String(i)}
+function clean(v){return String(v).replace(/[\r\n]/g,' ').trim()}
+async function save(){
+ const f=+$('freq').value;if(!(f>=150&&f<=960)){alert('Enter the frequency in MHz (150 to 960).');return}
+ for(const k of KEYS){await send('set '+k+'='+clean($(k).value));await new Promise(r=>setTimeout(r,brx?120:40))}
+ const bt=!!brx;await send('save');log(bt?'Settings sent. The board restarts with Bluetooth off; switch it on again at the board to reconnect.':'Settings sent. The board restarts; press Connect again in a few seconds.');
+}
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+function fetchLines(what){return new Promise((res,rej)=>{if(cap||capWait){log('Still busy with the previous download.');rej(new Error('busy'));return}
+ capSeen=Date.now();capFail=rej;
+ capTick=setInterval(()=>{if(cap&&brx)$('st').textContent='Downloading by Bluetooth... '+cap.length+' lines';
+  if(Date.now()-capSeen>30000){clearInterval(capTick);capWait=null;cap=null;log('No answer from the board.');rej(new Error('timeout'))}},1000);
+ capWait=lines=>{clearInterval(capTick);res(lines.map(x=>x.replace(/ +$/,'')))};send(what)})}
+function band(){return lastStatus?Math.floor(lastStatus.freq):0}
+async function grab(what,ext){try{const lines=await fetchLines(what);dl('meshspamtracker_t114_'+what+'_'+band()+'.'+ext,lines.join('\n')+'\n',ext=='kml'?'application/vnd.google-earth.kml+xml':'text/csv');log('Downloaded '+what+' ('+lines.length+' lines).')}catch(e){}}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function iso(ms){const n=Number(ms);return n>0?new Date(n).toISOString():''}
+const GPXH='<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="MeshSpamTracker" xmlns="http://www.topografix.com/GPX/1/1">';
+function stopsGpxText(lines){let g=GPXH+'<metadata><name>MeshSpamTracker stops</name></metadata>',n=0;
+ for(const l of lines.slice(1)){const c=l.split(',');if(c.length<20||!c[18]||!c[19])continue;n++;
+  g+='<wpt lat="'+c[18]+'" lon="'+c[19]+'">'+(iso(c[2])?'<time>'+iso(c[2])+'</time>':'')+'<name>#'+c[0]+' '+esc(c[1])+(+c[12]?' '+c[13]+' dBm':'')+'</name><desc>spam '+c[3]+', direct '+c[12]+(+c[12]?' (best '+c[13]+' dBm)':'')+(+c[3]?', best of all '+c[5]+' dBm':'')+', bot '+c[9]+', bot direct '+c[16]+'</desc></wpt>'}
+ return{text:g+'</gpx>',n}}
+function readings(lines){const P=[];for(const l of lines){if(!l||l[0]=='#'||l.startsWith('epoch_ms'))continue;const c=l.split(',');if(c.length<24||c[16]!='1'||!c[22]||!c[23])continue;
+  if(c[15]!='1'&&c[20]!='1')continue;P.push({la:c[22],lo:c[23],r:+c[4],t:c[0],b:c[20]=='1',d:c[21]=='1'})}return P}
+function readingsKmlText(P){let lo=1e9,hi=-1e9;for(const p of P){lo=Math.min(lo,p.r);hi=Math.max(hi,p.r)}
+ const col=['ffff0000','ffffaa00','ff00ffff','ff00aaff','ff0000ff'];
+ let k='<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>MeshSpamTracker readings</name>';
+ col.forEach((c,i)=>{k+='<Style id="s'+i+'"><IconStyle><color>'+c+'</color><scale>0.7</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/shaded_dot.png</href></Icon></IconStyle><LabelStyle><scale>0.6</scale></LabelStyle></Style>'});
+ for(const p of P){const i=hi>lo?Math.min(4,Math.floor((p.r-lo)/(hi-lo)*5)):4;
+  k+='<Placemark><name>'+p.r+'</name><description>'+(p.b?'bot':'spam')+(p.d?', direct':', relayed')+(iso(p.t)?', '+iso(p.t):'')+'</description><styleUrl>#s'+i+'</styleUrl><Point><coordinates>'+p.lo+','+p.la+',0</coordinates></Point></Placemark>'}
+ return k+'</Document></kml>'}
+function readingsGpxText(P){let g=GPXH+'<metadata><name>MeshSpamTracker readings</name></metadata>';
+ for(const p of P)g+='<wpt lat="'+p.la+'" lon="'+p.lo+'">'+(iso(p.t)?'<time>'+iso(p.t)+'</time>':'')+'<name>'+p.r+'</name><desc>'+(p.b?'bot':'spam')+(p.d?', direct':', relayed')+', '+p.r+' dBm</desc></wpt>';
+ g+='<trk><name>Path of the readings</name><trkseg>';for(const p of P)g+='<trkpt lat="'+p.la+'" lon="'+p.lo+'">'+(iso(p.t)?'<time>'+iso(p.t)+'</time>':'')+'</trkpt>';
+ return g+'</trkseg></trk></gpx>'}
+async function stopsGpx(){try{const o=stopsGpxText(await fetchLines('stops'));if(!o.n){log('No stop has a GPS position yet.');return}dl('meshspamtracker_t114_stops_'+band()+'.gpx',o.text,'application/gpx+xml');log('Downloaded stops GPX ('+o.n+' stops).')}catch(e){}}
+async function readingsFile(kind){try{const P=readings(await fetchLines('log'));if(!P.length){log('The log has no spam or bot reading with a GPS position yet.');return}
+ dl('meshspamtracker_t114_readings_'+band()+'.'+kind,kind=='kml'?readingsKmlText(P):readingsGpxText(P),kind=='kml'?'application/vnd.google-earth.kml+xml':'application/gpx+xml');log('Downloaded readings '+kind.toUpperCase()+' ('+P.length+' readings).')}catch(e){}}
+function clr(){if(confirm('Delete the packet log and all stops on the board?'))send('clear')}
+function dfu(){if(brx){alert('Firmware update needs the USB cable: connect the board to a computer.');return}if(confirm('Restart the board into update mode? A USB drive will appear; copy the new .uf2 file onto it.'))send('dfu')}
+// ---------------- live map ----------------
+const LV={on:false,P:[],trk:[],me:null,z:16,cx:null,cy:null,follow:true,noGps:0,lastAt:0,tiles:new Map(),raf:0,lock:null,tick:null};
+const COLS=['#39f','#3dd','#ee3','#f93','#f33'];
+function rcol(r){return COLS[r<-110?0:r<-100?1:r<-90?2:r<-80?3:4]}
+function mx(lon,z){return (lon+180)/360*256*Math.pow(2,z)}
+function my(lat,z){const s=Math.sin(lat*Math.PI/180);return (0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256*Math.pow(2,z)}
+function distM(a,b,c,d){const R=6371000,p=Math.PI/180,x=(d-b)*p*Math.cos((a+c)/2*p),y=(c-a)*p;return Math.sqrt(x*x+y*y)*R}
+function liveBest(){let b=null;for(const p of LV.P)if(!b||p.r>b.r||(p.r==b.r&&p.d&&!b.d))b=p;return b}
+function onRd(t){const c=t.split(',');if(c.length<8)return;const r=+c[1];if(!isFinite(r))return;LV.lastAt=Date.now();LV.last={r,b:c[3]=='1',d:c[4]=='1'};
+ if(c[6]===''||c[7]===''){LV.noGps++}else{const la=+c[6],lo=+c[7];if(isFinite(la)&&isFinite(lo)){LV.P.push({la,lo,r,b:c[3]=='1',d:c[4]=='1',t:c[0]});if(LV.P.length>5000)LV.P.shift();if(!LV.me)LV.me={la,lo,c:-1}}}
+ liveInfo();mapDraw()}
+function onPos(t){const c=t.split(',');const la=+c[0],lo=+c[1];if(c.length<2||!isFinite(la)||!isFinite(lo)||c[0]==='')return;LV.me={la,lo,c:c.length>3?+c[3]:-1};
+ const q=LV.trk[LV.trk.length-1];if(!q||distM(q[0],q[1],la,lo)>5){LV.trk.push([la,lo]);if(LV.trk.length>5000)LV.trk.shift()}
+ liveInfo();mapDraw()}
+function liveInfo(){const b=liveBest(),e=[];
+ if(!LV.on&&!LV.P.length){return}
+ if(LV.last)e.push('Last: '+LV.last.r+' dBm '+(LV.last.b?'bot ':'')+(LV.last.d?'direct':'relayed')+(LV.lastAt?', '+Math.round((Date.now()-LV.lastAt)/1000)+' s ago':''));
+ if(b)e.push('Strongest: '+b.r+' dBm '+(b.d?'direct':'relayed')+(LV.me?', '+Math.round(distM(LV.me.la,LV.me.lo,b.la,b.lo))+' m from you':''));
+ e.push(LV.P.length+' readings on the map'+(LV.noGps?' ('+LV.noGps+' more had no GPS position)':''));
+ if(LV.on&&!LV.me)e.push('waiting for a GPS position from the board');
+ $('lvi').textContent=e.join(' · ')}
+async function liveToggle(){if(LV.on){await send('live 0');liveOff();return}
+ if(!isOn())return;LV.on=true;$('lvb').textContent='Stop live map';await send('live');
+ LV.tick=setInterval(liveInfo,1000);try{if(navigator.wakeLock)LV.lock=await navigator.wakeLock.request('screen')}catch(e){}
+ liveInfo();mapDraw()}
+function liveOff(){if(!LV.on)return;LV.on=false;clearInterval(LV.tick);$('lvb').textContent='Start live map';try{if(LV.lock)LV.lock.release()}catch(e){}LV.lock=null}
+if(typeof document.addEventListener=='function')document.addEventListener('visibilitychange',async()=>{if(LV.on&&document.visibilityState=='visible'&&navigator.wakeLock){try{LV.lock=await navigator.wakeLock.request('screen')}catch(e){}}});
+async function liveLoad(){try{const was=LV.on;const R=readings(await fetchLines('log'));const have=new Set(LV.P.map(p=>p.t+'|'+p.r));let n=0;
+  for(const p of R){const la=+p.la,lo=+p.lo;if(!isFinite(la)||!isFinite(lo)||have.has(p.t+'|'+p.r))continue;LV.P.push({la,lo,r:p.r,b:p.b,d:p.d,t:p.t});n++}
+  LV.P.sort((a,b)=>Number(a.t)-Number(b.t));if(LV.P.length>5000)LV.P.splice(0,LV.P.length-5000);
+  log('Added '+n+' earlier readings to the map.');if(!LV.me&&LV.P.length){mapFit()}liveInfo();mapDraw()}catch(e){}}
+function mapFit(){if(!LV.P.length)return;let a=90,b=-90,c=180,d=-180;for(const p of LV.P){a=Math.min(a,p.la);b=Math.max(b,p.la);c=Math.min(c,p.lo);d=Math.max(d,p.lo)}
+ const cv=$('map'),w=cv.clientWidth||320,h=cv.clientHeight||320;LV.follow=false;$('fol').textContent='Follow me';
+ for(LV.z=18;LV.z>3;LV.z--){if(mx(d,LV.z)-mx(c,LV.z)<w*0.8&&my(a,LV.z)-my(b,LV.z)<h*0.8)break}
+ LV.cx=(mx(c,LV.z)+mx(d,LV.z))/2;LV.cy=(my(a,LV.z)+my(b,LV.z))/2}
+function mapZoom(d){const nz=Math.max(3,Math.min(19,LV.z+d));if(nz==LV.z)return;if(LV.cx!=null){const f=Math.pow(2,nz-LV.z);LV.cx*=f;LV.cy*=f}LV.z=nz;mapDraw()}
+function mapFollow(){LV.follow=!LV.follow;$('fol').textContent=LV.follow?'Following me':'Follow me';if(!LV.follow&&!LV.me)mapFit();mapDraw()}
+function tile(z,x,y){const n=Math.pow(2,z);if(y<0||y>=n)return null;x=((x%n)+n)%n;const k=z+'/'+x+'/'+y;let t=LV.tiles.get(k);
+ if(!t){if(typeof Image=='undefined')return null;t=new Image();t.ok=false;t.onload=()=>{t.ok=true;mapDraw()};t.onerror=()=>{t.bad=true};t.src='https://tile.openstreetmap.org/'+k+'.png';LV.tiles.set(k,t);
+  if(LV.tiles.size>400){const first=LV.tiles.keys().next().value;LV.tiles.delete(first)}}
+ return t.ok?t:null}
+function mapDraw(){if(LV.raf)return;const run=()=>{LV.raf=0;mapPaint()};LV.raf=typeof requestAnimationFrame=='function'?requestAnimationFrame(run):setTimeout(run,0)}
+function mapPaint(){const cv=$('map');if(!cv||!cv.getContext)return;const dpr=(typeof devicePixelRatio=='number'&&devicePixelRatio)||1,w=cv.clientWidth||320,h=cv.clientHeight||320;
+ if(cv.width!=Math.round(w*dpr)||cv.height!=Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+ const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#0b0f14';g.fillRect(0,0,w,h);
+ const z=LV.z;if(LV.follow&&LV.me){LV.cx=mx(LV.me.lo,z);LV.cy=my(LV.me.la,z)}
+ if(LV.cx==null){if(LV.P.length){const p=LV.P[LV.P.length-1];LV.cx=mx(p.lo,z);LV.cy=my(p.la,z)}else{g.fillStyle='#789';g.font='14px system-ui,sans-serif';g.fillText('No position yet.',12,24);return}}
+ const x0=LV.cx-w/2,y0=LV.cy-h/2;
+ g.globalAlpha=0.75;for(let tx=Math.floor(x0/256);tx*256<x0+w;tx++)for(let ty=Math.floor(y0/256);ty*256<y0+h;ty++){const t=tile(z,tx,ty);if(t)g.drawImage(t,Math.round(tx*256-x0),Math.round(ty*256-y0),256,256)}
+ g.globalAlpha=1;
+ if(LV.trk.length>1){g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=2;g.beginPath();LV.trk.forEach((q,i)=>{const X=mx(q[1],z)-x0,Y=my(q[0],z)-y0;i?g.lineTo(X,Y):g.moveTo(X,Y)});g.stroke()}
+ const best=liveBest();
+ for(const pass of [0,1])for(const p of LV.P){if((p.d?1:0)!=pass)continue;const X=mx(p.lo,z)-x0,Y=my(p.la,z)-y0;if(X<-20||Y<-20||X>w+20||Y>h+20)continue;const r=p.d?9:6;
+  g.fillStyle=rcol(p.r);g.strokeStyle=p.d?'#fff':'rgba(0,0,0,.7)';g.lineWidth=p.d?2.5:1;g.beginPath();if(p.b)g.rect(X-r,Y-r,2*r,2*r);else g.arc(X,Y,r,0,6.2832);g.fill();g.stroke()}
+ if(best){const X=mx(best.lo,z)-x0,Y=my(best.la,z)-y0;g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=3;g.font='bold 15px system-ui,sans-serif';const t='\u2605 '+best.r;g.strokeText(t,X+11,Y-9);g.fillText(t,X+11,Y-9)}
+ if(LV.me){const X=mx(LV.me.lo,z)-x0,Y=my(LV.me.la,z)-y0;g.fillStyle='#2a6df4';g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();
+  if(LV.me.c>=0){const a=LV.me.c*Math.PI/180;g.save();g.translate(X,Y);g.rotate(a);g.moveTo(0,-13);g.lineTo(9,10);g.lineTo(0,5);g.lineTo(-9,10);g.closePath();g.restore()}else g.arc(X,Y,8,0,6.2832);g.fill();g.stroke()}
+ const lat=LV.me?LV.me.la:(LV.P.length?LV.P[LV.P.length-1].la:0),mpp=156543.03392*Math.cos(lat*Math.PI/180)/Math.pow(2,z);
+ let bar=[20,50,100,200,500,1000,2000,5000,10000,50000,200000,1000000].find(m=>m/mpp>=60)||1000000;
+ g.fillStyle='rgba(0,0,0,.6)';g.fillRect(8,h-30,bar/mpp+12,22);g.fillStyle='#fff';g.fillRect(14,h-14,bar/mpp,3);g.font='12px system-ui,sans-serif';g.fillText(bar>=1000?bar/1000+' km':bar+' m',14,h-17)}
+(function(){const cv=$('map');if(!cv||!cv.addEventListener)return;let d=null,pts=new Map(),pd=0;
+ cv.addEventListener('pointerdown',e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);d=[e.clientX,e.clientY];pd=0;try{cv.setPointerCapture(e.pointerId)}catch(x){}});
+ cv.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+  if(pts.size==2){const [a,b]=[...pts.values()],dist=Math.hypot(a[0]-b[0],a[1]-b[1]);if(!pd)pd=dist;else if(dist>pd*1.6){pd=dist;mapZoom(1)}else if(dist<pd/1.6){pd=dist;mapZoom(-1)}return}
+  if(!d||LV.cx==null)return;const dx=e.clientX-d[0],dy=e.clientY-d[1];if(LV.follow&&Math.hypot(dx,dy)<8)return;
+  if(LV.follow){LV.follow=false;$('fol').textContent='Follow me'}LV.cx-=dx;LV.cy-=dy;d=[e.clientX,e.clientY];mapDraw()});
+ const up=e=>{pts.delete(e.pointerId);d=null;pd=0};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ if(typeof addEventListener=='function')addEventListener('resize',mapDraw);mapDraw()})();
+const SKEYS={freq:'freq',bw:'bw',sf:'sf',cr:'cr',chans:'chans',lens:'lens',hs:'hashSize',bot:'botNames',kw:'keywords',ign:'ignore'};
+function expS(){const o={app:'MeshSpamTracker',v:1};for(const k in SKEYS)o[SKEYS[k]]=$(k).value;o.autoStopMetres=$('auto').value;o.compassMinutes=$('win').value;dl('meshspamtracker-settings.json',JSON.stringify(o,null,1),'application/json')}
+function impS(el){const f=el.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{try{const o=JSON.parse(r.result);if(o.app!=='MeshSpamTracker')throw new Error('not a MeshSpamTracker settings file');
+  for(const k in SKEYS)if(o[SKEYS[k]]!==undefined)$(k).value=String(o[SKEYS[k]]);if(o.autoStopMetres!==undefined)$('auto').value=o.autoStopMetres;if(o.compassMinutes!==undefined)$('win').value=o.compassMinutes;matchPre();log('Settings loaded into the form. Press "Save to the board" to store them.')}
+  catch(e){alert('Could not read that file: '+e.message)}el.value=''};r.readAsText(f)}
+</script></body></html>

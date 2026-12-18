@@ -1,0 +1,1916 @@
+// MeshSpamTracker for the Heltec Mesh Node T114 (nRF52840 + SX1262 + 1.14" TFT) with the L76K GPS module.
+// Receive-only MeshCore logger that counts a chosen kind of traffic (spam channels, bot names, keywords)
+// and helps to walk towards its transmitter. Same detection rules as the Heltec V3 version; here the
+// position comes from the on-board GPS, so no phone is needed in the field. Settings and downloads go
+// over the USB cable (setup page in Chrome/Edge on a computer, or any serial terminal: type "help"),
+// or over Bluetooth from Chrome on an Android phone once Bluetooth is switched on at the board (screen 6).
+//
+// The radio never transmits: output power is set to the minimum and transmit() is never called.
+
+#include <Arduino.h>
+#include <Adafruit_TinyUSB.h>
+#include <SPI.h>
+#include <Adafruit_LittleFS.h>
+#include <InternalFileSystem.h>
+#include <bluefruit.h>
+#include "flash/flash_nrf5x.h"
+#include <RadioLib.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_ST7789.h>
+#include <time.h>
+#include "mst_crypto.h"
+#include "mst_nav.h"
+
+using namespace Adafruit_LittleFS_Namespace;
+
+#define FW_VERSION "2.8.0"
+#define FW_NAME "MeshSpamTracker"
+
+// ---- Heltec T114 pins (P0.x = x, P1.x = 32 + x) ----
+#define LORA_NSS 24
+#define LORA_DIO1 20
+#define LORA_RST 25
+#define LORA_BUSY 17
+#define TFT_CS 11
+#define TFT_DC 12
+#define TFT_RST 2
+#define TFT_VDD_CTL 3    // LOW = display powered
+#define TFT_LEDA_CTL 15  // LOW = backlight on
+#define GPS_VEXT 21      // HIGH = GPS powered
+#define GPS_RST 38       // LOW = reset
+#define GPS_WAKE 34      // HIGH = awake
+#define GPS_RX_A 37      // GPS data towards the CPU (P1.05)
+#define GPS_RX_B 39      // also listened to, in case the module talks on this one
+#define BAT_ADC 4
+#define BAT_CTL 6        // HIGH = divider on
+#define LED_GRN 35       // LOW = on
+#define BTN_PIN 42       // LOW = pressed
+
+// ---- storage ----
+#define CFG_PATH "/mst_cfg.bin"
+#define STOPS_PATH "/mst_stops.bin"
+#define CFG_MAGIC 0x4D535443UL
+#define STOPS_MAGIC 0x4D535433UL
+// The packet log is a ring of flash pages above the program, written directly (no file system),
+// so the newest data is always kept and the oldest page is dropped when it wraps.
+#define LOGR_START 0xAD000UL
+#define LOGR_PAGES 64
+#define LOGR_PG 4096UL
+#define LOGR_MAGIC 0x4C54534DUL
+
+SX1262 radio = new Module(LORA_NSS, LORA_DIO1, LORA_RST, LORA_BUSY);
+Adafruit_ST7789 tft(&SPI1, TFT_CS, TFT_DC, TFT_RST);
+GFXcanvas16 cv(240, 135);
+BLEUart bleuart(1024);
+
+// ---------------- Settings ----------------
+struct Cfg {
+  uint32_t magic;
+  float freq, bw;
+  uint8_t sf, cr, hs, flip, logAll, rsv;
+  uint16_t autoM;  // new stop every this many metres (0 = off)
+  uint16_t winMin; // compass uses readings of the last N minutes
+  char chans[82], lens[82], bot[122], kw[122], ign[82], xkey[50];
+};
+Cfg cfg;
+bool radioConfigured = false;
+int bandMhz = 0;
+
+#define MAX_NAMES 8
+uint8_t spamChans[16];
+int nSpamChans = 0;
+uint16_t spamLens[8];
+int nSpamLens = 0;
+String botNames[MAX_NAMES];
+int nBotNames = 0;
+String keywords[MAX_NAMES];
+int nKeywords = 0;
+uint8_t extraKey[16];
+uint8_t extraChan = 0;
+bool hasExtraKey = false;
+bool ignoreHash[256];
+
+const uint8_t PUBLIC_KEY[16] = {0x8b, 0x33, 0x87, 0xe9, 0xc5, 0xcd, 0xea, 0x6a, 0xc9, 0xe5, 0xed, 0xba, 0xa1, 0x15, 0xcd, 0x72};
+#define PUBLIC_CHAN 0x11
+mst::Aes128 aesPublic, aesExtra;
+
+// ---------------- State ----------------
+volatile bool rxFlag = false;
+void onRx() { rxFlag = true; }
+
+uint8_t timeSource = 0;  // 0 none, 1 mesh packets, 2 computer (USB), 3 GPS
+int64_t syncEpochMs = 0;
+uint32_t syncMillis = 0;
+bool timeSynced = false;
+int64_t nowEpochMs() {
+  if (!timeSynced) return 0;
+  return syncEpochMs + (int64_t)(uint32_t)(millis() - syncMillis);
+}
+
+uint32_t pktTotal = 0, pktCrc = 0, pktBad = 0, spamFirstTotal = 0, spamAllTotal = 0;
+bool radioOk = false;
+int radioErr = 0;
+bool fsOk = false;
+
+struct Stop {
+  char label[32];
+  int64_t epoch;
+  uint32_t startMs;
+  uint32_t spamFirst;
+  uint32_t spamAll;
+  int32_t rssiSumFirst;
+  int16_t rssiMax;
+  float snrMax;
+  uint8_t minHops;
+  uint32_t botFirst;
+  int16_t botRssiMax;
+  float botSnrMax;
+  uint32_t spamDirect;
+  int32_t rssiSumDirect;
+  int16_t rssiMaxDirect;
+  float snrMaxDirect;
+  uint32_t botDirect;
+  int16_t botRssiMaxDirect;
+  float lat, lon;  // 0/0 = unknown
+};
+#define MAX_STOPS 100
+Stop stops[MAX_STOPS];
+int curStop = 0;
+bool stopsDirty = false;
+uint32_t stopsSavedAt = 0;
+
+struct Seen {
+  uint8_t key[12];
+  uint32_t ms;
+  uint16_t copies;
+  uint8_t minHops;
+  int16_t firstRssi;
+  bool used;
+  uint8_t firstPath[32];
+  uint8_t firstPathLen;
+  uint8_t firstHashSize;
+};
+#define SEEN_N 128
+Seen seen[SEEN_N];
+int seenIdx = 0;
+
+bool relayHash[256];
+uint8_t legitCount[256];
+int16_t legitSeenIdx[256];
+#define DIRECT_WARMUP_MS 600000UL
+
+int16_t lastRssi = 0;
+float lastSnr = 0;
+uint8_t lastHops = 0;
+uint32_t lastSpamMs = 0;
+uint32_t botTotal = 0, lastBotMs = 0;
+int16_t lastBotRssi = 0;
+char lastBotName[24] = "";
+uint32_t ledOffAt = 0;
+uint16_t hopSpam[256], hopSpamLast[256];
+uint32_t hopPkts = 0;
+uint32_t lastDirMs = 0;
+int16_t lastDirRssi = 0;
+float dirEma = 0;
+int8_t dirTrend = 0;
+bool lastDirBot = false;
+uint32_t dirCount = 0;
+int16_t dirBest = -200;
+uint16_t batMv = 0;
+uint8_t batPct = 0;
+uint32_t batReadAt = 0;
+bool monitor = false;
+uint8_t live = 0;  // live readings wanted: bit 0 = USB, bit 1 = Bluetooth
+uint32_t livePosAt = 0;
+// Bluetooth: off until switched on at the board (screen 6, hold the button). It switches itself off
+// after 10 minutes without a connection, so the board does not announce itself during a hunt.
+bool bleOk = false, btOn = false, outBle = false;
+uint32_t btIdleSince = 0;
+char btName[16] = "T114";
+
+#define N_SCREENS 6
+uint8_t screen = 0;
+uint32_t flashUntil = 0;
+char flashMsg[22] = "";
+
+// ---------------- GPS + compass ----------------
+mst::Gps gps;
+mst::Gps gpsAlt;
+bool gpsUseB = false;
+uint32_t gpsBytesA = 0, gpsBytesB = 0;
+uint32_t gpsBaud = 9600;
+#define PTS_MAX 300
+mst::Pt pts[PTS_MAX];
+int nPts = 0;
+mst::Pt selPts[PTS_MAX];
+mst::Solve sol;
+uint32_t solAt = 0;
+bool haveAnchor = false;
+double anchorLat = 0, anchorLon = 0;
+
+bool gpsFresh() { return gps.fix && millis() - gps.fixMs < 5000UL; }
+bool gpsGood() { return gpsFresh() && gps.hdop < 6.0f; }
+bool gpsAlive() { return gps.sentences && millis() - gps.lastMs < 5000UL; }
+int gpsCourse() { return (gps.course >= 0 && millis() - gps.courseMs < 6000UL) ? (int)(gps.course + 0.5f) % 360 : -1; }
+
+// ---------------- Helpers ----------------
+String fmtEpoch(int64_t e) {
+  // newlib-nano has no 64-bit printf
+  char b[24];
+  if (e <= 0) return String("0");
+  uint32_t hi = (uint32_t)(e / 1000000000LL), lo = (uint32_t)(e % 1000000000LL);
+  if (hi) snprintf(b, sizeof(b), "%lu%09lu", (unsigned long)hi, (unsigned long)lo);
+  else snprintf(b, sizeof(b), "%lu", (unsigned long)lo);
+  return String(b);
+}
+
+void hexOf(const uint8_t* b, int n, char* out) {
+  static const char* H = "0123456789abcdef";
+  for (int i = 0; i < n; i++) {
+    out[i * 2] = H[b[i] >> 4];
+    out[i * 2 + 1] = H[b[i] & 15];
+  }
+  out[n * 2] = 0;
+}
+
+void parseList(const String& s, bool hex, int& n, int maxN, uint8_t* out8, uint16_t* out16) {
+  n = 0;
+  int start = 0;
+  while (start <= (int)s.length() && n < maxN) {
+    int comma = s.indexOf(',', start);
+    if (comma < 0) comma = s.length();
+    String t = s.substring(start, comma);
+    t.trim();
+    if (t.length()) {
+      long v = strtol(t.c_str(), nullptr, hex ? 16 : 10);
+      if (out8) out8[n++] = (uint8_t)v;
+      else out16[n++] = (uint16_t)v;
+    }
+    start = comma + 1;
+  }
+}
+
+// Folds a UTF-8 name to plain lowercase ASCII, mapping common lookalike letters
+// (Cyrillic, Greek, small capitals, Roman numerals, full-width) to Latin ones.
+String foldName(const String& in) {
+  String o;
+  const uint8_t* b = (const uint8_t*)in.c_str();
+  int n = in.length();
+  for (int i = 0; i < n;) {
+    uint32_t cp;
+    int l = 1;
+    if (b[i] < 0x80) cp = b[i];
+    else if ((b[i] & 0xE0) == 0xC0 && i + 1 < n) { cp = ((b[i] & 0x1F) << 6) | (b[i + 1] & 0x3F); l = 2; }
+    else if ((b[i] & 0xF0) == 0xE0 && i + 2 < n) { cp = ((b[i] & 0x0F) << 12) | ((b[i + 1] & 0x3F) << 6) | (b[i + 2] & 0x3F); l = 3; }
+    else if ((b[i] & 0xF8) == 0xF0 && i + 3 < n) { cp = 0x1F000; l = 4; }
+    else { cp = '?'; }
+    i += l;
+    char c = 0;
+    if (cp < 0x80) c = (char)tolower((int)cp);
+    else if (cp >= 0xFF21 && cp <= 0xFF3A) c = 'a' + (cp - 0xFF21);
+    else if (cp >= 0xFF41 && cp <= 0xFF5A) c = 'a' + (cp - 0xFF41);
+    else switch (cp) {
+      case 0x430: case 0x410: case 0x3B1: case 0x391: case 0x1D00: c = 'a'; break;
+      case 0x432: case 0x3BD: case 0x2174: case 0x2164: case 0x1D20: c = 'v'; break;
+      case 0x456: case 0x406: case 0x3B9: case 0x399: case 0x2170: case 0x2160: case 0x131: case 0x26A: c = 'i'; break;
+      case 0x455: case 0x405: case 0xA731: case 0x1E61: c = 's'; break;
+      case 0x43E: case 0x41E: case 0x3BF: case 0x39F: case 0x1D0F: case 0xF2: case 0xF3: case 0xF6: c = 'o'; break;
+      case 0xE0: case 0xE1: case 0xE2: case 0xE3: c = 'a'; break;
+      case 0xED: case 0xEC: c = 'i'; break;
+      default: c = 0;
+    }
+    if (c) o += c;
+  }
+  o.trim();
+  return o;
+}
+
+void splitFolded(const String& in, String* out, int& n) {
+  n = 0;
+  int start = 0;
+  while (start <= (int)in.length() && n < MAX_NAMES) {
+    int comma = in.indexOf(',', start);
+    if (comma < 0) comma = in.length();
+    String f = foldName(in.substring(start, comma));
+    if (f.length()) out[n++] = f;
+    start = comma + 1;
+  }
+}
+
+// Channel key: 32 hex characters or base64 (as shown in the MeshCore app).
+bool parseKey(const String& in, uint8_t* key) {
+  String t = in;
+  t.trim();
+  if (t.length() == 32) {
+    bool hex = true;
+    for (size_t i = 0; i < 32; i++) hex &= isxdigit((unsigned char)t[i]) != 0;
+    if (hex) {
+      for (int i = 0; i < 16; i++) key[i] = (uint8_t)strtol(t.substring(i * 2, i * 2 + 2).c_str(), nullptr, 16);
+      return true;
+    }
+  }
+  uint8_t buf[48];
+  int n = mst::base64Decode(t.c_str(), t.length(), buf, sizeof(buf));
+  if (n != 16) return false;
+  memcpy(key, buf, 16);
+  return true;
+}
+
+void applySettings() {
+  parseList(String(cfg.chans), true, nSpamChans, 16, spamChans, nullptr);
+  parseList(String(cfg.lens), false, nSpamLens, 8, nullptr, spamLens);
+  if (cfg.hs > 3) cfg.hs = 0;
+  splitFolded(String(cfg.bot), botNames, nBotNames);
+  splitFolded(String(cfg.kw), keywords, nKeywords);
+  uint8_t ig[32];
+  int nIg = 0;
+  parseList(String(cfg.ign), true, nIg, 32, ig, nullptr);
+  memset(ignoreHash, 0, sizeof(ignoreHash));
+  for (int i = 0; i < nIg; i++) ignoreHash[ig[i]] = true;
+  aesPublic.setKey(PUBLIC_KEY);
+  hasExtraKey = cfg.xkey[0] && parseKey(String(cfg.xkey), extraKey);
+  if (hasExtraKey) {
+    uint8_t h[32];
+    mst::sha256Short(extraKey, 16, h);
+    extraChan = h[0];
+    aesExtra.setKey(extraKey);
+  }
+  bandMhz = (int)cfg.freq;
+  radioConfigured = cfg.freq > 0.0f;
+}
+
+void cfgDefaults() {
+  memset(&cfg, 0, sizeof(cfg));
+  cfg.magic = CFG_MAGIC;
+  cfg.freq = 0;
+  cfg.bw = 62.5f;
+  cfg.sf = 7;
+  cfg.cr = 5;
+  cfg.winMin = 30;
+}
+
+bool loadCfg() {
+  File f(InternalFS);
+  if (!f.open(CFG_PATH, FILE_O_READ)) return false;
+  Cfg c;
+  bool ok = f.read((uint8_t*)&c, sizeof(c)) == (int)sizeof(c) && c.magic == CFG_MAGIC;
+  f.close();
+  if (!ok) return false;
+  cfg = c;
+  cfg.chans[sizeof(cfg.chans) - 1] = cfg.lens[sizeof(cfg.lens) - 1] = cfg.bot[sizeof(cfg.bot) - 1] = 0;
+  cfg.kw[sizeof(cfg.kw) - 1] = cfg.ign[sizeof(cfg.ign) - 1] = cfg.xkey[sizeof(cfg.xkey) - 1] = 0;
+  return true;
+}
+
+bool saveCfg() {
+  InternalFS.remove(CFG_PATH);
+  File f(InternalFS);
+  if (!f.open(CFG_PATH, FILE_O_WRITE)) return false;
+  bool ok = f.write((const uint8_t*)&cfg, sizeof(cfg)) == sizeof(cfg);
+  f.close();
+  return ok;
+}
+
+// keep only digits (hex digits if hex) and commas
+void listOnly(const char* in, bool hex, char* out, size_t outSz) {
+  size_t o = 0;
+  for (size_t i = 0; in[i] && o < outSz - 1 && o < 80; i++) {
+    char c = in[i];
+    if (c == ',' || isdigit((unsigned char)c) || (hex && isxdigit((unsigned char)c))) out[o++] = (char)tolower(c);
+  }
+  out[o] = 0;
+}
+
+// free text list typed by the user: drop quotes, backslashes and control characters
+void listText(const char* in, char* out, size_t outSz) {
+  size_t o = 0;
+  for (size_t i = 0; in[i] && o < outSz - 1; i++) {
+    char c = in[i];
+    out[o++] = (c == '"' || c == '\\' || ((unsigned char)c < 0x20)) ? ' ' : c;
+  }
+  out[o] = 0;
+}
+
+String csvName(const String& in) {
+  String o;
+  for (size_t i = 0; i < in.length() && o.length() < 40; i++) {
+    char c = in[i];
+    if (c == ',' || c == '"' || c == '\\' || c == '\n' || c == '\r' || ((unsigned char)c < 0x20)) o += ' ';
+    else o += c;
+  }
+  return o;
+}
+
+String sanitize(const String& in, size_t maxLen) {
+  String o;
+  for (size_t i = 0; i < in.length() && o.length() < maxLen; i++) {
+    char c = in[i];
+    if (isalnum((unsigned char)c) || c == ' ' || c == '-' || c == '_' || c == '.' || c == '/' || c == ':') o += c;
+    else if ((unsigned char)c >= 0x80) o += c;
+    else o += ' ';
+  }
+  return o;
+}
+
+// ---------------- Log ring in flash ----------------
+uint32_t lrPage = 0, lrOff = 8, lrSeq = 1;
+bool lrReady = false;
+
+static inline const uint32_t* lrW(uint32_t page) { return (const uint32_t*)(LOGR_START + page * LOGR_PG); }
+// All writes go through the core's flash layer, which is safe while Bluetooth is running. It keeps
+// the page being written in memory; lrFlushTick() stores it at most every 10 s.
+bool lrDirty = false;
+uint32_t lrDirtyAt = 0;
+void lrFlush() {
+  flash_nrf5x_flush();
+  lrDirty = false;
+}
+void lrFlushTick() {
+  if (lrDirty && millis() - lrDirtyAt > 10000UL) lrFlush();
+}
+bool lrValid(uint32_t page) {
+  const uint32_t* w = lrW(page);
+  return w[0] == LOGR_MAGIC && w[1] != 0xFFFFFFFFUL;
+}
+bool lrBlank(uint32_t page) {
+  const uint32_t* w = lrW(page);
+  for (uint32_t i = 0; i < LOGR_PG / 4; i++)
+    if (w[i] != 0xFFFFFFFFUL) return false;
+  return true;
+}
+void lrStartPage(uint32_t page, uint32_t seq) {
+  lrFlush();
+  if (!lrBlank(page)) flash_nrf5x_erase(LOGR_START + page * LOGR_PG);
+  uint32_t hdr[2] = {LOGR_MAGIC, seq};
+  flash_nrf5x_write(LOGR_START + page * LOGR_PG, hdr, 8);
+  lrFlush();
+  lrPage = page;
+  lrSeq = seq;
+  lrOff = 8;
+}
+void lrInit() {
+  int best = -1;
+  uint32_t bestSeq = 0;
+  for (uint32_t p = 0; p < LOGR_PAGES; p++)
+    if (lrValid(p) && (best < 0 || lrW(p)[1] > bestSeq)) {
+      best = (int)p;
+      bestSeq = lrW(p)[1];
+    }
+  if (best < 0) {
+    lrStartPage(0, 1);
+  } else {
+    lrPage = (uint32_t)best;
+    lrSeq = bestSeq;
+    const uint32_t* w = lrW(lrPage);
+    uint32_t i = 2;
+    while (i < LOGR_PG / 4 && w[i] != 0xFFFFFFFFUL) i++;
+    // after a power cut in the middle of a line there may be data further on: skip past it
+    for (uint32_t j = LOGR_PG / 4 - 1; j > i; j--)
+      if (w[j] != 0xFFFFFFFFUL) {
+        i = j + 1;
+        break;
+      }
+    lrOff = i * 4;
+  }
+  lrReady = true;
+}
+// Appends one text line (ending in '\n'). It is padded with spaces to whole 4-byte words so every
+// lines stay word-aligned in flash.
+void lrWrite(const char* s, int n) {
+  if (!lrReady || n <= 0) return;
+  static uint32_t wbuf[72];
+  char* b = (char*)wbuf;
+  if (n > 280) n = 280;
+  memcpy(b, s, n);
+  if (b[n - 1] == '\n') n--;
+  while ((n + 1) % 4) b[n++] = ' ';
+  b[n++] = '\n';
+  if (lrOff + (uint32_t)n > LOGR_PG) lrStartPage((lrPage + 1) % LOGR_PAGES, lrSeq + 1);
+  flash_nrf5x_write(LOGR_START + lrPage * LOGR_PG + lrOff, wbuf, n);
+  lrOff += n;
+  if (!lrDirty) lrDirtyAt = millis();
+  lrDirty = true;
+}
+int lrUsedPct() {
+  int v = 0;
+  for (uint32_t p = 0; p < LOGR_PAGES; p++)
+    if (lrValid(p)) v++;
+  return v * 100 / LOGR_PAGES;
+}
+void lrClear() {
+  lrFlush();
+  for (uint32_t p = 0; p < LOGR_PAGES; p++)
+    if (!lrBlank(p)) {
+      flash_nrf5x_erase(LOGR_START + p * LOGR_PG);
+      yield();
+    }
+  lrStartPage(0, 1);
+}
+
+void pollGps();
+// Sends over Bluetooth in whole packets. Gives up if the phone stops taking data for 3 s.
+void bleWrite(const char* s, size_t n) {
+  uint32_t stuckAt = millis();
+  while (n && Bluefruit.connected()) {
+    uint16_t mtu = Bluefruit.Connection(Bluefruit.connHandle()) ? Bluefruit.Connection(Bluefruit.connHandle())->getMtu() : 23;
+    size_t chunk = mtu > 23 ? (size_t)(mtu - 3) : 20;
+    if (chunk > 240) chunk = 240;
+    if (chunk > n) chunk = n;
+    if (bleuart.write((const uint8_t*)s, chunk) == chunk) {
+      s += chunk;
+      n -= chunk;
+      stuckAt = millis();
+    } else {
+      if (millis() - stuckAt > 3000UL) return;
+      delay(5);
+    }
+    pollGps();
+  }
+}
+
+void usbWrite(const char* s, size_t n) {
+  if (outBle) {
+    bleWrite(s, n);
+    return;
+  }
+  uint32_t stuckAt = millis();
+  while (n && Serial) {
+    size_t w = Serial.write((const uint8_t*)s, n > 256 ? 256 : n);
+    if (!w) {
+      if (millis() - stuckAt > 2000UL) return;  // the computer stopped reading: give up on this output
+      Serial.flush();
+      delay(1);
+      continue;
+    }
+    stuckAt = millis();
+    s += w;
+    n -= w;
+  }
+}
+void usbPrint(const String& s) { usbWrite(s.c_str(), s.length()); }
+// Live lines go to whoever asked for them, whatever command is running.
+void liveOut(const String& s) {
+  bool was = outBle;
+  if (live & 1) { outBle = false; usbWrite(s.c_str(), s.length()); }
+  if ((live & 2) && Bluefruit.connected()) { outBle = true; usbWrite(s.c_str(), s.length()); }
+  outBle = was;
+}
+
+void lrDump() {
+  lrFlush();
+  for (uint32_t k = 1; k <= LOGR_PAGES; k++) {
+    uint32_t p = (lrPage + k) % LOGR_PAGES;  // oldest first, the current page last
+    if (!lrValid(p)) continue;
+    const char* d = (const char*)lrW(p) + 8;
+    uint32_t len = 0;
+    while (len < LOGR_PG - 8 && (uint8_t)d[len] != 0xFF) len++;
+    usbWrite(d, len);
+    Serial.flush();
+  }
+}
+
+void logLine(const String& line) { lrWrite(line.c_str(), line.length()); }
+
+#define LOG_HEADER "epoch_ms,uptime_ms,stop,band,rssi,snr,len,route,ptype,hash_size,hops,path,transport1,channel,ct_len,spam,first_copy,copies,key,sender,bot,direct,lat,lon\n"
+
+// ---------------- Stops ----------------
+void initStop(Stop& s, const String& label, int64_t epoch) {
+  memset(&s, 0, sizeof(s));
+  String l = sanitize(label, 30);
+  strncpy(s.label, l.c_str(), sizeof(s.label) - 1);
+  s.epoch = epoch;
+  s.startMs = millis();
+  s.rssiMax = -200;
+  s.snrMax = -99;
+  s.minHops = 255;
+  s.botRssiMax = -200;
+  s.botSnrMax = -99;
+  s.rssiMaxDirect = -200;
+  s.snrMaxDirect = -99;
+  s.botRssiMaxDirect = -200;
+}
+
+void saveStops() {
+  stopsDirty = false;
+  stopsSavedAt = millis();
+  if (!fsOk) return;
+  InternalFS.remove(STOPS_PATH);
+  File f(InternalFS);
+  if (!f.open(STOPS_PATH, FILE_O_WRITE)) return;
+  uint32_t hdr[3] = {STOPS_MAGIC, (uint32_t)sizeof(Stop), (uint32_t)curStop};
+  f.write((const uint8_t*)hdr, sizeof(hdr));
+  f.write((const uint8_t*)stops, sizeof(Stop) * (curStop + 1));
+  f.close();
+}
+
+bool loadStops() {
+  if (!fsOk) return false;
+  File f(InternalFS);
+  if (!f.open(STOPS_PATH, FILE_O_READ)) return false;
+  uint32_t hdr[3];
+  bool ok = f.read((uint8_t*)hdr, sizeof(hdr)) == (int)sizeof(hdr) && hdr[0] == STOPS_MAGIC && hdr[1] == sizeof(Stop) &&
+            hdr[2] < MAX_STOPS;
+  if (ok) ok = f.read((uint8_t*)stops, sizeof(Stop) * (hdr[2] + 1)) == (int)(sizeof(Stop) * (hdr[2] + 1));
+  f.close();
+  if (!ok) return false;
+  curStop = hdr[2];
+  for (int i = 0; i <= curStop; i++) stops[i].startMs = millis();
+  return true;
+}
+
+void newStop(const String& label, int64_t epoch) {
+  if (curStop >= MAX_STOPS - 1) return;
+  curStop++;
+  Stop& s = stops[curStop];
+  initStop(s, label, epoch ? epoch : nowEpochMs());
+  if (gpsGood()) {
+    s.lat = (float)gps.lat;
+    s.lon = (float)gps.lon;
+    anchorLat = gps.lat;
+    anchorLon = gps.lon;
+    haveAnchor = true;
+  } else {
+    haveAnchor = false;
+  }
+  logLine(String("# STOP,") + curStop + "," + fmtEpoch(s.epoch) + "," + millis() + "," + s.label + "," +
+          (s.lat || s.lon ? String(s.lat, 6) + "," + String(s.lon, 6) : String(",")) + "\n");
+  saveStops();
+}
+
+// ---------------- Clock ----------------
+void fillStopEpochs(int64_t offsetMs) {
+  for (int i = 0; i <= curStop; i++)
+    if (stops[i].epoch == 0) stops[i].epoch = offsetMs + (int64_t)stops[i].startMs;
+}
+
+#define TS_N 15
+int64_t tsOff[TS_N];
+int tsCount = 0, tsHead = 0;
+void addTimeSample(uint32_t ts) {
+  if (timeSource >= 2) return;
+  if (ts < 1735689600UL || ts > 2100000000UL) return;
+  tsOff[tsHead] = (int64_t)ts * 1000 - (int64_t)millis();
+  tsHead = (tsHead + 1) % TS_N;
+  if (tsCount < TS_N) tsCount++;
+  if (tsCount < 5) return;
+  int64_t v[TS_N];
+  memcpy(v, tsOff, sizeof(int64_t) * tsCount);
+  for (int i = 1; i < tsCount; i++)
+    for (int j = i; j > 0 && v[j - 1] > v[j]; j--) { int64_t t = v[j]; v[j] = v[j - 1]; v[j - 1] = t; }
+  int64_t med = v[tsCount / 2];
+  int agree = 0;
+  for (int i = 0; i < tsCount; i++)
+    if (llabs(v[i] - med) < 120000LL) agree++;
+  if (agree * 3 < tsCount * 2) return;
+  bool first = (timeSource == 0);
+  syncEpochMs = med;
+  syncMillis = 0;
+  timeSynced = true;
+  timeSource = 1;
+  if (first) {
+    fillStopEpochs(med);
+    logLine(String("# MESHTIME,") + fmtEpoch(nowEpochMs()) + "," + millis() + "," + agree + "/" + tsCount + "\n");
+  }
+}
+
+void gpsTimeTick() {
+  static uint32_t usedUtcMs = 0;
+  if (!gps.utc || gps.utcMs == usedUtcMs) return;
+  if (timeSource == 3 && millis() - syncMillis < 60000UL) return;  // refresh once a minute
+  usedUtcMs = gps.utcMs;
+  bool first = timeSource != 3;
+  syncEpochMs = (int64_t)gps.utc * 1000;
+  syncMillis = gps.utcMs;
+  timeSynced = true;
+  timeSource = 3;
+  if (first) {
+    fillStopEpochs(syncEpochMs - (int64_t)syncMillis);
+    logLine(String("# GPSTIME,") + fmtEpoch(nowEpochMs()) + "," + millis() + "\n");
+  }
+}
+
+// ---------------- Packet parsing ----------------
+struct Parsed {
+  uint8_t route, ptype, ver, hashSize, hops;
+  uint16_t t1, t2;
+  const uint8_t* path;
+  int pathBytes;
+  const uint8_t* payload;
+  int payloadLen;
+};
+
+bool parsePacket(const uint8_t* b, int len, Parsed& p) {
+  if (len < 2) return false;
+  p.route = b[0] & 0x03;
+  p.ptype = (b[0] >> 2) & 0x0F;
+  p.ver = b[0] >> 6;
+  int i = 1;
+  p.t1 = p.t2 = 0;
+  if (p.route == 0 || p.route == 3) {
+    if (len < i + 4) return false;
+    p.t1 = b[i] | (b[i + 1] << 8);
+    p.t2 = b[i + 2] | (b[i + 3] << 8);
+    i += 4;
+  }
+  if (len < i + 1) return false;
+  uint8_t pl = b[i++];
+  p.hashSize = (pl >> 6) + 1;
+  p.hops = pl & 0x3F;
+  if (p.hashSize > 3) return false;
+  p.pathBytes = p.hops * p.hashSize;
+  if (len < i + p.pathBytes) return false;
+  p.path = b + i;
+  i += p.pathBytes;
+  p.payload = b + i;
+  p.payloadLen = len - i;
+  return true;
+}
+
+bool isSpamChan(uint8_t c) {
+  for (int i = 0; i < nSpamChans; i++)
+    if (spamChans[i] == c) return true;
+  return false;
+}
+bool isSpamLen(uint16_t l) {
+  if (nSpamLens == 0) return true;
+  for (int i = 0; i < nSpamLens; i++)
+    if (spamLens[i] == l) return true;
+  return false;
+}
+
+int lookupSeen(const uint8_t* key, bool& isNew) {
+  uint32_t now = millis();
+  for (int i = 0; i < SEEN_N; i++) {
+    if (seen[i].used && now - seen[i].ms < 180000UL && memcmp(seen[i].key, key, 12) == 0) {
+      isNew = false;
+      return i;
+    }
+  }
+  isNew = true;
+  int i = seenIdx;
+  seenIdx = (seenIdx + 1) % SEEN_N;
+  memcpy(seen[i].key, key, 12);
+  seen[i].ms = now;
+  seen[i].copies = 0;
+  seen[i].minHops = 255;
+  seen[i].firstRssi = 0;
+  seen[i].used = true;
+  return i;
+}
+
+// Decrypts a channel message (AES-128-ECB). Plaintext: 4-byte timestamp, 1 flag byte, "name: text".
+uint32_t decTs = 0;
+bool decodeChannel(const mst::Aes128& aes, const uint8_t* ct, int ctLen, String& sender, String& text) {
+  if (ctLen < 16 || ctLen > 240 || (ctLen % 16) != 0) return false;
+  static uint8_t pt[241];
+  for (int i = 0; i < ctLen; i += 16) aes.decryptBlock(ct + i, pt + i);
+  pt[ctLen] = 0;
+  const char* txt = (const char*)pt + 5;
+  decTs = (uint32_t)pt[0] | ((uint32_t)pt[1] << 8) | ((uint32_t)pt[2] << 16) | ((uint32_t)pt[3] << 24);
+  const char* colon = strstr(txt, ": ");
+  if (!colon || colon == txt || colon - txt > 40) return false;
+  sender = "";
+  for (const char* c = txt; c < colon; c++) sender += *c;
+  text = String(colon + 2);
+  return true;
+}
+
+bool isBotName(const String& sender) {
+  if (!nBotNames) return false;
+  String f = foldName(sender);
+  for (int i = 0; i < nBotNames; i++)
+    if (f == botNames[i]) return true;
+  return false;
+}
+
+bool hasKeyword(const String& text) {
+  if (!nKeywords) return false;
+  String f = foldName(text);
+  for (int i = 0; i < nKeywords; i++)
+    if (f.indexOf(keywords[i]) >= 0) return true;
+  return false;
+}
+
+void noteDirect(int16_t rssi, bool bot) {
+  float d = dirCount ? (float)rssi - dirEma : 0;
+  dirTrend = d >= 2 ? 1 : d <= -2 ? -1 : 0;
+  dirEma = dirCount ? 0.6f * dirEma + 0.4f * rssi : rssi;
+  dirCount++;
+  if (rssi > dirBest) dirBest = rssi;
+  lastDirRssi = rssi;
+  lastDirMs = millis();
+  lastDirBot = bot;
+}
+
+void addPoint(int16_t rssi, bool direct, bool bot) {
+  if (!gpsGood()) return;
+  if (nPts >= PTS_MAX) {
+    memmove(pts, pts + 50, sizeof(mst::Pt) * (PTS_MAX - 50));
+    nPts -= 50;
+  }
+  mst::Pt& p = pts[nPts++];
+  p.la = (int32_t)lround(gps.lat * 1e7);
+  p.lo = (int32_t)lround(gps.lon * 1e7);
+  p.r = rssi;
+  p.flags = (direct ? 1 : 0) | (bot ? 2 : 0);
+  p.ms = millis();
+  solAt = 0;  // recompute soon
+}
+
+void blinkLed(uint32_t ms) {
+  digitalWrite(LED_GRN, LOW);
+  ledOffAt = millis() + ms;
+}
+
+void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
+  pktTotal++;
+  Parsed p;
+  if (!parsePacket(buf, len, p)) {
+    pktBad++;
+    return;
+  }
+
+  bool grp = (p.ptype == 5) && p.payloadLen >= 3;
+  uint8_t chan = grp ? p.payload[0] : 0;
+  int ctLen = grp ? p.payloadLen - 3 : 0;
+  bool spam = grp && isSpamChan(chan) && isSpamLen(ctLen);
+  bool byHashRule = false;
+  if (!spam && grp && cfg.hs && p.hops > 0 && p.hashSize == cfg.hs) {
+    spam = true;
+    byHashRule = true;
+  }
+
+  String sender, text;
+  bool bot = false;
+  bool readable = false;
+  if (grp && chan == PUBLIC_CHAN) readable = decodeChannel(aesPublic, p.payload + 3, ctLen, sender, text);
+  if (!readable && grp && hasExtraKey && chan == extraChan) readable = decodeChannel(aesExtra, p.payload + 3, ctLen, sender, text);
+  if (readable) {
+    bot = isBotName(sender) || hasKeyword(text);
+    if (bot) spam = false;
+    else if (byHashRule) spam = false;
+  }
+
+  uint8_t key[12] = {0};
+  key[0] = p.ptype;
+  int kn = p.payloadLen < 11 ? p.payloadLen : 11;
+  memcpy(key + 1, p.payload, kn);
+  bool isNew;
+  int si = lookupSeen(key, isNew);
+  Seen& s = seen[si];
+  s.copies++;
+  if (p.hops < s.minHops) s.minHops = p.hops;
+  int pb = p.pathBytes < 32 ? p.pathBytes : 32;
+  if (isNew) {
+    s.firstRssi = rssi;
+    memcpy(s.firstPath, p.path, pb);
+    s.firstPathLen = pb;
+    s.firstHashSize = p.hashSize;
+  } else if (p.hashSize == s.firstHashSize && p.pathBytes > s.firstPathLen && s.firstPathLen <= pb &&
+             memcmp(p.path, s.firstPath, s.firstPathLen) == 0) {
+    for (int h = s.firstPathLen; h + p.hashSize <= pb; h += p.hashSize) relayHash[p.path[h]] = true;
+  }
+  if (p.hops > 0 && !spam && !bot) {
+    uint8_t lh = p.path[(p.hops - 1) * p.hashSize];
+    if (legitSeenIdx[lh] != si && legitCount[lh] < 255) {
+      legitCount[lh]++;
+      legitSeenIdx[lh] = si;
+    }
+  }
+  bool direct = false;
+  if (isNew) {
+    if (p.hops == 0) direct = true;
+    else {
+      uint8_t lastHop = p.path[(p.hops - 1) * p.hashSize];
+      direct = millis() > DIRECT_WARMUP_MS && !relayHash[lastHop] && !ignoreHash[lastHop] && legitCount[lastHop] < 2;
+    }
+  }
+  if (isNew && readable) addTimeSample(decTs);
+  if (isNew && p.ptype == 4 && p.payloadLen >= 36)
+    addTimeSample((uint32_t)p.payload[32] | ((uint32_t)p.payload[33] << 8) | ((uint32_t)p.payload[34] << 16) |
+                  ((uint32_t)p.payload[35] << 24));
+
+  if (cfg.logAll || spam || bot || monitor) {
+    String line;
+    line.reserve(260);
+    char hx[8];
+    line += fmtEpoch(nowEpochMs());
+    line += ',';
+    line += millis();
+    line += ',';
+    line += curStop;
+    line += ',';
+    line += bandMhz;
+    line += ',';
+    line += rssi;
+    line += ',';
+    line += String(snr, 1);
+    line += ',';
+    line += len;
+    line += ',';
+    line += p.route;
+    line += ',';
+    line += p.ptype;
+    line += ',';
+    line += p.hashSize;
+    line += ',';
+    line += p.hops;
+    line += ',';
+    for (int h = 0; h < p.hops && h < 24; h++) {
+      hexOf(p.path + h * p.hashSize, p.hashSize, hx);
+      if (h) line += '.';
+      line += hx;
+    }
+    line += ',';
+    if (p.route == 0 || p.route == 3) {
+      char t[6];
+      snprintf(t, sizeof(t), "%04X", p.t1);
+      line += t;
+    }
+    line += ',';
+    if (grp) {
+      hexOf(&chan, 1, hx);
+      line += hx;
+    }
+    line += ',';
+    line += ctLen;
+    line += ',';
+    line += spam ? 1 : 0;
+    line += ',';
+    line += isNew ? 1 : 0;
+    line += ',';
+    line += s.copies;
+    line += ',';
+    char keyHex[25];
+    hexOf(key, 12, keyHex);
+    line += keyHex;
+    line += ',';
+    line += csvName(sender);
+    line += ',';
+    line += bot ? 1 : 0;
+    line += ',';
+    line += direct ? 1 : 0;
+    line += ',';
+    if (gpsGood()) {
+      line += String(gps.lat, 6);
+      line += ',';
+      line += String(gps.lon, 6);
+    } else {
+      line += ',';
+    }
+    line += '\n';
+    if (cfg.logAll || spam || bot) logLine(line);
+    if (monitor) usbPrint(String("#PKT ") + line);
+  }
+  if (live && isNew && (spam || bot)) {
+    String r;
+    r.reserve(90);
+    r += "#RD ";
+    r += fmtEpoch(nowEpochMs());
+    r += ',';
+    r += rssi;
+    r += ',';
+    r += String(snr, 1);
+    r += ',';
+    r += bot ? 1 : 0;
+    r += ',';
+    r += direct ? 1 : 0;
+    r += ',';
+    r += p.hops;
+    r += ',';
+    if (gpsGood()) {
+      r += String(gps.lat, 6);
+      r += ',';
+      r += String(gps.lon, 6);
+    } else {
+      r += ',';
+    }
+    r += '\n';
+    liveOut(r);
+  }
+
+  Stop& st = stops[curStop];
+  if (bot) {
+    if (isNew) {
+      botTotal++;
+      st.botFirst++;
+      if (rssi > st.botRssiMax) st.botRssiMax = rssi;
+      if (snr > st.botSnrMax) st.botSnrMax = snr;
+      lastBotRssi = rssi;
+      lastBotMs = millis();
+      String nm = csvName(sender);
+      strncpy(lastBotName, nm.c_str(), sizeof(lastBotName) - 1);
+      if (direct) {
+        st.botDirect++;
+        if (rssi > st.botRssiMaxDirect) st.botRssiMaxDirect = rssi;
+        noteDirect(rssi, true);
+      }
+      addPoint(rssi, direct, true);
+      stopsDirty = true;
+    }
+    blinkLed(1500);
+  }
+
+  if (spam) {
+    spamAllTotal++;
+    st.spamAll++;
+    if (isNew) {
+      spamFirstTotal++;
+      st.spamFirst++;
+      st.rssiSumFirst += rssi;
+      if (rssi > st.rssiMax) st.rssiMax = rssi;
+      if (snr > st.snrMax) st.snrMax = snr;
+      if (p.hops < st.minHops) st.minHops = p.hops;
+      lastRssi = rssi;
+      lastSnr = snr;
+      lastHops = p.hops;
+      lastSpamMs = millis();
+      if (direct) {
+        st.spamDirect++;
+        st.rssiSumDirect += rssi;
+        if (rssi > st.rssiMaxDirect) st.rssiMaxDirect = rssi;
+        if (snr > st.snrMaxDirect) st.snrMaxDirect = snr;
+        noteDirect(rssi, false);
+      }
+      if (p.hops > 0) {
+        static bool once[256];
+        memset(once, 0, sizeof(once));
+        for (int h = 0; h < p.hops; h++) {
+          uint8_t b = p.path[h * p.hashSize];
+          if (!once[b] && hopSpam[b] < 65535) hopSpam[b]++;
+          once[b] = true;
+        }
+        uint8_t lh = p.path[(p.hops - 1) * p.hashSize];
+        if (hopSpamLast[lh] < 65535) hopSpamLast[lh]++;
+        hopPkts++;
+      }
+      addPoint(rssi, direct, false);
+    }
+    stopsDirty = true;
+    blinkLed(150);
+  }
+}
+
+// ---------------- Battery ----------------
+void readBattery() {
+  analogReference(AR_INTERNAL_3_0);
+  analogReadResolution(12);
+  pinMode(BAT_CTL, OUTPUT);
+  digitalWrite(BAT_CTL, HIGH);
+  delay(10);
+  uint32_t a = analogRead(BAT_ADC);
+  digitalWrite(BAT_CTL, LOW);
+  uint32_t mv = (uint32_t)((float)a * (3000.0f / 4096.0f) * 4.9f);
+  if (mv < 2500 || mv > 5000) { batMv = 0; batPct = 0; return; }
+  batMv = mv;
+  static const uint16_t V[] = {3300, 3500, 3600, 3700, 3800, 4000, 4200};
+  static const uint8_t P[] = {0, 8, 18, 35, 55, 80, 100};
+  if (mv >= 4200) { batPct = 100; return; }
+  if (mv <= 3300) { batPct = 0; return; }
+  for (int i = 1; i < 7; i++)
+    if (mv <= V[i]) { batPct = P[i - 1] + (uint32_t)(mv - V[i - 1]) * (P[i] - P[i - 1]) / (V[i] - V[i - 1]); return; }
+}
+
+// ---------------- GPS ----------------
+// The GPS is listened to on both candidate pins at once (two receive-only serial ports), so it does
+// not matter which of the two the module talks on. Nothing is ever sent to the GPS.
+void pollGps() {
+  int budget = 600;
+  if (!gpsUseB) {
+    while (Serial1.available() && budget--) { mst::nmeaFeed(gps, (char)Serial1.read(), millis()); gpsBytesA++; }
+    while (Serial2.available() && budget--) { mst::nmeaFeed(gpsAlt, (char)Serial2.read(), millis()); gpsBytesB++; }
+    if (gps.sentences == 0 && gpsAlt.sentences >= 3) {
+      gps = gpsAlt;
+      gpsUseB = true;
+    }
+  } else {
+    while (Serial2.available() && budget--) { mst::nmeaFeed(gps, (char)Serial2.read(), millis()); gpsBytesB++; }
+    while (Serial1.available() && budget--) { Serial1.read(); gpsBytesA++; }
+  }
+}
+
+// Bytes arrive but none of them form a valid sentence: the module probably talks at another speed.
+void gpsBaudProbe() {
+  static uint32_t at = 0, lastBytes = 0;
+  static uint8_t idx = 0;
+  if (gps.sentences || gpsAlt.sentences) return;
+  if (millis() - at < 6000UL) return;
+  at = millis();
+  uint32_t b = gpsBytesA + gpsBytesB;
+  bool traffic = b - lastBytes >= 30;
+  lastBytes = b;
+  if (!traffic) return;
+#ifdef NRF_UARTE0
+  static const uint32_t rates[3] = {9600, 115200, 38400};
+  static const uint32_t regs[3] = {UARTE_BAUDRATE_BAUDRATE_Baud9600, UARTE_BAUDRATE_BAUDRATE_Baud115200, UARTE_BAUDRATE_BAUDRATE_Baud38400};
+  idx = (idx + 1) % 3;
+  gpsBaud = rates[idx];
+  NRF_UARTE0->BAUDRATE = regs[idx];
+  NRF_UARTE1->BAUDRATE = regs[idx];
+#endif
+}
+
+void gpsTick() {
+  pollGps();
+  gpsBaudProbe();
+  gpsTimeTick();
+  if (gpsGood()) {
+    Stop& s = stops[curStop];
+    if (s.lat == 0 && s.lon == 0) {  // the stop was made before the GPS had a fix
+      s.lat = (float)gps.lat;
+      s.lon = (float)gps.lon;
+      stopsDirty = true;
+    }
+    if (!haveAnchor) {
+      anchorLat = gps.lat;
+      anchorLon = gps.lon;
+      haveAnchor = true;
+    }
+    if (cfg.autoM >= 20 && radioOk && mst::distM(anchorLat, anchorLon, gps.lat, gps.lon) >= cfg.autoM) {
+      newStop(String("auto ") + (curStop + 1), 0);
+      snprintf(flashMsg, sizeof(flashMsg), "AUTO STOP %d", curStop);
+      flashUntil = millis() + 1200;
+    }
+  }
+}
+
+void navCompute() {
+  uint32_t now = millis(), win = (uint32_t)(cfg.winMin ? cfg.winMin : 30) * 60000UL;
+  int n = 0, nd = 0;
+  for (int i = 0; i < nPts; i++)
+    if (now - pts[i].ms < win) {
+      selPts[n++] = pts[i];
+      if (pts[i].flags & 1) nd++;
+    }
+  if (nd >= 6) {  // enough direct readings: use only those
+    int k = 0;
+    for (int i = 0; i < n; i++)
+      if (selPts[i].flags & 1) selPts[k++] = selPts[i];
+    n = k;
+  }
+  sol = mst::solve(selPts, n, gpsFresh(), gps.lat, gps.lon);
+}
+
+// ---------------- Screen ----------------
+#define C_BLACK 0x0000
+#define C_WHITE 0xFFFF
+#define C_GREY 0x8410
+#define C_DGREY 0x4208
+#define C_RED 0xF800
+#define C_GREEN 0x07E0
+#define C_YELLOW 0xFFE0
+#define C_ORANGE 0xFD20
+#define C_CYAN 0x07FF
+#define ROW(i) (3 + (i) * 19)
+
+void T(int x, int y, const char* s, uint16_t c, uint8_t sz) {
+  cv.setTextSize(sz);
+  cv.setTextColor(c);
+  cv.setCursor(x, y);
+  cv.print(s);
+}
+void L(int row, const char* s, uint16_t c) { T(0, ROW(row), s, c, 2); }
+
+void pushScreen() {
+  // sent in strips, reading the GPS in between so its small receive buffer does not overflow
+  uint16_t* b = cv.getBuffer();
+  for (int y = 0; y < 135; y += 15) {
+    tft.drawRGBBitmap(0, y, b + y * 240, 240, 15);
+    pollGps();
+  }
+}
+
+const char* dirName8(int b) {
+  static const char* D[] = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
+  return D[((b % 360 + 360) % 360 * 2 + 45) / 90 % 8];
+}
+
+void header(const char* title) {
+  char l[24];
+  cv.fillRect(0, 0, 240, 19, C_DGREY);
+  T(2, 2, title, C_WHITE, 2);
+  // right side: GPS state and battery
+  uint16_t gc = gpsGood() ? C_GREEN : gpsFresh() ? C_YELLOW : gpsAlive() ? C_ORANGE : C_RED;
+  cv.fillCircle(176, 9, 5, gc);
+  if (batMv) snprintf(l, sizeof(l), "%3d%%", batPct);
+  else snprintf(l, sizeof(l), " usb");
+  T(190, 2, l, batMv && batPct < 15 ? C_RED : C_WHITE, 2);
+}
+
+void drawBig(bool dirNow) {
+  char l[32];
+  header("SIGNAL 2/6");
+  if (!dirNow && !lastSpamMs) {
+    L(3, "waiting for spam...", C_GREY);
+    return;
+  }
+  int16_t v = dirNow ? lastDirRssi : lastRssi;
+  uint32_t ago = (millis() - (dirNow ? lastDirMs : lastSpamMs)) / 1000;
+  if (dirNow) snprintf(l, sizeof(l), "DIRECT %s %lus", lastDirBot ? "BOT" : "SPAM", (unsigned long)ago);
+  else snprintf(l, sizeof(l), "relayed h%u %lus", lastHops, (unsigned long)ago);
+  L(1, l, dirNow ? C_GREEN : C_YELLOW);
+  snprintf(l, sizeof(l), "%d", v);
+  T(0, 46, l, dirNow ? C_GREEN : C_WHITE, 7);
+  T(172, 46, "dBm", C_GREY, 2);
+  if (dirNow) {
+    int ax = 212, ay = 86;
+    if (dirTrend > 0) cv.fillTriangle(ax, ay - 22, ax - 18, ay + 8, ax + 18, ay + 8, C_GREEN);
+    else if (dirTrend < 0) cv.fillTriangle(ax, ay + 14, ax - 18, ay - 16, ax + 18, ay - 16, C_RED);
+    else cv.fillRect(ax - 16, ay - 4, 32, 8, C_GREY);
+    snprintf(l, sizeof(l), "best %d n %lu S%d", dirBest, (unsigned long)dirCount, curStop);
+  } else {
+    snprintf(l, sizeof(l), "direct: none yet S%d", curStop);
+  }
+  L(6, l, C_WHITE);
+}
+
+void drawCompass() {
+  char l[32];
+  int crs = gpsCourse();
+  bool rel = crs >= 0;
+  header(rel ? "UP=AHEAD 3/6" : "UP=NORTH 3/6");
+  const int cx = 60, cy = 77, r = 54;
+  cv.drawCircle(cx, cy, r, C_GREY);
+  cv.drawCircle(cx, cy, r - 1, C_GREY);
+  int base = rel ? crs : 0;
+  {
+    float a = (0 - base) * DEG_TO_RAD;
+    T(cx + (int)(sinf(a) * (r - 9)) - 5, cy - (int)(cosf(a) * (r - 9)) - 7, "N", C_RED, 2);
+  }
+  const int tx0 = 124;
+  if (sol.hasBrg) {
+    float a = (sol.brg - base) * DEG_TO_RAD;
+    uint16_t col = sol.q >= 3 ? C_GREEN : sol.q == 2 ? C_ORANGE : C_GREY;
+    int tx = cx + (int)(sinf(a) * (r - 12)), ty = cy - (int)(cosf(a) * (r - 12));
+    int bx = cx - (int)(sinf(a) * 24), by = cy + (int)(cosf(a) * 24);
+    for (int d = -1; d <= 1; d++) {
+      cv.drawLine(bx + d, by, tx + d, ty, col);
+      cv.drawLine(bx, by + d, tx, ty + d, col);
+    }
+    float a1 = a + 2.6f, a2 = a - 2.6f;
+    cv.fillTriangle(tx + (int)(sinf(a) * 8), ty - (int)(cosf(a) * 8), tx + (int)(sinf(a1) * 18), ty - (int)(cosf(a1) * 18),
+                    tx + (int)(sinf(a2) * 18), ty - (int)(cosf(a2) * 18), col);
+    snprintf(l, sizeof(l), "%d %s", (int)(sol.brg + 0.5f), dirName8((int)(sol.brg + 0.5f)));
+    T(tx0, ROW(1), l, col, 2);
+    snprintf(l, sizeof(l), "+-%d %s", (int)(sol.err + 0.5f), sol.q >= 3 ? "good" : sol.q == 2 ? "fair" : "weak");
+    T(tx0, ROW(2), l, C_WHITE, 2);
+  } else {
+    cv.fillCircle(cx, cy, 4, C_GREY);
+    if (!gpsAlive()) T(tx0, ROW(1), "no GPS", C_RED, 2);
+    else if (!gpsFresh()) T(tx0, ROW(1), "no fix", C_ORANGE, 2);
+    else if (sol.n < 6) {
+      snprintf(l, sizeof(l), "read %d/6", sol.n);
+      T(tx0, ROW(1), l, C_WHITE, 2);
+    } else T(tx0, ROW(1), "spread", C_WHITE, 2);
+    T(tx0, ROW(2), sol.n >= 6 ? "out more" : "keep on", C_GREY, 2);
+  }
+  if (sol.hasBest) {
+    float a = (sol.bestBrg - base) * DEG_TO_RAD;
+    if (sol.bestDist > 25) cv.fillCircle(cx + (int)(sinf(a) * r), cy - (int)(cosf(a) * r), 6, C_CYAN);
+    snprintf(l, sizeof(l), "best %d", (int)lroundf(sol.bestV));
+    T(tx0, ROW(4), l, C_CYAN, 2);
+    if (sol.bestDist <= 25) snprintf(l, sizeof(l), "is here");
+    else snprintf(l, sizeof(l), "%ldm %s", (long)sol.bestDist, dirName8((int)sol.bestBrg));
+    T(tx0, ROW(5), l, C_CYAN, 2);
+  }
+  snprintf(l, sizeof(l), "n %d", sol.n);
+  T(tx0, ROW(6), l, C_GREY, 2);
+}
+
+void drawGps() {
+  char l[32];
+  header("GPS 4/6");
+  if (!gpsAlive()) {
+    bool any = gpsBytesA + gpsBytesB > 0;
+    L(1, any ? "GPS data unreadable" : "no data from the GPS", C_RED);
+    L(2, any ? "trying other speeds" : "check the module is", C_WHITE);
+    L(3, any ? "" : "plugged in", C_WHITE);
+    snprintf(l, sizeof(l), "A %lu bytes", (unsigned long)gpsBytesA);
+    L(4, l, C_GREY);
+    snprintf(l, sizeof(l), "B %lu bytes", (unsigned long)gpsBytesB);
+    L(5, l, C_GREY);
+    snprintf(l, sizeof(l), "speed %lu  v" FW_VERSION, (unsigned long)gpsBaud);
+    L(6, l, C_GREY);
+    return;
+  }
+  if (gpsFresh()) snprintf(l, sizeof(l), "fix %dsat hdop %.1f", gps.sats, gps.hdop);
+  else snprintf(l, sizeof(l), "no fix yet, %d sats", gps.sats);
+  L(1, l, gpsGood() ? C_GREEN : C_ORANGE);
+  if (gpsFresh()) {
+    snprintf(l, sizeof(l), "%.5f", gps.lat);
+    L(2, l, C_WHITE);
+    snprintf(l, sizeof(l), "%.5f", gps.lon);
+    L(3, l, C_WHITE);
+    int crs = gpsCourse();
+    if (crs >= 0) snprintf(l, sizeof(l), "%d km/h to %d %s", (int)(gps.spdKmh + 0.5f), crs, dirName8(crs));
+    else snprintf(l, sizeof(l), "%d km/h (standing)", (int)(gps.spdKmh + 0.5f));
+    L(4, l, C_WHITE);
+  } else {
+    L(3, "go outside, wait", C_GREY);
+  }
+  snprintf(l, sizeof(l), "readings %d  pin %c", nPts, gpsUseB ? 'B' : 'A');
+  L(5, l, C_WHITE);
+  if (cfg.autoM >= 20 && haveAnchor && gpsFresh())
+    snprintf(l, sizeof(l), "S%d auto %ld/%um", curStop, (long)mst::distM(anchorLat, anchorLon, gps.lat, gps.lon), cfg.autoM);
+  else snprintf(l, sizeof(l), "S%d auto stops %s", curStop, cfg.autoM >= 20 ? "on" : "off");
+  L(6, l, C_WHITE);
+}
+
+void drawHops() {
+  char l[32];
+  header("REPEATERS 5/6");
+  static bool used[256];
+  memset(used, 0, sizeof(used));
+  int row = 0;
+  for (; row < 6; row++) {
+    int bi = -1;
+    for (int i = 0; i < 256; i++)
+      if (!used[i] && hopSpam[i] && (bi < 0 || hopSpam[i] > hopSpam[bi])) bi = i;
+    if (bi < 0) break;
+    used[bi] = true;
+    snprintf(l, sizeof(l), "%02x %3lu%%  last %u", bi, (unsigned long)(hopPkts ? hopSpam[bi] * 100UL / hopPkts : 0), hopSpamLast[bi]);
+    L(1 + row, l, row == 0 ? C_YELLOW : C_WHITE);
+  }
+  if (!row) L(3, "no spam heard yet", C_GREY);
+}
+
+void drawMain() {
+  char l[40];
+  int64_t e = nowEpochMs();
+  if (e) {
+    time_t t = (time_t)(e / 1000);
+    struct tm tmv;
+    gmtime_r(&t, &tmv);
+    snprintf(l, sizeof(l), "%d S%d %02d:%02dZ", bandMhz, curStop, tmv.tm_hour, tmv.tm_min);
+  } else {
+    snprintf(l, sizeof(l), "%d S%d --:--", bandMhz, curStop);
+  }
+  header(l);
+  Stop& st = stops[curStop];
+  snprintf(l, sizeof(l), "SPAM %lu  copies %lu", (unsigned long)st.spamFirst, (unsigned long)st.spamAll);
+  L(1, l, C_YELLOW);
+  if (lastSpamMs) {
+    uint32_t ago = (millis() - lastSpamMs) / 1000;
+    snprintf(l, sizeof(l), "%ddBm %.0fdB h%u %lus", lastRssi, lastSnr, lastHops, (unsigned long)ago);
+    L(2, l, C_WHITE);
+  } else {
+    L(2, "waiting for spam...", C_GREY);
+  }
+  int w = lastSpamMs ? map(constrain(lastRssi, -130, -40), -130, -40, 0, 236) : 0;
+  cv.drawRect(0, ROW(3), 240, 15, C_GREY);
+  if (w > 0) cv.fillRect(2, ROW(3) + 2, w, 11, lastRssi > -80 ? C_GREEN : lastRssi > -105 ? C_YELLOW : C_ORANGE);
+  if (st.spamDirect) {
+    snprintf(l, sizeof(l), "DIRECT %lu best %d", (unsigned long)st.spamDirect, st.rssiMaxDirect);
+    L(4, l, C_GREEN);
+  } else if (st.spamFirst) {
+    snprintf(l, sizeof(l), "direct 0 best %d", st.rssiMax);
+    L(4, l, C_WHITE);
+  } else {
+    L(4, "direct 0 best --", C_GREY);
+  }
+  if (lastBotMs && millis() - lastBotMs < 900000UL) {
+    snprintf(l, sizeof(l), "BOT %d %ddBm %lum", (int)st.botFirst, lastBotRssi, (unsigned long)((millis() - lastBotMs) / 60000));
+    L(5, l, C_CYAN);
+  } else {
+    snprintf(l, sizeof(l), "bot %d  pk %lu", (int)st.botFirst, (unsigned long)pktTotal);
+    L(5, l, C_WHITE);
+  }
+  snprintf(l, sizeof(l), "crc %lu  log %d%%", (unsigned long)pktCrc, lrUsedPct());
+  L(6, l, C_GREY);
+}
+
+void drawBt();
+void drawScreen() {
+  cv.fillScreen(C_BLACK);
+  char l[40];
+  if (!radioConfigured) {
+    header("SETUP NEEDED");
+    L(1, "Plug the USB cable", C_WHITE);
+    L(2, "into a computer and", C_WHITE);
+    L(3, "open the setup page", C_WHITE);
+    L(4, "in Chrome or Edge.", C_WHITE);
+    snprintf(l, sizeof(l), "v" FW_VERSION " GPS %s", gpsGood() ? "fix" : gpsAlive() ? "no fix" : "silent");
+    L(6, l, C_GREY);
+  } else if (!radioOk) {
+    header("RADIO FAILED");
+    snprintf(l, sizeof(l), "error %d", radioErr);
+    L(2, l, C_RED);
+    L(3, "check the settings", C_WHITE);
+  } else if (flashUntil && millis() < flashUntil) {
+    T((240 - (int)strlen(flashMsg) * 18) / 2, 56, flashMsg, C_GREEN, 3);
+  } else {
+    bool dirNow = lastDirMs && millis() - lastDirMs < 90000UL;
+    if (screen == 1 || (screen == 0 && dirNow)) drawBig(dirNow);
+    else if (screen == 2) drawCompass();
+    else if (screen == 3) drawGps();
+    else if (screen == 4) drawHops();
+    else if (screen == 5) drawBt();
+    else drawMain();
+  }
+  pushScreen();
+}
+
+// ---------------- Bluetooth ----------------
+void btSet(bool on) {
+  if (!bleOk) return;
+  if (on && !btOn) {
+    Bluefruit.Advertising.restartOnDisconnect(true);
+    Bluefruit.Advertising.start(0);
+    btIdleSince = millis();
+  } else if (!on && btOn) {
+    Bluefruit.Advertising.restartOnDisconnect(false);
+    Bluefruit.Advertising.stop();
+    if (Bluefruit.connected()) Bluefruit.disconnect(Bluefruit.connHandle());
+  }
+  btOn = on;
+}
+
+void btTick() {
+  if (!btOn) return;
+  if (Bluefruit.connected()) btIdleSince = millis();
+  else if (millis() - btIdleSince > 600000UL) btSet(false);
+}
+
+void drawBt() {
+  char l[32];
+  header("BLUETOOTH 6/6");
+  if (!bleOk) {
+    L(2, "Bluetooth failed to", C_RED);
+    L(3, "start on this board", C_RED);
+    return;
+  }
+  if (!btOn) {
+    L(1, "off", C_GREY);
+    L(3, "Hold the button 1 s", C_WHITE);
+    L(4, "to switch it on.", C_WHITE);
+    return;
+  }
+  if (Bluefruit.connected()) L(1, "phone connected", C_GREEN);
+  else L(1, "waiting for phone", C_YELLOW);
+  snprintf(l, sizeof(l), "name %s", btName);
+  L(2, l, C_WHITE);
+  L(3, "Open the setup page", C_GREY);
+  L(4, "in Chrome on Android", C_GREY);
+  if (!Bluefruit.connected()) {
+    snprintf(l, sizeof(l), "off in %lu min", (unsigned long)((600000UL - (millis() - btIdleSince)) / 60000UL + 1));
+    L(5, l, C_GREY);
+  }
+  L(6, "hold 1 s = off", C_GREY);
+}
+
+// ---------------- USB serial commands ----------------
+void jsonStr(String& o, const char* k, const char* v) {
+  o += '"';
+  o += k;
+  o += "\":\"";
+  for (const char* p = v; *p; p++)
+    if (*p != '"' && *p != '\\' && (unsigned char)*p >= 0x20) o += *p;
+  o += "\",";
+}
+
+void sendStatus() {
+  String o;
+  o.reserve(900);
+  o += "#STATUS {";
+  jsonStr(o, "fw", FW_VERSION);
+  jsonStr(o, "board", "T114");
+  o += "\"freq\":" + String(cfg.freq, 4) + ",\"bw\":" + String(cfg.bw, 2) + ",\"sf\":" + cfg.sf + ",\"cr\":" + cfg.cr + ",\"hs\":" + cfg.hs + ",";
+  jsonStr(o, "chans", cfg.chans);
+  jsonStr(o, "lens", cfg.lens);
+  jsonStr(o, "bot", cfg.bot);
+  jsonStr(o, "kw", cfg.kw);
+  jsonStr(o, "ign", cfg.ign);
+  jsonStr(o, "xkey", cfg.xkey);
+  o += String("\"auto\":") + cfg.autoM + ",\"win\":" + cfg.winMin + ",\"logall\":" + cfg.logAll + ",\"flip\":" + cfg.flip + ",";
+  o += String("\"radio\":") + (radioOk ? 1 : 0) + ",\"radioErr\":" + radioErr + ",\"fs\":" + (fsOk ? 1 : 0) + ",";
+  o += String("\"pk\":") + pktTotal + ",\"crc\":" + pktCrc + ",\"spam\":" + spamFirstTotal + ",\"copies\":" + spamAllTotal + ",\"bots\":" + botTotal + ",";
+  o += String("\"stop\":") + curStop + ",\"bat\":" + batMv + ",\"batPct\":" + batPct + ",\"logPct\":" + lrUsedPct() + ",";
+  o += String("\"gps\":") + (gpsGood() ? 2 : gpsFresh() ? 1 : 0) + ",\"gpsAlive\":" + (gpsAlive() ? 1 : 0) + ",\"sats\":" + gps.sats + ",\"gpsA\":" + gpsBytesA + ",\"gpsB\":" + gpsBytesB + ",\"gpsBaud\":" + gpsBaud + ",";
+  if (gpsFresh()) o += "\"lat\":" + String(gps.lat, 6) + ",\"lon\":" + String(gps.lon, 6) + ",";
+  o += String("\"bt\":") + (btOn ? (Bluefruit.connected() ? 2 : 1) : 0) + ",";
+  o += String("\"src\":") + timeSource + ",\"up\":" + millis() + ",";
+  jsonStr(o, "t", fmtEpoch(nowEpochMs()).c_str());
+  o.remove(o.length() - 1);
+  o += "}\n";
+  usbPrint(o);
+}
+
+void sendStopsCsv() {
+  usbPrint("stop,label,start_epoch_ms,spam_first,spam_all,best_rssi,avg_rssi,best_snr,min_hops,bot_first,bot_best_rssi,bot_best_snr,spam_direct,direct_best_rssi,direct_avg_rssi,direct_best_snr,bot_direct,bot_direct_best_rssi,lat,lon\n");
+  for (int i = 0; i <= curStop; i++) {
+    Stop& s = stops[i];
+    String c;
+    c.reserve(200);
+    c += i; c += ','; c += s.label; c += ','; c += fmtEpoch(s.epoch); c += ','; c += s.spamFirst; c += ','; c += s.spamAll; c += ',';
+    if (s.spamFirst) {
+      c += s.rssiMax; c += ','; c += (int)(s.rssiSumFirst / (int32_t)s.spamFirst); c += ','; c += String(s.snrMax, 1); c += ','; c += s.minHops;
+    } else c += ",,,";
+    c += ','; c += s.botFirst; c += ',';
+    if (s.botFirst) { c += s.botRssiMax; c += ','; c += String(s.botSnrMax, 1); } else c += ',';
+    c += ','; c += s.spamDirect; c += ',';
+    if (s.spamDirect) {
+      c += s.rssiMaxDirect; c += ','; c += (int)(s.rssiSumDirect / (int32_t)s.spamDirect); c += ','; c += String(s.snrMaxDirect, 1);
+    } else c += ",,";
+    c += ','; c += s.botDirect; c += ',';
+    if (s.botDirect) c += s.botRssiMaxDirect;
+    c += ',';
+    if (s.lat || s.lon) { c += String(s.lat, 6); c += ','; c += String(s.lon, 6); } else c += ',';
+    c += '\n';
+    usbPrint(c);
+  }
+}
+
+void sendStopsKml() {
+  String c = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><kml xmlns=\"http://www.opengis.net/kml/2.2\"><Document><name>MeshSpamTracker stops</name>";
+  const char* cols[3] = {"ffffffff", "ff00ffff", "ff0000ff"};
+  for (int i = 0; i < 3; i++) {
+    c += "<Style id=\"s";
+    c += i;
+    c += "\"><IconStyle><color>";
+    c += cols[i];
+    c += "</color><Icon><href>http://maps.google.com/mapfiles/kml/shapes/shaded_dot.png</href></Icon></IconStyle></Style>";
+  }
+  c += '\n';
+  usbPrint(c);
+  for (int i = 0; i <= curStop; i++) {
+    Stop& s = stops[i];
+    if (s.lat == 0 && s.lon == 0) continue;
+    c = "<Placemark><name>#";
+    c += i; c += ' '; c += s.label;
+    if (s.spamDirect) { c += " "; c += s.rssiMaxDirect; c += " dBm"; }
+    c += "</name><description>spam "; c += s.spamFirst; c += ", direct "; c += s.spamDirect;
+    if (s.spamDirect) { c += " (best "; c += s.rssiMaxDirect; c += " dBm)"; }
+    if (s.spamFirst) { c += ", best of all "; c += s.rssiMax; c += " dBm"; }
+    c += ", bot "; c += s.botFirst; c += ", bot direct "; c += s.botDirect;
+    c += "</description><styleUrl>#s";
+    c += (s.spamDirect || s.botDirect) ? 2 : (s.spamFirst || s.botFirst) ? 1 : 0;
+    c += "</styleUrl><Point><coordinates>";
+    c += String(s.lon, 6); c += ','; c += String(s.lat, 6);
+    c += ",0</coordinates></Point></Placemark>\n";
+    usbPrint(c);
+  }
+  usbPrint("</Document></kml>\n");
+}
+
+bool setKV(const char* k, const char* v) {
+  if (!strcmp(k, "freq")) { float f = atof(v); cfg.freq = (f >= 150.0f && f <= 960.0f) ? f : 0.0f; return true; }
+  if (!strcmp(k, "bw")) {
+    float b = atof(v);
+    const float ok[] = {7.8f, 10.4f, 15.6f, 20.8f, 31.25f, 41.7f, 62.5f, 125.0f, 250.0f, 500.0f};
+    for (float o : ok)
+      if (fabsf(b - o) < 0.01f) { cfg.bw = o; return true; }
+    return false;
+  }
+  if (!strcmp(k, "sf")) { cfg.sf = constrain(atoi(v), 5, 12); return true; }
+  if (!strcmp(k, "cr")) { cfg.cr = constrain(atoi(v), 5, 8); return true; }
+  if (!strcmp(k, "hs")) { cfg.hs = constrain(atoi(v), 0, 3); return true; }
+  if (!strcmp(k, "auto")) { cfg.autoM = constrain(atoi(v), 0, 5000); return true; }
+  if (!strcmp(k, "win")) { cfg.winMin = constrain(atoi(v), 2, 600); return true; }
+  if (!strcmp(k, "logall")) { cfg.logAll = atoi(v) ? 1 : 0; return true; }
+  if (!strcmp(k, "flip")) { cfg.flip = atoi(v) ? 1 : 0; return true; }
+  if (!strcmp(k, "chans")) { listOnly(v, true, cfg.chans, sizeof(cfg.chans)); return true; }
+  if (!strcmp(k, "lens")) { listOnly(v, false, cfg.lens, sizeof(cfg.lens)); return true; }
+  if (!strcmp(k, "ign")) { listOnly(v, true, cfg.ign, sizeof(cfg.ign)); return true; }
+  if (!strcmp(k, "bot")) { listText(v, cfg.bot, sizeof(cfg.bot)); return true; }
+  if (!strcmp(k, "kw")) { listText(v, cfg.kw, sizeof(cfg.kw)); return true; }
+  if (!strcmp(k, "xkey")) {
+    size_t o = 0;
+    for (size_t i = 0; v[i] && o < sizeof(cfg.xkey) - 1; i++)
+      if (isalnum((unsigned char)v[i]) || v[i] == '+' || v[i] == '/' || v[i] == '=') cfg.xkey[o++] = v[i];
+    cfg.xkey[o] = 0;
+    return true;
+  }
+  return false;
+}
+
+void clearAll() {
+  lrClear();
+  logLine(LOG_HEADER);
+  memset(stops, 0, sizeof(stops));
+  curStop = 0;
+  initStop(stops[0], "start", nowEpochMs());
+  haveAnchor = false;
+  saveStops();
+  pktTotal = pktCrc = pktBad = spamFirstTotal = spamAllTotal = botTotal = 0;
+  lastSpamMs = lastBotMs = lastDirMs = 0;
+  dirCount = 0;
+  dirBest = -200;
+  memset(hopSpam, 0, sizeof(hopSpam));
+  memset(hopSpamLast, 0, sizeof(hopSpamLast));
+  hopPkts = 0;
+  nPts = 0;
+  sol = mst::Solve();
+}
+
+void runCommand(char* l) {
+  while (*l == ' ') l++;
+  int n = strlen(l);
+  while (n && (l[n - 1] == ' ' || l[n - 1] == '\r')) l[--n] = 0;
+  if (!n) return;
+  if (!strcmp(l, "get")) { sendStatus(); return; }
+  if (!strncmp(l, "set ", 4)) {
+    char* eq = strchr(l + 4, '=');
+    if (!eq) { usbPrint("#ERR use: set name=value\n"); return; }
+    *eq = 0;
+    bool ok = setKV(l + 4, eq + 1);
+    usbPrint(String(ok ? "#OK " : "#ERR unknown or bad value: ") + (l + 4) + "\n");
+    return;
+  }
+  if (!strcmp(l, "save")) {
+    bool ok = fsOk && saveCfg();
+    usbPrint(ok ? "#OK saved, restarting\n" : "#ERR could not save the settings\n");
+    Serial.flush();
+    if (ok) {
+      saveStops();
+      lrFlush();
+      delay(300);
+      NVIC_SystemReset();
+    }
+    return;
+  }
+  if (!strcmp(l, "log")) {
+    usbPrint("#BEGIN log\n");
+    lrDump();
+    usbPrint("#END log\n");
+    return;
+  }
+  if (!strcmp(l, "stops")) { usbPrint("#BEGIN stops\n"); sendStopsCsv(); usbPrint("#END stops\n"); return; }
+  if (!strcmp(l, "kml")) { usbPrint("#BEGIN kml\n"); sendStopsKml(); usbPrint("#END kml\n"); return; }
+  if (!strcmp(l, "clear")) {
+    usbPrint("#BUSY clearing, about 6 seconds\n");
+    Serial.flush();
+    clearAll();
+    usbPrint("#OK cleared\n");
+    return;
+  }
+  if (!strncmp(l, "stop", 4) && (l[4] == 0 || l[4] == ' ')) {
+    String lab = l[4] ? String(l + 5) : String("usb ") + (curStop + 1);
+    newStop(lab, 0);
+    usbPrint(String("#OK stop ") + curStop + "\n");
+    return;
+  }
+  if (!strncmp(l, "time ", 5)) {
+    // unix time in seconds from the computer; the GPS clock wins when it is available
+    uint32_t s = strtoul(l + 5, nullptr, 10);
+    if (timeSource < 3 && s > 1735689600UL) {
+      bool first = !timeSynced;
+      syncEpochMs = (int64_t)s * 1000;
+      syncMillis = millis();
+      timeSynced = true;
+      timeSource = 2;
+      if (first) fillStopEpochs(syncEpochMs - (int64_t)syncMillis);
+    }
+    usbPrint("#OK time\n");
+    return;
+  }
+  if (!strncmp(l, "live", 4)) {
+    uint8_t bit = outBle ? 2 : 1;
+    if (l[4] == ' ' && l[5] == '0') live &= ~bit; else live |= bit;
+    usbPrint((live & bit) ? "#OK live on\n" : "#OK live off\n");
+    return;
+  }
+  if (!strncmp(l, "mon", 3)) { monitor = !(l[3] == ' ' && l[4] == '0'); usbPrint(monitor ? "#OK monitor on\n" : "#OK monitor off\n"); return; }
+  if (!strcmp(l, "reboot")) { saveStops(); lrFlush(); delay(200); NVIC_SystemReset(); }
+  if (!strcmp(l, "dfu")) { saveStops(); lrFlush(); usbPrint("#OK update mode: a USB drive appears, copy the .uf2 file onto it\n"); Serial.flush(); delay(300); enterUf2Dfu(); }
+  if (!strcmp(l, "help")) {
+    usbPrint("#HELP " FW_NAME " T114 " FW_VERSION "\n"
+             "# get                  show settings and status\n"
+             "# set name=value       names: freq bw sf cr chans lens hs bot kw ign xkey auto win logall flip\n"
+             "# save                 store the settings and restart\n"
+             "# log | stops | kml    print the packet log, the stops table (CSV) or the stops map (KML)\n"
+             "# stop [label]         start a new stop\n"
+             "# clear                delete the log and the stops\n"
+             "# time <unix seconds>  set the clock (the GPS sets it by itself)\n"
+             "# mon | mon 0          print every packet as it is heard / stop that\n"
+             "# live | live 0        send each new spam/bot reading (#RD) and the position (#POS)\n"
+             "# dfu                  restart into update mode (USB drive)\n"
+             "# Bluetooth: screen 6 on the board, hold the button 1 s\n");
+    return;
+  }
+  usbPrint("#ERR unknown command, type help\n");
+}
+
+void liveTick() {
+  if (!live) return;
+  if ((live & 2) && !(btOn && Bluefruit.connected())) live &= ~2;
+  if ((live & 1) && !Serial) live &= ~1;
+  if (!live || millis() - livePosAt < 2000UL) return;
+  livePosAt = millis();
+  if (!gpsFresh()) return;
+  liveOut(String("#POS ") + String(gps.lat, 6) + "," + String(gps.lon, 6) + "," + gps.sats + "," + gpsCourse() + "\n");
+}
+
+char bleBuf[320];
+int bleLen = 0;
+void pollBle() {
+  if (!btOn || !Bluefruit.connected()) {
+    bleLen = 0;
+    return;
+  }
+  int budget = 400;
+  while (bleuart.available() && budget--) {
+    char c = (char)bleuart.read();
+    if (c == '\n' || c == '\r') {
+      if (bleLen) {
+        bleBuf[bleLen] = 0;
+        bleLen = 0;
+        outBle = true;
+        runCommand(bleBuf);
+        outBle = false;
+      }
+    } else if (bleLen < (int)sizeof(bleBuf) - 1) {
+      bleBuf[bleLen++] = c;
+    }
+  }
+}
+
+char cmdBuf[320];
+int cmdLen = 0;
+void pollUsb() {
+  int budget = 400;
+  while (Serial.available() && budget--) {
+    char c = (char)Serial.read();
+    if (c == '\n' || c == '\r') {
+      if (cmdLen) {
+        cmdBuf[cmdLen] = 0;
+        cmdLen = 0;
+        runCommand(cmdBuf);
+      }
+    } else if (cmdLen < (int)sizeof(cmdBuf) - 1) {
+      cmdBuf[cmdLen++] = c;
+    }
+  }
+}
+
+// ---------------- Setup / loop ----------------
+void setup() {
+  pinMode(LED_GRN, OUTPUT);
+  digitalWrite(LED_GRN, HIGH);
+  pinMode(BTN_PIN, INPUT_PULLUP);
+  Serial.begin(115200);
+
+  // Bluetooth stack (stays silent until switched on at the board)
+  Bluefruit.configPrphBandwidth(BANDWIDTH_MAX);
+  bleOk = Bluefruit.begin();
+  if (bleOk) {
+#ifdef NRF_FICR
+    snprintf(btName, sizeof(btName), "T114-%04X", (unsigned)(NRF_FICR->DEVICEADDR[0] & 0xFFFF));
+#endif
+    Bluefruit.setName(btName);
+    Bluefruit.setTxPower(4);
+    Bluefruit.autoConnLed(false);
+    bleuart.begin();
+    Bluefruit.Advertising.addFlags(BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE);
+    Bluefruit.Advertising.addTxPower();
+    Bluefruit.Advertising.addService(bleuart);
+    Bluefruit.ScanResponse.addName();
+    Bluefruit.Advertising.restartOnDisconnect(false);
+    Bluefruit.Advertising.setInterval(32, 244);
+    Bluefruit.Advertising.setFastTimeout(30);
+  } else {
+    // without the Bluetooth stack's event task, flash writes through it would never finish:
+    // switch the stack off again so storage falls back to direct writes
+    sd_softdevice_disable();
+  }
+
+  // display
+  pinMode(TFT_VDD_CTL, OUTPUT);
+  digitalWrite(TFT_VDD_CTL, LOW);
+  pinMode(TFT_LEDA_CTL, OUTPUT);
+  digitalWrite(TFT_LEDA_CTL, LOW);
+  delay(50);
+
+  fsOk = InternalFS.begin();
+  cfgDefaults();
+  if (fsOk) loadCfg();
+  // button held while powering on: turn the screen upside down and remember it
+  if (digitalRead(BTN_PIN) == LOW) {
+    delay(60);
+    if (digitalRead(BTN_PIN) == LOW) {
+      cfg.flip = !cfg.flip;
+      if (fsOk) saveCfg();
+    }
+  }
+  applySettings();
+
+  tft.init(135, 240);
+  tft.setSPISpeed(8000000);
+  tft.setRotation(cfg.flip ? 1 : 3);
+  cv.setTextWrap(false);
+  cv.fillScreen(C_BLACK);
+  T(0, 30, FW_NAME, C_WHITE, 2);
+  T(0, 56, "T114  v" FW_VERSION, C_WHITE, 2);
+  T(0, 90, "starting...", C_GREY, 2);
+  pushScreen();
+
+  // GPS power and serial
+  pinMode(GPS_VEXT, OUTPUT);
+  digitalWrite(GPS_VEXT, HIGH);
+  pinMode(GPS_RST, OUTPUT);
+  digitalWrite(GPS_RST, HIGH);
+  pinMode(GPS_WAKE, OUTPUT);
+  digitalWrite(GPS_WAKE, HIGH);
+  Serial1.setPins(GPS_RX_A, 0);
+  Serial1.begin(9600);
+  Serial2.setPins(GPS_RX_B, 0);
+  Serial2.begin(9600);
+
+  lrInit();
+  readBattery();
+
+  memset(legitCount, 0, sizeof(legitCount));
+  memset(legitSeenIdx, 0xFF, sizeof(legitSeenIdx));
+  memset(stops, 0, sizeof(stops));
+  bool resumed = loadStops();
+  if (!resumed) {
+    curStop = 0;
+    initStop(stops[0], "start", 0);
+  }
+  if (lrPage == 0 && lrOff == 8 && lrSeq == 1) logLine(LOG_HEADER);
+  logLine(String("# BOOT,fw ") + FW_VERSION + " T114," + bandMhz + "," + millis() + "\n");
+  if (resumed) logLine(String("# RESUME,") + curStop + "\n");
+
+  radioErr = RADIOLIB_ERR_UNKNOWN;
+  if (radioConfigured) radioErr = radio.begin(cfg.freq, cfg.bw, cfg.sf, cfg.cr, RADIOLIB_SX126X_SYNC_WORD_PRIVATE, -9, 8, 1.8, false);
+  if (radioErr == RADIOLIB_ERR_NONE) {
+    radio.setDio2AsRfSwitch(true);
+    radio.setCRC(2);
+    radio.setRxBoostedGainMode(true);
+    radio.setPacketReceivedAction(onRx);
+    radioErr = radio.startReceive();
+  }
+  radioOk = (radioErr == RADIOLIB_ERR_NONE);
+  drawScreen();
+}
+
+uint8_t rxBuf[256];
+uint32_t lastDraw = 0;
+uint32_t btnDownAt = 0;
+bool btnWas = false;
+bool btnFired = false;
+
+void loop() {
+  pollUsb();
+  pollBle();
+  btTick();
+  liveTick();
+  lrFlushTick();
+  gpsTick();
+
+  if (millis() - batReadAt > 30000UL) {
+    batReadAt = millis();
+    readBattery();
+  }
+
+  if (rxFlag) {
+    rxFlag = false;
+    int len = radio.getPacketLength();
+    if (len > 0 && len <= (int)sizeof(rxBuf)) {
+      int st = radio.readData(rxBuf, len);
+      int16_t rssi = (int16_t)radio.getRSSI();
+      float snr = radio.getSNR();
+      if (st == RADIOLIB_ERR_NONE) handlePacket(rxBuf, len, rssi, snr);
+      else if (st == RADIOLIB_ERR_CRC_MISMATCH) pktCrc++;
+    }
+    radio.startReceive();
+  }
+
+  // button: short press = next screen, hold 1 s = new stop
+  bool down = digitalRead(BTN_PIN) == LOW;
+  if (down && !btnWas) {
+    btnDownAt = millis();
+    btnFired = false;
+  }
+  if (down && !btnFired && millis() - btnDownAt > 1000 && screen == 5) {
+    btnFired = true;
+    btSet(!btOn);
+    lastDraw = 0;
+  }
+  if (down && !btnFired && millis() - btnDownAt > 1000 && radioOk) {
+    btnFired = true;
+    newStop(String("button ") + (curStop + 1), 0);
+    snprintf(flashMsg, sizeof(flashMsg), "NEW STOP %d", curStop);
+    flashUntil = millis() + 1500;
+    lastDraw = 0;
+  }
+  if (!down && btnWas && !btnFired && millis() - btnDownAt > 40) {
+    screen = (screen + 1) % N_SCREENS;
+    lastDraw = 0;
+  }
+  btnWas = down;
+
+  if (ledOffAt && millis() > ledOffAt) {
+    digitalWrite(LED_GRN, HIGH);
+    ledOffAt = 0;
+  }
+  if (stopsDirty && millis() - stopsSavedAt > 300000UL) saveStops();
+  if (millis() - solAt > 2000UL) {
+    solAt = millis();
+    navCompute();
+  }
+  if (millis() - lastDraw > 500) {
+    lastDraw = millis();
+    drawScreen();
+  }
+  delay(1);
+}

@@ -1,0 +1,48 @@
+heltect114.name=Heltec T114
+heltect114.vid.0=0x239A
+heltect114.pid.0=0x8029
+heltect114.vid.1=0x239A
+heltect114.pid.1=0x0029
+heltect114.vid.2=0x239A
+heltect114.pid.2=0x002A
+heltect114.vid.3=0x239A
+heltect114.pid.3=0x802A
+heltect114.bootloader.tool=bootburn
+heltect114.upload.tool=nrfutil
+heltect114.upload.protocol=nrfutil
+heltect114.upload.use_1200bps_touch=true
+heltect114.upload.wait_for_upload_port=true
+heltect114.upload.maximum_size=815104
+heltect114.upload.maximum_data_size=237568
+heltect114.build.mcu=cortex-m4
+heltect114.build.f_cpu=64000000
+heltect114.build.board=NRF52840_FEATHER
+heltect114.build.core=nRF5
+heltect114.build.variant=heltec_t114
+heltect114.build.usb_manufacturer="Heltec"
+heltect114.build.usb_product="MeshSpamTracker T114"
+heltect114.build.extra_flags=-DNRF52840_XXAA {build.flags.usb} -DSERIAL_BUFFER_SIZE=512 -DLOOP_STACK_SZ=4096
+heltect114.build.ldscript=nrf52840_s140_v6.ld
+heltect114.build.openocdscript=scripts/openocd/daplink_nrf52.cfg
+heltect114.build.vid=0x239A
+heltect114.build.pid=0x8029
+heltect114.build.uf2_family=0xADA52840
+heltect114.menu.softdevice.s140v6=S140 6.1.1
+heltect114.menu.softdevice.s140v6.build.sd_name=s140
+heltect114.menu.softdevice.s140v6.build.sd_version=6.1.1
+heltect114.menu.softdevice.s140v6.build.sd_fwid=0x00B6
+heltect114.menu.debug.l0=Level 0 (Release)
+heltect114.menu.debug.l0.build.debug_flags=-DCFG_DEBUG=0
+heltect114.menu.debug.l1=Level 1 (Error Message)
+heltect114.menu.debug.l1.build.debug_flags=-DCFG_DEBUG=1
+heltect114.menu.debug.l2=Level 2 (Full Debug)
+heltect114.menu.debug.l2.build.debug_flags=-DCFG_DEBUG=2
+heltect114.menu.debug.l3=Level 3 (Segger SystemView)
+heltect114.menu.debug.l3.build.debug_flags=-DCFG_DEBUG=3
+heltect114.menu.debug.l3.build.sysview_flags=-DCFG_SYSVIEW=1
+heltect114.menu.debug_output.serial=Serial
+heltect114.menu.debug_output.serial.build.logger_flags=-DCFG_LOGGER=0
+heltect114.menu.debug_output.serial1=Serial1
+heltect114.menu.debug_output.serial1.build.logger_flags=-DCFG_LOGGER=1 -DCFG_TUSB_DEBUG=CFG_DEBUG
+heltect114.menu.debug_output.rtt=Segger RTT
+heltect114.menu.debug_output.rtt.build.logger_flags=-DCFG_LOGGER=2 -DCFG_TUSB_DEBUG=CFG_DEBUG -DSEGGER_RTT_MODE_DEFAULT=SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL
