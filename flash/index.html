@@ -22,7 +22,7 @@ const $=i=>document.getElementById(i);
 function T(k){let s=$('t_'+k).textContent;for(let i=1;i<arguments.length;i++)s=s.split('{'+(i-1)+'}').join(arguments[i]);return s}
 const VER='2.8.6';
 const BOARDS={t114:{file:'MeshSpamTracker-HeltecT114-v'+VER+'.uf2',start:0x26000,name:'Heltec T114'},l1:{file:'MeshSpamTracker-WioTrackerL1-v'+VER+'.uf2',start:0x27000,name:'Wio Tracker L1'}};
-const q=/[?&]b=(t114)/.exec(location.search);if(q)$('bd').value=q[1];
+const q=/[?&]b=(t114|l1)/.exec(location.search);if(q){if(q[1]=='l1'){const o=document.createElement('option');o.value='l1';o.textContent='Seeed Wio Tracker L1 (test)';$('bd').appendChild(o)}$('bd').value=q[1];}
 $('ver').textContent='v'+VER;
 if(!('serial' in navigator)){$('nosup').style.display='block';$('b1').disabled=true;$('b2').disabled=true}
 let busy=false;
