@@ -145,5 +145,6 @@
 "Sound: off": "Sonido: apagado",
 "Sound: on": "Sonido: encendido",
 "Sound on: each message heard directly beeps and vibrates. A higher note means a stronger signal.": "Sonido encendido: cada mensaje oído directamente pita y vibra. Una nota más aguda significa señal más fuerte.",
-"Newer firmware {0} is available in the downloads on meshspamtracker.org.": "Hay firmware más reciente ({0}) en las descargas de meshspamtracker.org."
+"Newer firmware {0} is available in the downloads on meshspamtracker.org.": "Hay firmware más reciente ({0}) en las descargas de meshspamtracker.org.",
+"scex": "Qué significa cada línea de las pantallas"
 }

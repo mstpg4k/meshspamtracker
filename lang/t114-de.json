@@ -145,5 +145,6 @@
 "Sound: off": "Ton: aus",
 "Sound: on": "Ton: an",
 "Sound on: each message heard directly beeps and vibrates. A higher note means a stronger signal.": "Ton an: Jede direkt gehörte Nachricht piept und vibriert. Ein höherer Ton bedeutet ein stärkeres Signal.",
-"Newer firmware {0} is available in the downloads on meshspamtracker.org.": "Neuere Firmware ({0}) gibt es bei den Downloads auf meshspamtracker.org."
+"Newer firmware {0} is available in the downloads on meshspamtracker.org.": "Neuere Firmware ({0}) gibt es bei den Downloads auf meshspamtracker.org.",
+"scex": "Was jede Zeile auf den Bildschirmen bedeutet"
 }

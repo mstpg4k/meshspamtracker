@@ -145,5 +145,6 @@
 "Sound: off": "Dźwięk: wył.",
 "Sound: on": "Dźwięk: wł.",
 "Sound on: each message heard directly beeps and vibrates. A higher note means a stronger signal.": "Dźwięk włączony: każda wiadomość słyszana bezpośrednio daje sygnał i wibrację. Wyższy ton oznacza silniejszy sygnał.",
-"Newer firmware {0} is available in the downloads on meshspamtracker.org.": "Nowsze oprogramowanie ({0}) jest w plikach do pobrania na meshspamtracker.org."
+"Newer firmware {0} is available in the downloads on meshspamtracker.org.": "Nowsze oprogramowanie ({0}) jest w plikach do pobrania na meshspamtracker.org.",
+"scex": "Co oznacza każda linia na ekranach"
 }

@@ -145,5 +145,6 @@
 "Sound: off": "Som: desligado",
 "Sound: on": "Som: ligado",
 "Sound on: each message heard directly beeps and vibrates. A higher note means a stronger signal.": "Som ligado: cada mensagem ouvida diretamente apita e vibra. Uma nota mais aguda significa sinal mais forte.",
-"Newer firmware {0} is available in the downloads on meshspamtracker.org.": "Há firmware mais recente ({0}) nas descargas em meshspamtracker.org."
+"Newer firmware {0} is available in the downloads on meshspamtracker.org.": "Há firmware mais recente ({0}) nas descargas em meshspamtracker.org.",
+"scex": "O que significa cada linha dos ecrãs"
 }

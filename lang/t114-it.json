@@ -145,5 +145,6 @@
 "Sound: off": "Suono: spento",
 "Sound: on": "Suono: acceso",
 "Sound on: each message heard directly beeps and vibrates. A higher note means a stronger signal.": "Suono acceso: ogni messaggio sentito direttamente emette un bip e una vibrazione. Una nota più alta significa segnale più forte.",
-"Newer firmware {0} is available in the downloads on meshspamtracker.org.": "Un firmware più recente ({0}) è disponibile nei download su meshspamtracker.org."
+"Newer firmware {0} is available in the downloads on meshspamtracker.org.": "Un firmware più recente ({0}) è disponibile nei download su meshspamtracker.org.",
+"scex": "Cosa significa ogni riga delle schermate"
 }

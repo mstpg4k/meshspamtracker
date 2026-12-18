@@ -145,5 +145,6 @@
 "Sound: off": "Son : coupé",
 "Sound: on": "Son : activé",
 "Sound on: each message heard directly beeps and vibrates. A higher note means a stronger signal.": "Son activé : chaque message entendu directement émet un bip et une vibration. Une note plus aiguë signifie un signal plus fort.",
-"Newer firmware {0} is available in the downloads on meshspamtracker.org.": "Un firmware plus récent ({0}) est disponible dans les téléchargements sur meshspamtracker.org."
+"Newer firmware {0} is available in the downloads on meshspamtracker.org.": "Un firmware plus récent ({0}) est disponible dans les téléchargements sur meshspamtracker.org.",
+"scex": "Ce que signifie chaque ligne des écrans"
 }
