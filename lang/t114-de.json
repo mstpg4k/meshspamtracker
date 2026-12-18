@@ -122,5 +122,11 @@
 "Clock: {0} · battery {1}": "Uhr: {0} · Akku {1}",
 "log {0}% full": "Protokoll zu {0} % voll",
 "log full, oldest entries are replaced": "Protokoll voll, die ältesten Einträge werden ersetzt",
-"readings on the map: {0}": "Messwerte auf der Karte: {0}"
+"readings on the map: {0}": "Messwerte auf der Karte: {0}",
+"sbton": "Bluetooth (Firmware 2.8.2 oder neuer)",
+"sbton0": "beim Einschalten aus, wird am Board eingeschaltet, nach 10 Minuten ohne Nutzung aus",
+"sbton1": "ab dem Einschalten an und bleibt an (braucht mehr Akku, Handys in der Nähe können das Board sehen)",
+"Connection lost. Trying to reconnect to {0}...": "Verbindung verloren. Versuche, mich wieder mit {0} zu verbinden...",
+"Reconnected.": "Wieder verbunden.",
+"Settings sent. The board restarts and this page reconnects by itself.": "Einstellungen gesendet. Das Board startet neu und diese Seite verbindet sich von selbst wieder."
 }

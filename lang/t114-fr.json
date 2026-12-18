@@ -122,5 +122,11 @@
 "Clock: {0} · battery {1}": "Heure : {0} · batterie {1}",
 "log {0}% full": "journal plein à {0} %",
 "log full, oldest entries are replaced": "journal plein, les entrées les plus anciennes sont remplacées",
-"readings on the map: {0}": "relevés sur la carte : {0}"
+"readings on the map: {0}": "relevés sur la carte : {0}",
+"sbton": "Bluetooth (firmware 2.8.2 ou plus récent)",
+"sbton0": "coupé au démarrage, activé sur la carte, coupé après 10 minutes sans utilisation",
+"sbton1": "activé dès le démarrage et reste activé (consomme plus de batterie, les téléphones proches peuvent voir la carte)",
+"Connection lost. Trying to reconnect to {0}...": "Connexion perdue. Tentative de reconnexion à {0}...",
+"Reconnected.": "Reconnecté.",
+"Settings sent. The board restarts and this page reconnects by itself.": "Réglages envoyés. La carte redémarre et cette page se reconnecte toute seule."
 }

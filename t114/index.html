@@ -51,6 +51,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div><label data-t="sbe191">Compass uses readings of the last (minutes)</label><input id="win" inputmode="numeric" value="30"/></div></div>
 <div class="row2"><div><label data-t="s6544d">Packet log keeps</label><select id="logall"><option data-t="s5f083" value="0">tracked packets only (spam and bot)</option><option data-t="s31028" value="1">every packet, without signal or position for untracked ones (fills up fast)</option></select></div>
 <div><label data-t="s2fc33">Screen</label><select id="flip"><option data-t="sfea08" value="0">normal</option><option data-t="se3f62" value="1">upside down</option></select></div></div>
+<label data-t="sbton">Bluetooth (firmware 2.8.2 or newer)</label><select id="bton"><option data-t="sbton0" value="0">off at power-up, switched on at the board, off after 10 minutes unused</option><option data-t="sbton1" value="1">on from power-up and stays on (uses more battery, nearby phones can see the board)</option></select>
 <button data-t="sbb770" disabled="" id="sv" onclick="save()">Save to the board</button>
 <button class="g" data-t="sbc9c5" onclick="expS()">Export settings file</button>
 <button class="g" data-t="sc3496" onclick="document.getElementById('imp').click()">Import settings file</button>
@@ -76,7 +77,7 @@ let TR={};function T(s,...a){let t=TR[s]||s;a.forEach((v,i)=>{t=t.split('{'+i+'}
 const PRESETS=[['Australia',915.8,250,10,5,2],['Australia (Narrow)',916.575,62.5,7,7,2],['Australia (Mid)',915.075,125,9,5,2],['Australia: SA, WA',923.125,62.5,8,8,2],['Australia: QLD',923.125,62.5,8,5,2],['Brazil',923.125,62.5,8,8,0],['Canada',910.525,62.5,7,5,3],['Costa Rica',910.525,125,11,5,0],['EU/UK (Narrow)',869.618,62.5,8,8,0],['EU/UK (Deprecated)',869.525,250,11,5,0],['Czech Republic (Narrow)',869.432,62.5,7,5,2],['EU 433MHz (Long Range)',433.65,250,11,5,0],['EU 433MHz (Narrow)',433.65,62.5,8,8,0],['Hungary',869.618,62.5,7,5,2],['Netherlands',869.618,62.5,7,5,0],['Netherlands (Limburg)',869.618,62.5,8,8,2],['New Zealand (Narrow)',917.375,62.5,7,5,2],['New Zealand (Gisborne)',917.375,250,11,5,1],['Portugal 433',433.375,62.5,9,6,2],['Portugal 868',869.618,62.5,7,6,2],['Slovakia',869.618,62.5,7,5,2],['Switzerland',869.618,62.5,8,8,0],['Thailand',921.0,62.5,7,5,0],['USA',910.525,62.5,7,5,0],['USA - Southern California',927.875,62.5,7,5,3],['Vietnam (Narrow)',920.25,62.5,8,5,0],['Vietnam (Deprecated)',920.25,250,11,5,0]];
 (function(){const sel=$('pre');PRESETS.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=p[0]+' · '+p[1]+' MHz SF'+p[3]+' BW'+p[2]+' CR'+p[4];sel.appendChild(o)})})();
 function usePre(){const i=+$('pre').value;if(i>=0){const p=PRESETS[i];$('freq').value=p[1];$('bw').value=String(p[2]);$('sf').value=String(p[3]);$('cr').value=String(p[4])}}
-const KEYS=['freq','bw','sf','cr','chans','lens','hs','bot','kw','ign','xkey','auto','win','logall','flip'];
+const KEYS=['freq','bw','sf','cr','chans','lens','hs','bot','kw','ign','xkey','auto','win','logall','flip','bton'];
 let capSeen=0,capFail=null,port=null,writer=null,reader=null,buf='',cap=null,capName='',capWait=null,lastStatus=null,filled=false,poll=null,dec=new TextDecoder();
 const NUS='6e400001-b5a3-f393-e0a9-e50e24dcca9e',NUS_RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e',NUS_TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 const HAS_SER='serial' in navigator,HAS_BT='bluetooth' in navigator;
@@ -93,26 +94,39 @@ async function connect(){
   poll=setInterval(()=>{if(!cap)send('get')},3000);
  }catch(e){log(T('Could not connect: {0}',e.message))}
 }
-async function connectBle(){
- try{bdev=await navigator.bluetooth.requestDevice({filters:[{services:[NUS]},{namePrefix:'T114-'}],optionalServices:[NUS]});
-  $('st').textContent=T('Connecting to {0}...',bdev.name||T('the board'));
-  bdev.addEventListener('gattserverdisconnected',onBleGone);
-  const g=await bdev.gatt.connect(),sv=await g.getPrimaryService(NUS);
+let rcDev=null,rcTimer=null,rcUntil=0,rcLive=false;
+function rcStop(){clearTimeout(rcTimer);rcTimer=null;rcDev=null}
+async function bleOpen(d){
+  bdev=d;$('st').textContent=T('Connecting to {0}...',d.name||T('the board'));
+  d.addEventListener('gattserverdisconnected',onBleGone);
+  const g=await d.gatt.connect(),sv=await g.getPrimaryService(NUS);
   const rx=await sv.getCharacteristic(NUS_RX);btx=await sv.getCharacteristic(NUS_TX);
   btx.addEventListener('characteristicvaluechanged',e=>feed(e.target.value));
   await btx.startNotifications();brx=rx;bq=Promise.resolve();buf='';dec=new TextDecoder();
   ui(true);filled=false;$('st').textContent=T('Connected by Bluetooth, waiting for the board...');
   await send('time '+Math.floor(Date.now()/1000));await send('get');
   poll=setInterval(()=>{if(!cap&&!capWait)send('get')},5000);
- }catch(e){log('Bluetooth: '+e.message);if(bdev&&!brx){try{bdev.removeEventListener('gattserverdisconnected',onBleGone);if(bdev.gatt.connected)bdev.gatt.disconnect()}catch(x){}bdev=null;btx=null;if(!writer)$('st').textContent=T('Not connected.')}}
 }
-function onBleGone(){if(!bdev)return;log(T('Bluetooth connection closed.'));bleDrop()}
+function bleFail(){if(bdev&&!brx){try{bdev.removeEventListener('gattserverdisconnected',onBleGone);if(bdev.gatt.connected)bdev.gatt.disconnect()}catch(x){}bdev=null;btx=null}}
+async function connectBle(){rcStop();
+ try{const d=await navigator.bluetooth.requestDevice({filters:[{services:[NUS]},{namePrefix:'T114-'}],optionalServices:[NUS]});await bleOpen(d)}
+ catch(e){log('Bluetooth: '+e.message);bleFail();if(!isOn())$('st').textContent=T('Not connected.')}
+}
+// The link dropped without the user asking: keep trying the same board for 10 minutes.
+function onBleGone(){if(!bdev)return;const d=bdev,wasLive=LV.on,again=rcDev===d;log(T('Bluetooth connection closed.'));bleDrop();
+ if(!again){rcDev=d;rcLive=wasLive;rcUntil=Date.now()+600000}rcTry()}
+function rcTry(){clearTimeout(rcTimer);if(!rcDev)return;
+ if(Date.now()>rcUntil||isOn()){rcStop();if(!isOn())$('st').textContent=T('Not connected.');return}
+ $('st').textContent=T('Connection lost. Trying to reconnect to {0}...',rcDev.name||T('the board'));$('dis').disabled=false;
+ rcTimer=setTimeout(async()=>{const d=rcDev;if(!d||isOn())return;
+  try{await bleOpen(d);const live=rcLive;rcStop();log(T('Reconnected.'));if(live)liveToggle()}
+  catch(e){bleFail();ui(false);if(rcDev)rcTry()}},4000)}
 function bleDrop(){liveOff();clearInterval(poll);const d=bdev;bdev=null;brx=null;btx=null;try{if(d){d.removeEventListener('gattserverdisconnected',onBleGone);if(d.gatt.connected)d.gatt.disconnect()}}catch(e){}
  if(capWait){clearInterval(capTick);capWait=null;cap=null;if(capFail)capFail(new Error('closed'))}ui(false);$('st').textContent=T('Not connected.')}
 function feed(v){buf+=dec.decode(v,{stream:true});let i;while((i=buf.indexOf('\n'))>=0){const line=buf.slice(0,i).replace(/\r$/,'');buf=buf.slice(i+1);onLine(line)}}
 function bleSend(l){const d=enc.encode(l+'\n'),c=brx;
  bq=bq.then(async()=>{for(let i=0;i<d.length&&brx===c;i+=20)await c.writeValue(d.slice(i,i+20))}).catch(e=>{log(T('Bluetooth write failed: {0}',e.message))});return bq}
-async function disconnect(){if(bdev){bleDrop();return}liveOff();clearInterval(poll);try{if(reader)await reader.cancel()}catch(e){}try{if(writer)writer.releaseLock()}catch(e){}try{if(port)await port.close()}catch(e){}port=writer=reader=null;ui(false);$('st').textContent=T('Not connected.')}
+async function disconnect(){rcStop();if(bdev){bleDrop();return}liveOff();clearInterval(poll);try{if(reader)await reader.cancel()}catch(e){}try{if(writer)writer.releaseLock()}catch(e){}try{if(port)await port.close()}catch(e){}port=writer=reader=null;ui(false);$('st').textContent=T('Not connected.')}
 async function send(l){if(brx)return bleSend(l);if(!writer)return;try{await writer.write(new TextEncoder().encode(l+'\n'))}catch(e){log(T('Write failed: {0}',e.message));disconnect()}}
 async function readLoop(){
  try{reader=port.readable.getReader();
@@ -143,7 +157,7 @@ function clean(v){return String(v).replace(/[\r\n]/g,' ').trim()}
 async function save(){
  const f=+$('freq').value;if(!(f>=150&&f<=960)){alert(T('Enter the frequency in MHz (150 to 960).'));return}
  for(const k of KEYS){await send('set '+k+'='+clean($(k).value));await new Promise(r=>setTimeout(r,brx?120:40))}
- const bt=!!brx;await send('save');log(bt?T('Settings sent. The board restarts with Bluetooth off; switch it on again at the board to reconnect.'):T('Settings sent. The board restarts; press Connect again in a few seconds.'));
+ const bt=!!brx;await send('save');log(bt?($('bton').value=='1'?T('Settings sent. The board restarts and this page reconnects by itself.'):T('Settings sent. The board restarts with Bluetooth off; switch it on again at the board to reconnect.')):T('Settings sent. The board restarts; press Connect again in a few seconds.'));
 }
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 function fetchLines(what){return new Promise((res,rej)=>{if(cap||capWait){log(T('Still busy with the previous download.'));rej(new Error('busy'));return}
@@ -262,7 +276,7 @@ function langApply(code){
  document.querySelectorAll('[data-tp]').forEach(e=>{const k=e.dataset.tp;e.placeholder=TR[k]||ENP[k]});
  document.title=T('MeshSpamTracker T114 setup');document.documentElement.lang=code;$('langsel').value=code;
  $('lvb').textContent=T(LV.on?'Stop live map':'Start live map');$('fol').textContent=T(LV.follow?'Following me':'Follow me');
- if(!isOn())$('st').textContent=T('Not connected.');else if(lastStatus)onStatus(lastStatus);
+ if(!isOn()){if(!rcDev)$('st').textContent=T('Not connected.')}else if(lastStatus)onStatus(lastStatus);
  if(LV.on||LV.P.length)liveInfo();mapDraw()}
 function langSet(code,keep){
  if(keep){try{localStorage.setItem('mst_lang',code)}catch(e){}}

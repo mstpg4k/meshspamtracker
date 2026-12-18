@@ -122,5 +122,11 @@
 "Clock: {0} · battery {1}": "Reloj: {0} · batería {1}",
 "log {0}% full": "registro lleno al {0}%",
 "log full, oldest entries are replaced": "registro lleno, las entradas más antiguas se sustituyen",
-"readings on the map: {0}": "lecturas en el mapa: {0}"
+"readings on the map: {0}": "lecturas en el mapa: {0}",
+"sbton": "Bluetooth (firmware 2.8.2 o posterior)",
+"sbton0": "apagado al arrancar, se enciende en la placa, se apaga tras 10 minutos sin uso",
+"sbton1": "encendido desde el arranque y permanece encendido (gasta más batería, los móviles cercanos pueden ver la placa)",
+"Connection lost. Trying to reconnect to {0}...": "Conexión perdida. Intentando reconectar con {0}...",
+"Reconnected.": "Reconectado.",
+"Settings sent. The board restarts and this page reconnects by itself.": "Ajustes enviados. La placa se reinicia y esta página se vuelve a conectar sola."
 }

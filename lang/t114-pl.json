@@ -122,5 +122,11 @@
 "Clock: {0} · battery {1}": "Zegar: {0} · bateria {1}",
 "log {0}% full": "dziennik zapełniony w {0}%",
 "log full, oldest entries are replaced": "dziennik pełny, najstarsze wpisy są zastępowane",
-"readings on the map: {0}": "odczyty na mapie: {0}"
+"readings on the map: {0}": "odczyty na mapie: {0}",
+"sbton": "Bluetooth (oprogramowanie 2.8.2 lub nowsze)",
+"sbton0": "wyłączony po włączeniu zasilania, włączany na płytce, wyłącza się po 10 minutach bez użycia",
+"sbton1": "włączony od włączenia zasilania i pozostaje włączony (większe zużycie baterii, pobliskie telefony widzą płytkę)",
+"Connection lost. Trying to reconnect to {0}...": "Utracono połączenie. Próba ponownego połączenia: {0}...",
+"Reconnected.": "Połączono ponownie.",
+"Settings sent. The board restarts and this page reconnects by itself.": "Ustawienia wysłane. Płytka uruchamia się ponownie, a ta strona sama połączy się znowu."
 }

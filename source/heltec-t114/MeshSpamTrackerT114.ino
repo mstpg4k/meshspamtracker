@@ -23,7 +23,7 @@
 
 using namespace Adafruit_LittleFS_Namespace;
 
-#define FW_VERSION "2.8.1"
+#define FW_VERSION "2.8.2"
 #define FW_NAME "MeshSpamTracker"
 
 // ---- Heltec T114 pins (P0.x = x, P1.x = 32 + x) ----
@@ -67,7 +67,7 @@ BLEUart bleuart(1024);
 struct Cfg {
   uint32_t magic;
   float freq, bw;
-  uint8_t sf, cr, hs, flip, logAll, rsv;
+  uint8_t sf, cr, hs, flip, logAll, btAuto; // btAuto: 1 = Bluetooth on from power-up, no idle switch-off
   uint16_t autoM;  // new stop every this many metres (0 = off)
   uint16_t winMin; // compass uses readings of the last N minutes
   char chans[82], lens[82], bot[122], kw[122], ign[82], xkey[50];
@@ -1430,7 +1430,7 @@ void btSet(bool on) {
 void btTick() {
   if (!btOn) return;
   if (Bluefruit.connected()) btIdleSince = millis();
-  else if (millis() - btIdleSince > 600000UL) btSet(false);
+  else if (cfg.btAuto != 1 && millis() - btIdleSince > 600000UL) btSet(false);
 }
 
 void drawBt() {
@@ -1453,7 +1453,8 @@ void drawBt() {
   L(2, l, C_WHITE);
   L(3, "Open the setup page", C_GREY);
   L(4, "in Chrome on Android", C_GREY);
-  if (!Bluefruit.connected()) {
+  if (cfg.btAuto == 1) L(5, "always on (setting)", C_GREY);
+  else if (!Bluefruit.connected()) {
     snprintf(l, sizeof(l), "off in %lu min", (unsigned long)((600000UL - (millis() - btIdleSince)) / 60000UL + 1));
     L(5, l, C_GREY);
   }
@@ -1483,7 +1484,7 @@ void sendStatus() {
   jsonStr(o, "kw", cfg.kw);
   jsonStr(o, "ign", cfg.ign);
   jsonStr(o, "xkey", cfg.xkey);
-  o += String("\"auto\":") + cfg.autoM + ",\"win\":" + cfg.winMin + ",\"logall\":" + cfg.logAll + ",\"flip\":" + cfg.flip + ",";
+  o += String("\"auto\":") + cfg.autoM + ",\"win\":" + cfg.winMin + ",\"logall\":" + cfg.logAll + ",\"flip\":" + cfg.flip + ",\"bton\":" + (cfg.btAuto == 1 ? 1 : 0) + ",";
   o += String("\"radio\":") + (radioOk ? 1 : 0) + ",\"radioErr\":" + radioErr + ",\"fs\":" + (fsOk ? 1 : 0) + ",";
   o += String("\"pk\":") + pktTotal + ",\"crc\":" + pktCrc + ",\"spam\":" + spamFirstTotal + ",\"copies\":" + spamAllTotal + ",\"bots\":" + botTotal + ",";
   o += String("\"stop\":") + curStop + ",\"bat\":" + batMv + ",\"batPct\":" + batPct + ",\"logPct\":" + lrUsedPct() + ",";
@@ -1570,6 +1571,7 @@ bool setKV(const char* k, const char* v) {
   if (!strcmp(k, "win")) { cfg.winMin = constrain(atoi(v), 2, 600); return true; }
   if (!strcmp(k, "logall")) { cfg.logAll = atoi(v) ? 1 : 0; return true; }
   if (!strcmp(k, "flip")) { cfg.flip = atoi(v) ? 1 : 0; return true; }
+  if (!strcmp(k, "bton")) { cfg.btAuto = atoi(v) ? 1 : 0; return true; }
   if (!strcmp(k, "chans")) { listOnly(v, true, cfg.chans, sizeof(cfg.chans)); return true; }
   if (!strcmp(k, "lens")) { listOnly(v, false, cfg.lens, sizeof(cfg.lens)); return true; }
   if (!strcmp(k, "ign")) { listOnly(v, true, cfg.ign, sizeof(cfg.ign)); return true; }
@@ -1677,7 +1679,7 @@ void runCommand(char* l) {
   if (!strcmp(l, "help")) {
     usbPrint("#HELP " FW_NAME " T114 " FW_VERSION "\n"
              "# get                  show settings and status\n"
-             "# set name=value       names: freq bw sf cr chans lens hs bot kw ign xkey auto win logall flip\n"
+             "# set name=value       names: freq bw sf cr chans lens hs bot kw ign xkey auto win logall flip bton\n"
              "# save                 store the settings and restart\n"
              "# log | stops | kml    print the packet log, the stops table (CSV) or the stops map (KML)\n"
              "# stop [label]         start a new stop\n"
@@ -1794,6 +1796,7 @@ void setup() {
     }
   }
   applySettings();
+  if (cfg.btAuto == 1) btSet(true);
 
   tft.init(135, 240);
   tft.setSPISpeed(8000000);
