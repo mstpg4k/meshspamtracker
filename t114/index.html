@@ -71,7 +71,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="hint" data-t="see106">Over Bluetooth the packet log can take a minute to download; the board does not listen to the mesh while it is sending. Firmware update always needs the USB cable.</div>
 <div class="hint" data-t="sbc976">Firmware update: the board restarts as a USB drive. Copy the new .uf2 file onto that drive and it restarts by itself. Settings are kept.</div></div>
 <div class="card"><h2 data-t="s41de6">Messages</h2><div id="msg"></div></div>
-<div class="hint" style="text-align:center;opacity:.6">page build 18 Dec 14:00</div>
+<div class="hint" style="text-align:center;opacity:.6">page build 18 Dec 14:10</div>
 <div id="dlp" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#2563eb;color:#fff;padding:12px 16px;font-weight:600;text-align:center"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -98,19 +98,22 @@ async function connect(){
 }
 let rcDev=null,rcTimer=null,rcUntil=0,rcLive=false;
 function rcStop(){clearTimeout(rcTimer);rcTimer=null;rcDev=null}
-async function bleOpen(d){
+let bleGen=0;
+function bleOpen(d){return new Promise((res,rej)=>{let done=false;const gen=++bleGen;const t=setTimeout(()=>{if(done)return;done=true;if(gen===bleGen){try{d.gatt.disconnect()}catch(x){}}rej(new Error(T('No answer from the board.')))},12000);
+ bleOpen2(d,()=>done).then(v=>{if(!done){done=true;clearTimeout(t);res(v)}},e=>{if(!done){done=true;clearTimeout(t);rej(e)}})})}
+async function bleOpen2(d,dead){
   bdev=d;$('st').textContent=T('Connecting to {0}...',d.name||T('the board'));
   d.addEventListener('gattserverdisconnected',onBleGone);
-  const g=await d.gatt.connect(),sv=await g.getPrimaryService(NUS);
-  const rx=await sv.getCharacteristic(NUS_RX);btx=await sv.getCharacteristic(NUS_TX);
+  const g=await d.gatt.connect();if(dead())return;const sv=await g.getPrimaryService(NUS);
+  const rx=await sv.getCharacteristic(NUS_RX);const tx=await sv.getCharacteristic(NUS_TX);if(dead())return;btx=tx;
   btx.addEventListener('characteristicvaluechanged',e=>feed(e.target.value));
-  await btx.startNotifications();brx=rx;bq=Promise.resolve();buf='';dec=new TextDecoder();
+  await btx.startNotifications();if(dead())return;brx=rx;bq=Promise.resolve();buf='';dec=new TextDecoder();
   ui(true);filled=false;$('st').textContent=T('Connected by Bluetooth, waiting for the board...');
   await send('time '+Math.floor(Date.now()/1000));await send('get');
   poll=setInterval(()=>{if(!cap&&!capWait)send('get')},5000);
 }
-function bleFail(){if(bdev&&!brx){try{bdev.removeEventListener('gattserverdisconnected',onBleGone);if(bdev.gatt.connected)bdev.gatt.disconnect()}catch(x){}bdev=null;btx=null}}
-async function connectBle(){rcStop();
+function bleFail(){if(bdev&&!brx){try{bdev.removeEventListener('gattserverdisconnected',onBleGone);bdev.gatt.disconnect()}catch(x){}bdev=null;btx=null}}
+async function connectBle(){if(rcDev){try{rcDev.gatt.disconnect()}catch(x){}}rcStop();bleFail();
  try{const d=await navigator.bluetooth.requestDevice({filters:[{services:[NUS]},{namePrefix:'T114-'}],optionalServices:[NUS]});await bleOpen(d)}
  catch(e){log('Bluetooth: '+e.message);bleFail();if(!isOn())$('st').textContent=T('Not connected.')}
 }
