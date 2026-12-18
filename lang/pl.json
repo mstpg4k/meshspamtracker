@@ -155,7 +155,7 @@
 "title_f": "Instalacja z przeglądarki · MeshSpamTracker",
 "flbtn": "Zainstaluj z przeglądarki",
 "flh": "Instalacja z przeglądarki",
-"flp": "Dla Heltec T114 i Seeed Wio Tracker L1. Strona wysyła firmware do płytki przez kabel USB, więc nie trzeba kopiować żadnego pliku. Potrzebny jest Chrome lub Edge na komputerze; telefony tego nie potrafią.",
+"flp": "Dla Heltec T114. Strona wysyła firmware do płytki przez kabel USB, więc nie trzeba kopiować żadnego pliku. Potrzebny jest Chrome lub Edge na komputerze; telefony tego nie potrafią.",
 "flno": "Ta przeglądarka nie potrafi komunikować się z płytkami USB. Użyj Chrome lub Edge na komputerze albo zainstaluj z pliku .uf2 z sekcji pobierania.",
 "flb": "Płytka:",
 "fl1h": "1. Podłącz płytkę",
@@ -193,5 +193,8 @@
 "s4l": "<li><b>fix 9sat hdop 1.1</b>: GPS ma pozycję z 9 satelitów. hdop poniżej 2 oznacza dobrą dokładność.</li><li>Dwie liczby poniżej to szerokość i długość geograficzna.</li><li><b>5 km/h to 90 E</b>: Twoja prędkość i kierunek ruchu.</li><li><b>readings 49 pin A</b>: odczyty sygnału zapisane z pozycją, dla kompasu i mapy. Litera pinu przydaje się tylko przy diagnozowaniu modułu GPS.</li><li><b>S7 auto 0/150m</b>: bieżący postój oraz ile już przebyto do następnego automatycznego postoju.</li>",
 "s5l": "<li>Przemienniki, które przeniosły najwięcej śledzonych wiadomości. Pierwsza kolumna to krótki identyfikator (hasz) przemiennika.</li><li><b>41%</b>: udział śledzonych pakietów, które przez niego przeszły.</li><li><b>last 20</b>: ile razy był ostatnim skokiem, czyli przekazał pakiet Twojej płytce.</li><li>Nadawca zmyśla pierwsze skoki każdej wiadomości i za każdym razem są inne, więc prawdziwe przemienniki blisko źródła trafiają na górę tej listy.</li>",
 "s6l": "<li><b>phone connected</b> (telefon połączony) lub <b>waiting for phone</b> (czekam na telefon) oraz nazwa, pod którą płytka pojawia się na liście w telefonie.</li><li><b>always on (setting)</b>: Bluetooth włącza się razem z płytką. W przeciwnym razie ta linia pokazuje, za ile minut się wyłączy.</li><li><b>hold 1 s = off</b>: przytrzymanie przycisku na tym ekranie włącza lub wyłącza Bluetooth. Na pozostałych ekranach przytrzymanie przycisku rozpoczyna nowy postój.</li>",
-"scnote": "Heltec V3 ma pięć mniejszych ekranów z tymi samymi wartościami (główny, sygnał, kompas, GPS z telefonu, przemienniki) i nie ma ekranu Bluetooth. Teksty na płytkach są po angielsku we wszystkich językach tej strony."
+"scnote": "Heltec V3 ma pięć mniejszych ekranów z tymi samymi wartościami (główny, sygnał, kompas, GPS z telefonu, przemienniki) i nie ma ekranu Bluetooth. Teksty na płytkach są po angielsku we wszystkich językach tej strony.",
+"mpnav": "Mapa",
+"mpdup": "({0} było już w innym pliku, liczone raz)",
+"mpwide": "Najsilniejsze odczyty bezpośrednie są słabe lub daleko od siebie (najlepszy {0} dBm, rozrzut około {1} m), dlatego nie jest rysowany żaden obszar. Takie odczyty pochodzą zwykle z odległych przemienników, a nie od nadawcy. Podejdź bliżej i zrób więcej odczytów."
 }

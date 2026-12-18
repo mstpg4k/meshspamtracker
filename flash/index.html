@@ -2,9 +2,9 @@
 <html data-page="f" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>Install from the browser · MeshSpamTracker</title>
 <link href="../logo.svg" rel="icon" type="image/svg+xml"/><link href="../logo-192.png" rel="apple-touch-icon"/><link href="../style.css?v=3" rel="stylesheet"/></head><body>
-<header class="top"><div class="wrap"><a class="brand" href="../"><img alt="" height="26" src="../logo.svg" style="vertical-align:-6px;margin-right:8px" width="26"/>Mesh<span>Spam</span>Tracker</a><nav><a data-t="349838" href="../#install">Install</a><a data-t="6602bb" href="../guide.html">Guide</a><a href="../t114/">T114</a><a href="../l1/">L1</a><a data-t="c20c35" href="../#downloads">Downloads</a></nav></div></header><div class="wrap"><section class="hero" style="padding-bottom:6px"><h1 data-t="flh">Install from the browser</h1><p data-t="flp" style="max-width:none">For the Heltec T114 and the Seeed Wio Tracker L1. The page sends the firmware to the board over the USB cable, so there is no file to copy. It needs Chrome or Edge on a computer; phones cannot do this.</p></section>
+<header class="top"><div class="wrap"><a class="brand" href="../"><img alt="" height="26" src="../logo.svg" style="vertical-align:-6px;margin-right:8px" width="26"/>Mesh<span>Spam</span>Tracker</a><nav><a data-t="349838" href="../#install">Install</a><a data-t="6602bb" href="../guide.html">Guide</a><a href="../t114/">T114</a><a href="../l1/">L1</a><a data-t="mpnav" href="../map/">Map</a><a data-t="c20c35" href="../#downloads">Downloads</a></nav></div></header><div class="wrap"><section class="hero" style="padding-bottom:6px"><h1 data-t="flh">Install from the browser</h1><p data-t="flp" style="max-width:none">For the Heltec T114. The page sends the firmware to the board over the USB cable, so there is no file to copy. It needs Chrome or Edge on a computer; phones cannot do this.</p></section>
 <div class="note" id="nosup" style="display:none" data-t="flno">This browser cannot talk to USB boards. Use Chrome or Edge on a computer, or install with the .uf2 file from the downloads.</div>
-<p><label><span data-t="flb">Board:</span> <select id="bd" style="font-size:16px;padding:6px"><option value="t114">Heltec T114</option><option value="l1">Seeed Wio Tracker L1 / L1 Pro</option></select></label></p>
+<p><label><span data-t="flb">Board:</span> <select id="bd" style="font-size:16px;padding:6px"><option value="t114">Heltec T114</option></select></label></p>
 <img alt="" src="../img/flash-steps.svg" style="width:100%;max-width:760px;display:block;margin:6px 0 14px"/>
 <div class="card" style="margin-bottom:12px"><h3 data-t="fl1h">1. Plug in the board</h3><p data-t="fl1p">Use a USB cable that carries data. Close other programs that use the board, such as a serial monitor or another browser tab connected to it.</p></div>
 <div class="card" style="margin-bottom:12px"><h3 data-t="fl2h">2. Put the board in update mode</h3><p data-t="fl2p">Press the button below and pick the board in the list. Its screen goes dark or shows the update screen. If nothing happens, press the board's reset button twice quickly instead.</p>
@@ -22,7 +22,7 @@ const $=i=>document.getElementById(i);
 function T(k){let s=$('t_'+k).textContent;for(let i=1;i<arguments.length;i++)s=s.split('{'+(i-1)+'}').join(arguments[i]);return s}
 const VER='2.8.6';
 const BOARDS={t114:{file:'MeshSpamTracker-HeltecT114-v'+VER+'.uf2',start:0x26000,name:'Heltec T114'},l1:{file:'MeshSpamTracker-WioTrackerL1-v'+VER+'.uf2',start:0x27000,name:'Wio Tracker L1'}};
-const q=/[?&]b=(t114|l1)/.exec(location.search);if(q)$('bd').value=q[1];
+const q=/[?&]b=(t114)/.exec(location.search);if(q)$('bd').value=q[1];
 $('ver').textContent='v'+VER;
 if(!('serial' in navigator)){$('nosup').style.display='block';$('b1').disabled=true;$('b2').disabled=true}
 let busy=false;
@@ -45,6 +45,6 @@ $('b2').onclick=async()=>{if(busy)return;const p=await pick();if(!p)return;busy=
  busy=false};
 </script>
 <footer><div class="wrap" data-t="6149d7">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project or with Heltec. It only receives; use it within the radio and privacy rules of your country.</div><div class="wrap" style="margin-top:6px"><span data-t="lic">Open source under the MIT licence.</span> <a href="https://github.com/mstpg4k/meshspamtracker">GitHub</a></div><div class="wrap" data-t="gcnote" style="margin-top:6px">This site counts visits and downloads without cookies and without storing personal data.</div></footer>
-<script src="../lang.js?v=12"></script>
+<script src="../lang.js?v=15"></script>
 <script src="../stats.js?v=1"></script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>

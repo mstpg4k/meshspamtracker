@@ -155,7 +155,7 @@
 "title_f": "Instalar a partir do navegador · MeshSpamTracker",
 "flbtn": "Instalar a partir do navegador",
 "flh": "Instalar a partir do navegador",
-"flp": "Para o Heltec T114 e o Seeed Wio Tracker L1. A página envia o firmware para a placa pelo cabo USB, por isso não há ficheiro para copiar. Precisa do Chrome ou do Edge num computador; os telemóveis não o conseguem fazer.",
+"flp": "Para o Heltec T114. A página envia o firmware para a placa pelo cabo USB, por isso não há ficheiro para copiar. Precisa do Chrome ou do Edge num computador; os telemóveis não o conseguem fazer.",
 "flno": "Este navegador não consegue comunicar com placas USB. Use o Chrome ou o Edge num computador, ou instale com o ficheiro .uf2 das descargas.",
 "flb": "Placa:",
 "fl1h": "1. Ligue a placa",
@@ -193,5 +193,8 @@
 "s4l": "<li><b>fix 9sat hdop 1.1</b>: o GPS tem posição com 9 satélites. Um hdop abaixo de 2 é preciso.</li><li>Os dois números por baixo são a latitude e a longitude.</li><li><b>5 km/h to 90 E</b>: a sua velocidade e direção de deslocação.</li><li><b>readings 49 pin A</b>: leituras de sinal guardadas com posição, para a bússola e o mapa. A letra do pino só interessa para resolver problemas do módulo GPS.</li><li><b>S7 auto 0/150m</b>: paragem atual, e quanto já andou até à próxima paragem automática.</li>",
 "s5l": "<li>Os repetidores que transportaram mais mensagens rastreadas. A primeira coluna é o ID curto (hash) do repetidor.</li><li><b>41%</b>: parte dos pacotes rastreados que passaram por ele.</li><li><b>last 20</b>: quantas vezes foi o último salto, o que entregou o pacote à sua placa.</li><li>O emissor inventa os primeiros saltos de cada mensagem e eles mudam sempre, por isso os repetidores reais perto da origem sobem ao topo desta lista.</li>",
 "s6l": "<li><b>phone connected</b> (telemóvel ligado) ou <b>waiting for phone</b> (à espera do telemóvel), e o nome com que a placa aparece na lista do telemóvel.</li><li><b>always on (setting)</b>: o Bluetooth arranca com a placa. Caso contrário, esta linha mostra daqui a quantos minutos se desliga.</li><li><b>hold 1 s = off</b>: manter o botão premido neste ecrã liga ou desliga o Bluetooth. Em todos os outros ecrãs, manter o botão premido inicia uma nova paragem.</li>",
-"scnote": "O Heltec V3 tem cinco ecrãs mais pequenos com os mesmos valores (principal, sinal, bússola, GPS do telemóvel, repetidores) e não tem ecrã de Bluetooth. Os textos nas placas estão em inglês em todas as línguas deste site."
+"scnote": "O Heltec V3 tem cinco ecrãs mais pequenos com os mesmos valores (principal, sinal, bússola, GPS do telemóvel, repetidores) e não tem ecrã de Bluetooth. Os textos nas placas estão em inglês em todas as línguas deste site.",
+"mpnav": "Mapa",
+"mpdup": "({0} já estavam noutro ficheiro, contadas uma vez)",
+"mpwide": "As leituras diretas mais fortes são fracas ou estão muito afastadas (melhor {0} dBm, espalhadas por cerca de {1} m), por isso não é desenhada nenhuma área. Leituras assim vêm normalmente de repetidores distantes e não do emissor. Aproxime-se e faça mais leituras."
 }

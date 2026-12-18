@@ -155,7 +155,7 @@
 "title_f": "Installa dal browser · MeshSpamTracker",
 "flbtn": "Installa dal browser",
 "flh": "Installa dal browser",
-"flp": "Per l'Heltec T114 e il Seeed Wio Tracker L1. La pagina invia il firmware alla scheda tramite il cavo USB, quindi non c'è nessun file da copiare. Serve Chrome o Edge su un computer; i telefoni non possono farlo.",
+"flp": "Per l'Heltec T114. La pagina invia il firmware alla scheda tramite il cavo USB, quindi non c'è nessun file da copiare. Serve Chrome o Edge su un computer; i telefoni non possono farlo.",
 "flno": "Questo browser non può comunicare con le schede USB. Usa Chrome o Edge su un computer, oppure installa con il file .uf2 dei download.",
 "flb": "Scheda:",
 "fl1h": "1. Collega la scheda",
@@ -193,5 +193,8 @@
 "s4l": "<li><b>fix 9sat hdop 1.1</b>: il GPS ha una posizione da 9 satelliti. Un hdop sotto 2 è preciso.</li><li>I due numeri sotto sono latitudine e longitudine.</li><li><b>5 km/h to 90 E</b>: la tua velocità e direzione di marcia.</li><li><b>readings 49 pin A</b>: letture del segnale salvate con una posizione, per la bussola e la mappa. La lettera del pin serve solo per la diagnosi del modulo GPS.</li><li><b>S7 auto 0/150m</b>: sosta attuale, e quanta strada hai fatto verso la prossima sosta automatica.</li>",
 "s5l": "<li>I ripetitori che hanno trasportato più messaggi tracciati. La prima colonna è l'ID breve (hash) del ripetitore.</li><li><b>41%</b>: quota dei pacchetti tracciati passati da lui.</li><li><b>last 20</b>: quante volte è stato l'ultimo salto, quello che ha consegnato il pacchetto alla tua scheda.</li><li>Chi trasmette inventa i primi salti di ogni messaggio e cambiano ogni volta, quindi i ripetitori reali vicini alla sorgente salgono in cima a questo elenco.</li>",
 "s6l": "<li><b>phone connected</b> (telefono connesso) o <b>waiting for phone</b> (in attesa del telefono), e il nome con cui la scheda appare nell'elenco del telefono.</li><li><b>always on (setting)</b>: il Bluetooth parte insieme alla scheda. Altrimenti questa riga mostra tra quanti minuti si spegne.</li><li><b>hold 1 s = off</b>: tenere premuto il pulsante in questa schermata accende o spegne il Bluetooth. In tutte le altre schermate, tenerlo premuto avvia una nuova sosta.</li>",
-"scnote": "L'Heltec V3 ha cinque schermate più piccole con gli stessi valori (principale, segnale, bussola, GPS dal telefono, ripetitori) e nessuna schermata Bluetooth. I testi sulle schede sono in inglese in tutte le lingue di questo sito."
+"scnote": "L'Heltec V3 ha cinque schermate più piccole con gli stessi valori (principale, segnale, bussola, GPS dal telefono, ripetitori) e nessuna schermata Bluetooth. I testi sulle schede sono in inglese in tutte le lingue di questo sito.",
+"mpnav": "Mappa",
+"mpdup": "({0} già in un altro file, contate una volta)",
+"mpwide": "Le letture dirette più forti sono deboli o molto distanti tra loro (migliore {0} dBm, distribuite su circa {1} m), quindi non viene disegnata nessuna area. Letture così provengono di solito da ripetitori lontani e non dal mittente. Avvicinati e prendi altre letture."
 }

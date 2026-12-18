@@ -155,7 +155,7 @@
 "title_f": "Im Browser installieren · MeshSpamTracker",
 "flbtn": "Im Browser installieren",
 "flh": "Im Browser installieren",
-"flp": "Für das Heltec T114 und den Seeed Wio Tracker L1. Die Seite schickt die Firmware über das USB-Kabel an das Board, es muss also keine Datei kopiert werden. Nötig ist Chrome oder Edge auf einem Computer; Telefone können das nicht.",
+"flp": "Für das Heltec T114. Die Seite schickt die Firmware über das USB-Kabel an das Board, es muss also keine Datei kopiert werden. Nötig ist Chrome oder Edge auf einem Computer; Telefone können das nicht.",
 "flno": "Dieser Browser kann nicht mit USB-Boards sprechen. Nutzen Sie Chrome oder Edge auf einem Computer oder installieren Sie mit der .uf2-Datei aus den Downloads.",
 "flb": "Board:",
 "fl1h": "1. Board anschließen",
@@ -193,5 +193,8 @@
 "s4l": "<li><b>fix 9sat hdop 1.1</b>: GPS hat eine Position aus 9 Satelliten. Ein hdop unter 2 ist genau.</li><li>Die zwei Zahlen darunter sind Breiten- und Längengrad.</li><li><b>5 km/h to 90 E</b>: Ihre Geschwindigkeit und Bewegungsrichtung.</li><li><b>readings 49 pin A</b>: mit Position gespeicherte Signalmessungen, für Kompass und Karte. Der Pin-Buchstabe ist nur bei der Fehlersuche am GPS-Modul wichtig.</li><li><b>S7 auto 0/150m</b>: aktueller Halt und wie weit Sie schon auf dem Weg zum nächsten automatischen Halt sind.</li>",
 "s5l": "<li>Die Repeater, die die meisten verfolgten Nachrichten weitergeleitet haben. Die erste Spalte ist die Kurz-ID (Hash) des Repeaters.</li><li><b>41%</b>: Anteil der verfolgten Pakete, die über ihn liefen.</li><li><b>last 20</b>: wie oft er der letzte Hop war, also das Paket an Ihr Board übergeben hat.</li><li>Der Sender erfindet die ersten Hops jeder Nachricht, und sie ändern sich jedes Mal; die echten Repeater nahe der Quelle steigen deshalb in dieser Liste nach oben.</li>",
 "s6l": "<li><b>phone connected</b> (Telefon verbunden) oder <b>waiting for phone</b> (warte auf Telefon) und der Name, unter dem das Board in der Liste des Telefons erscheint.</li><li><b>always on (setting)</b>: Bluetooth startet zusammen mit dem Board. Sonst zeigt diese Zeile, in wie vielen Minuten es sich abschaltet.</li><li><b>hold 1 s = off</b>: Die Taste auf diesem Bildschirm zu halten schaltet Bluetooth ein oder aus. Auf allen anderen Bildschirmen beginnt das Halten der Taste einen neuen Halt.</li>",
-"scnote": "Das Heltec V3 hat fünf kleinere Bildschirme mit denselben Werten (Hauptbildschirm, Signal, Kompass, GPS vom Telefon, Repeater) und keinen Bluetooth-Bildschirm. Die Texte auf den Boards sind in allen Sprachen dieser Website englisch."
+"scnote": "Das Heltec V3 hat fünf kleinere Bildschirme mit denselben Werten (Hauptbildschirm, Signal, Kompass, GPS vom Telefon, Repeater) und keinen Bluetooth-Bildschirm. Die Texte auf den Boards sind in allen Sprachen dieser Website englisch.",
+"mpnav": "Karte",
+"mpdup": "({0} schon in einer anderen Datei, einmal gezählt)",
+"mpwide": "Die stärksten direkten Messwerte sind schwach oder liegen weit auseinander (bester {0} dBm, verteilt über etwa {1} m), deshalb wird kein Gebiet gezeichnet. Solche Messwerte stammen meist von entfernten Repeatern und nicht vom Sender. Geh näher heran und miss weiter."
 }

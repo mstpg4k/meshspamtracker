@@ -2,7 +2,7 @@
 <html data-page="m" data-page="g" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>Combine readings · MeshSpamTracker</title>
 <link href="../logo.svg" rel="icon" type="image/svg+xml"/><link href="../logo-192.png" rel="apple-touch-icon"/><link href="../style.css?v=3" rel="stylesheet"/></head><body style="overflow-x:hidden">
-<header class="top"><div class="wrap"><a class="brand" href="../"><img alt="" height="26" src="../logo.svg" style="vertical-align:-6px;margin-right:8px" width="26"/>Mesh<span>Spam</span>Tracker</a><nav><a data-t="349838" href="../#install">Install</a><a data-t="6602bb" href="../guide.html">Guide</a><a href="../t114/">T114</a><a href="../l1/">L1</a><a data-t="c20c35" href="../#downloads">Downloads</a></nav></div></header><div class="wrap"><section class="hero" style="padding-bottom:6px"><h1 data-t="mph">Combine readings on one map</h1><p data-t="mpp" style="max-width:none">Load the files downloaded from one or several boards, or from several drives: packet logs (.csv) from the T114 or the Wio Tracker L1, and readings files (.gpx or .kml) from any board. All readings appear together, and the page marks where the strongest direct readings are. The files are read in your browser only. Nothing is uploaded.</p></section>
+<header class="top"><div class="wrap"><a class="brand" href="../"><img alt="" height="26" src="../logo.svg" style="vertical-align:-6px;margin-right:8px" width="26"/>Mesh<span>Spam</span>Tracker</a><nav><a data-t="349838" href="../#install">Install</a><a data-t="6602bb" href="../guide.html">Guide</a><a href="../t114/">T114</a><a href="../l1/">L1</a><a data-t="mpnav" href="../map/">Map</a><a data-t="c20c35" href="../#downloads">Downloads</a></nav></div></header><div class="wrap"><section class="hero" style="padding-bottom:6px"><h1 data-t="mph">Combine readings on one map</h1><p data-t="mpp" style="max-width:none">Load the files downloaded from one or several boards, or from several drives: packet logs (.csv) from the T114 or the Wio Tracker L1, and readings files (.gpx or .kml) from any board. All readings appear together, and the page marks where the strongest direct readings are. The files are read in your browser only. Nothing is uploaded.</p></section>
 <p><label class="btn" style="cursor:pointer"><span data-t="mpadd">Choose files</span><input id="fi" type="file" multiple accept=".csv,.txt,.gpx,.kml" style="display:none"></label>
 <button class="btn ghost" id="clr" data-t="mpclr">Clear</button>
 <label style="margin-left:8px;color:var(--dim)"><input type="checkbox" id="donly"> <span data-t="mpdir">Direct readings only</span></label></p>
@@ -12,7 +12,7 @@
 <p id="est" style="font-size:16px"></p>
 <p data-t="mpleg" style="color:var(--dim);font-size:14px">Fill colour = signal (blue weakest, red strongest). Big dot with a coloured ring = heard directly; the ring colour shows the file. Small dot = relayed. Dashed circle = where the strongest direct readings are.</p>
 <div class="note" data-t="mpwarn">A strong reading near a house is a hint, not proof. Do not confront people; take what you found to your community's coordinators.</div>
-<div hidden><span id="t_mpfile" data-t="mpfile">{0}: {1} readings, {2} direct</span><span id="t_mpbad" data-t="mpbad">{0}: no readings found in this file</span><span id="t_mpfew" data-t="mpfew">Not enough direct readings for an estimate (have {0}, need at least 5). Relayed readings only show how well you hear a repeater.</span><span id="t_mpsame" data-t="mpsame">All direct readings come from about the same place. Take readings from other sides before trusting an estimate.</span><span id="t_mpest" data-t="mpest">{0} direct readings are within 6 dB of the best one ({1} dBm). They centre on the dashed circle, radius about {2} m. If you took readings on all sides of it, the sender is likely near or inside. This is a hint, not proof.</span></div></div>
+<div hidden><span id="t_mpfile" data-t="mpfile">{0}: {1} readings, {2} direct</span><span id="t_mpbad" data-t="mpbad">{0}: no readings found in this file</span><span id="t_mpfew" data-t="mpfew">Not enough direct readings for an estimate (have {0}, need at least 5). Relayed readings only show how well you hear a repeater.</span><span id="t_mpsame" data-t="mpsame">All direct readings come from about the same place. Take readings from other sides before trusting an estimate.</span><span id="t_mpest" data-t="mpest">{0} direct readings are within 6 dB of the best one ({1} dBm). They centre on the dashed circle, radius about {2} m. If you took readings on all sides of it, the sender is likely near or inside. This is a hint, not proof.</span><span id="t_mpdup" data-t="mpdup">({0} already in another file, counted once)</span><span id="t_mpwide" data-t="mpwide">The strongest direct readings are weak or far apart (best {0} dBm, spread over about {1} m), so no area is drawn. Readings like these usually come from distant repeaters, not from the sender. Get closer and take more readings.</span></div></div>
 <script>
 const $=i=>document.getElementById(i);
 function T(k){let s=$('t_'+k).textContent;for(let i=1;i<arguments.length;i++)s=s.split('{'+(i-1)+'}').join(arguments[i]);return s}
@@ -37,8 +37,9 @@ function parseXml(t){const P=[];let m;
  while((m=k.exec(t))){const n=/<name>([^<]*)<\/name>/.exec(m[1]),d=/<description>([^<]*)<\/description>/.exec(m[1]),c=/<coordinates>\s*([-0-9.]+),([-0-9.]+)/.exec(m[1]);if(!n||!c)continue;const la=+c[2],lo=+c[1],r=+n[1];if(!ok(la,lo,r))continue;const ds=d?d[1]:'';if(!/spam|bot/.test(ds))continue;P.push({la,lo,r,d:/direct/.test(ds),b:/^bot/.test(ds)})}
  return P}
 function addText(name,t){const P=/<gpx|<kml/.test(t.slice(0,600))?parseXml(t):parseCsv(t);M.F.push({name,P,bad:!P.length});refresh(true)}
-function all(){const o=[],don=$('donly').checked;M.F.forEach((f,i)=>{for(const p of f.P)if(!don||p.d)o.push({la:p.la,lo:p.lo,r:p.r,d:p.d,b:p.b,f:i})});return o}
-function estimate(){const D=[];M.F.forEach(f=>{for(const p of f.P)if(p.d)D.push(p)});M.est=null;
+function all(){const o=[],don=$('donly').checked;M.F.forEach((f,i)=>{for(const p of f.P)if(!p.dup&&(!don||p.d))o.push({la:p.la,lo:p.lo,r:p.r,d:p.d,b:p.b,f:i})});return o}
+function dedupe(){const used=new Map();for(const f of M.F){const own=new Map();f.dup=0;for(const p of f.P){const k=p.la.toFixed(5)+'|'+p.lo.toFixed(5)+'|'+p.r+'|'+(p.d?1:0);const n=(own.get(k)||0)+1;own.set(k,n);p.dup=n<=(used.get(k)||0);if(p.dup)f.dup++}own.forEach((n,k)=>{if(n>(used.get(k)||0))used.set(k,n)})}}
+function estimate(){const D=[];M.F.forEach(f=>{for(const p of f.P)if(p.d&&!p.dup)D.push(p)});M.est=null;
  if(!M.F.some(f=>f.P.length)){$('est').textContent='';return}
  if(D.length<5){$('est').textContent=T('mpfew',D.length);return}
  let a=90,b=-90,c=180,d=-180;for(const p of D){a=Math.min(a,p.la);b=Math.max(b,p.la);c=Math.min(c,p.lo);d=Math.max(d,p.lo)}
@@ -46,11 +47,12 @@ function estimate(){const D=[];M.F.forEach(f=>{for(const p of f.P)if(p.d)D.push(
  let best=-999;for(const p of D)best=Math.max(best,p.r);const S=D.filter(p=>p.r>=best-6);
  let sw=0,la=0,lo=0;for(const p of S){const w=Math.pow(10,(p.r-best)/10);sw+=w;la+=p.la*w;lo+=p.lo*w}la/=sw;lo/=sw;
  let rad=75;for(const p of S)rad=Math.max(rad,distM(la,lo,p.la,p.lo));
+ if(rad>1500||best<-105){$('est').textContent=T('mpwide',best,Math.round(rad/10)*10);return}
  M.est={la,lo,rad,n:S.length,best};$('est').textContent=T('mpest',S.length,best,Math.round(rad/10)*10)}
-function refresh(fit){const el=$('files');
+function refresh(fit){const el=$('files');dedupe();
  if(!M.F.length){el.innerHTML='';const s=document.createElement('span');s.textContent=document.querySelector('[data-t=mpnone]')?document.querySelector('[data-t=mpnone]').textContent:'';el.appendChild(NONE);}
  else{el.innerHTML='';M.F.forEach((f,i)=>{const d=document.createElement('div');const c=document.createElement('span');c.style.cssText='display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;border:3px solid '+RING[i%RING.length];d.appendChild(c);
-   d.appendChild(document.createTextNode(f.bad?T('mpbad',f.name):T('mpfile',f.name,f.P.length,f.P.filter(p=>p.d).length)));el.appendChild(d)})}
+   d.appendChild(document.createTextNode(f.bad?T('mpbad',f.name):T('mpfile',f.name,f.P.length,f.P.filter(p=>p.d).length)+(f.dup?' '+T('mpdup',f.dup):'')));el.appendChild(d)})}
  estimate();if(fit)mapFit();draw()}
 const NONE=$('files').firstElementChild;
 function mapFit(){const P=all();if(!P.length){M.cx=null;return}let a=90,b=-90,c=180,d=-180;for(const p of P){a=Math.min(a,p.la);b=Math.max(b,p.la);c=Math.min(c,p.lo);d=Math.max(d,p.lo)}
@@ -84,6 +86,6 @@ $('clr').onclick=()=>{M.F=[];M.cx=null;refresh(false)};$('donly').onchange=()=>{
 draw();
 </script>
 <footer><div class="wrap" data-t="6149d7">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project or with Heltec. It only receives; use it within the radio and privacy rules of your country.</div><div class="wrap" style="margin-top:6px"><span data-t="lic">Open source under the MIT licence.</span> <a href="https://github.com/mstpg4k/meshspamtracker">GitHub</a></div><div class="wrap" data-t="gcnote" style="margin-top:6px">This site counts visits and downloads without cookies and without storing personal data.</div></footer>
-<script src="../lang.js?v=12"></script>
+<script src="../lang.js?v=15"></script>
 <script src="../stats.js?v=1"></script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
