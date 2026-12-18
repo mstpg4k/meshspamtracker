@@ -82,7 +82,6 @@
 "radio not set up yet": "radio aún sin configurar",
 "SETTINGS STORAGE FAILED": "FALLO AL GUARDAR LOS AJUSTES",
 "Packets {0} · CRC errors {1} · spam {2} ({3} copies) · bot {4} · stop {5}": "Paquetes {0} · errores CRC {1} · spam {2} ({3} copias) · bot {4} · parada {5}",
-"Clock: {0} · battery {1} · log {2}% full": "Reloj: {0} · batería {1} · registro lleno al {2}%",
 "not read": "no leída",
 "Enter the frequency in MHz (150 to 960).": "Introduce la frecuencia en MHz (150 a 960).",
 "Settings sent. The board restarts with Bluetooth off; switch it on again at the board to reconnect.": "Ajustes enviados. La placa se reinicia con el Bluetooth apagado; enciéndelo de nuevo en la placa para volver a conectar.",
@@ -104,7 +103,6 @@
 "{0} s ago": "hace {0} s",
 "Strongest: {0} dBm": "Más fuerte: {0} dBm",
 "{0} m from you": "a {0} m de ti",
-"{0} readings on the map": "{0} lecturas en el mapa",
 "{0} more had no GPS position": "{0} más sin posición GPS",
 "waiting for a GPS position from the board": "esperando una posición GPS de la placa",
 "Stop live map": "Detener mapa en directo",
@@ -120,5 +118,9 @@
 "computer clock": "reloj del ordenador",
 "GPS clock": "reloj del GPS",
 "MeshSpamTracker T114 setup": "Configuración de MeshSpamTracker T114",
-"btold": "Si esta placa ya estuvo emparejada con tu móvil (por ejemplo como nodo MeshCore o Meshtastic), olvida primero ese emparejamiento antiguo en los ajustes de Bluetooth del móvil. De lo contrario, la placa aparece con su nombre antiguo y no conecta."
+"btold": "Si esta placa ya estuvo emparejada con tu móvil (por ejemplo como nodo MeshCore o Meshtastic), olvida primero ese emparejamiento antiguo en los ajustes de Bluetooth del móvil. De lo contrario, la placa aparece con su nombre antiguo y no conecta.",
+"Clock: {0} · battery {1}": "Reloj: {0} · batería {1}",
+"log {0}% full": "registro lleno al {0}%",
+"log full, oldest entries are replaced": "registro lleno, las entradas más antiguas se sustituyen",
+"readings on the map: {0}": "lecturas en el mapa: {0}"
 }

@@ -82,7 +82,6 @@
 "radio not set up yet": "radio jeszcze nie ustawione",
 "SETTINGS STORAGE FAILED": "AWARIA PAMIĘCI USTAWIEŃ",
 "Packets {0} · CRC errors {1} · spam {2} ({3} copies) · bot {4} · stop {5}": "Pakiety {0} · błędy CRC {1} · spam {2} (kopie: {3}) · bot {4} · postój {5}",
-"Clock: {0} · battery {1} · log {2}% full": "Zegar: {0} · bateria {1} · dziennik zapełniony w {2}%",
 "not read": "brak odczytu",
 "Enter the frequency in MHz (150 to 960).": "Wpisz częstotliwość w MHz (od 150 do 960).",
 "Settings sent. The board restarts with Bluetooth off; switch it on again at the board to reconnect.": "Ustawienia wysłane. Płytka uruchamia się ponownie z wyłączonym Bluetooth; włącz go znowu na płytce, aby połączyć się ponownie.",
@@ -104,7 +103,6 @@
 "{0} s ago": "{0} s temu",
 "Strongest: {0} dBm": "Najsilniejszy: {0} dBm",
 "{0} m from you": "{0} m od Ciebie",
-"{0} readings on the map": "odczyty na mapie: {0}",
 "{0} more had no GPS position": "bez pozycji GPS: {0}",
 "waiting for a GPS position from the board": "oczekiwanie na pozycję GPS z płytki",
 "Stop live map": "Zatrzymaj mapę na żywo",
@@ -120,5 +118,9 @@
 "computer clock": "zegar komputera",
 "GPS clock": "zegar GPS",
 "MeshSpamTracker T114 setup": "Konfiguracja MeshSpamTracker T114",
-"btold": "Jeśli ta płytka była wcześniej sparowana z Twoim telefonem (na przykład jako węzeł MeshCore lub Meshtastic), najpierw usuń to stare parowanie w ustawieniach Bluetooth telefonu. W przeciwnym razie płytka jest widoczna pod starą nazwą i nie łączy się."
+"btold": "Jeśli ta płytka była wcześniej sparowana z Twoim telefonem (na przykład jako węzeł MeshCore lub Meshtastic), najpierw usuń to stare parowanie w ustawieniach Bluetooth telefonu. W przeciwnym razie płytka jest widoczna pod starą nazwą i nie łączy się.",
+"Clock: {0} · battery {1}": "Zegar: {0} · bateria {1}",
+"log {0}% full": "dziennik zapełniony w {0}%",
+"log full, oldest entries are replaced": "dziennik pełny, najstarsze wpisy są zastępowane",
+"readings on the map: {0}": "odczyty na mapie: {0}"
 }

@@ -82,7 +82,6 @@
 "radio not set up yet": "Funk noch nicht eingerichtet",
 "SETTINGS STORAGE FAILED": "EINSTELLUNGSSPEICHER AUSGEFALLEN",
 "Packets {0} · CRC errors {1} · spam {2} ({3} copies) · bot {4} · stop {5}": "Pakete {0} · CRC-Fehler {1} · Spam {2} ({3} Kopien) · Bot {4} · Stopp {5}",
-"Clock: {0} · battery {1} · log {2}% full": "Uhr: {0} · Akku {1} · Protokoll zu {2} % voll",
 "not read": "nicht gelesen",
 "Enter the frequency in MHz (150 to 960).": "Gib die Frequenz in MHz ein (150 bis 960).",
 "Settings sent. The board restarts with Bluetooth off; switch it on again at the board to reconnect.": "Einstellungen gesendet. Das Board startet mit ausgeschaltetem Bluetooth neu; schalte es am Board wieder ein, um dich erneut zu verbinden.",
@@ -104,7 +103,6 @@
 "{0} s ago": "vor {0} s",
 "Strongest: {0} dBm": "Stärkster: {0} dBm",
 "{0} m from you": "{0} m von dir",
-"{0} readings on the map": "{0} Messwerte auf der Karte",
 "{0} more had no GPS position": "{0} weitere ohne GPS-Position",
 "waiting for a GPS position from the board": "warte auf eine GPS-Position vom Board",
 "Stop live map": "Live-Karte stoppen",
@@ -120,5 +118,9 @@
 "computer clock": "Computer-Uhr",
 "GPS clock": "GPS-Uhr",
 "MeshSpamTracker T114 setup": "MeshSpamTracker T114 einrichten",
-"btold": "Wenn dieses Board früher mit deinem Handy gekoppelt war (zum Beispiel als MeshCore- oder Meshtastic-Knoten), entferne zuerst diese alte Kopplung in den Bluetooth-Einstellungen des Handys. Sonst erscheint das Board unter seinem alten Namen und verbindet sich nicht."
+"btold": "Wenn dieses Board früher mit deinem Handy gekoppelt war (zum Beispiel als MeshCore- oder Meshtastic-Knoten), entferne zuerst diese alte Kopplung in den Bluetooth-Einstellungen des Handys. Sonst erscheint das Board unter seinem alten Namen und verbindet sich nicht.",
+"Clock: {0} · battery {1}": "Uhr: {0} · Akku {1}",
+"log {0}% full": "Protokoll zu {0} % voll",
+"log full, oldest entries are replaced": "Protokoll voll, die ältesten Einträge werden ersetzt",
+"readings on the map: {0}": "Messwerte auf der Karte: {0}"
 }

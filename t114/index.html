@@ -136,7 +136,7 @@ function onStatus(s){lastStatus=s;
  $('st').innerHTML='';const add=t=>{const d=document.createElement('div');d.textContent=t;$('st').appendChild(d)};
  add('Firmware '+s.fw+' · '+(s.freq?(s.radio?T('radio listening on {0} MHz',s.freq):T('RADIO FAILED (error {0})',s.radioErr)):T('radio not set up yet'))+(s.fs?'':' · '+T('SETTINGS STORAGE FAILED')));
  add(T('Packets {0} · CRC errors {1} · spam {2} ({3} copies) · bot {4} · stop {5}',s.pk,s.crc,s.spam,s.copies,s.bots,s.stop));
- add('GPS: '+gps);add(T('Clock: {0} · battery {1} · log {2}% full',tm,s.bat?s.batPct+'% ('+(s.bat/1000).toFixed(2)+' V)':T('not read'),s.logPct));
+ add('GPS: '+gps);add(T('Clock: {0} · battery {1}',tm,s.bat?s.batPct+'% ('+(s.bat/1000).toFixed(2)+' V)':T('not read'))+' · '+(s.logPct>=100?T('log full, oldest entries are replaced'):T('log {0}% full',s.logPct)));
 }
 function matchPre(){const f=+$('freq').value,b=+$('bw').value,sf=+$('sf').value,cr=+$('cr').value;const i=PRESETS.findIndex(p=>Math.abs(p[1]-f)<0.0005&&p[2]==b&&p[3]==sf&&p[4]==cr);$('pre').value=String(i)}
 function clean(v){return String(v).replace(/[\r\n]/g,' ').trim()}
@@ -196,7 +196,7 @@ function liveInfo(){const b=liveBest(),e=[];
  if(!LV.on&&!LV.P.length){return}
  if(LV.last)e.push(T('Last: {0} dBm',LV.last.r)+' '+(LV.last.b?'bot ':'')+(LV.last.d?T('direct'):T('relayed'))+(LV.lastAt?', '+T('{0} s ago',Math.round((Date.now()-LV.lastAt)/1000)):''));
  if(b)e.push(T('Strongest: {0} dBm',b.r)+' '+(b.d?T('direct'):T('relayed'))+(LV.me?', '+T('{0} m from you',Math.round(distM(LV.me.la,LV.me.lo,b.la,b.lo))):''));
- e.push(T('{0} readings on the map',LV.P.length)+(LV.noGps?' ('+T('{0} more had no GPS position',LV.noGps)+')':''));
+ e.push(T('readings on the map: {0}',LV.P.length)+(LV.noGps?' ('+T('{0} more had no GPS position',LV.noGps)+')':''));
  if(LV.on&&!LV.me)e.push(T('waiting for a GPS position from the board'));
  $('lvi').textContent=e.join(' · ')}
 async function liveToggle(){if(LV.on){await send('live 0');liveOff();return}

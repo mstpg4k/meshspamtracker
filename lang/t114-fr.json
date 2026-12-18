@@ -82,7 +82,6 @@
 "radio not set up yet": "radio pas encore réglée",
 "SETTINGS STORAGE FAILED": "ÉCHEC DU STOCKAGE DES RÉGLAGES",
 "Packets {0} · CRC errors {1} · spam {2} ({3} copies) · bot {4} · stop {5}": "Paquets {0} · erreurs CRC {1} · spam {2} ({3} copies) · bot {4} · arrêt {5}",
-"Clock: {0} · battery {1} · log {2}% full": "Heure : {0} · batterie {1} · journal plein à {2} %",
 "not read": "non lue",
 "Enter the frequency in MHz (150 to 960).": "Saisissez la fréquence en MHz (150 à 960).",
 "Settings sent. The board restarts with Bluetooth off; switch it on again at the board to reconnect.": "Réglages envoyés. La carte redémarre avec le Bluetooth coupé ; réactivez-le sur la carte pour vous reconnecter.",
@@ -104,7 +103,6 @@
 "{0} s ago": "il y a {0} s",
 "Strongest: {0} dBm": "Le plus fort : {0} dBm",
 "{0} m from you": "à {0} m de vous",
-"{0} readings on the map": "{0} relevés sur la carte",
 "{0} more had no GPS position": "{0} autres sans position GPS",
 "waiting for a GPS position from the board": "en attente d'une position GPS de la carte",
 "Stop live map": "Arrêter la carte en direct",
@@ -120,5 +118,9 @@
 "computer clock": "heure de l'ordinateur",
 "GPS clock": "heure GPS",
 "MeshSpamTracker T114 setup": "Configuration de MeshSpamTracker T114",
-"btold": "Si cette carte a déjà été appairée avec votre téléphone (par exemple comme nœud MeshCore ou Meshtastic), oubliez d'abord cet ancien appairage dans les réglages Bluetooth du téléphone. Sinon, la carte apparaît sous son ancien nom et ne se connecte pas."
+"btold": "Si cette carte a déjà été appairée avec votre téléphone (par exemple comme nœud MeshCore ou Meshtastic), oubliez d'abord cet ancien appairage dans les réglages Bluetooth du téléphone. Sinon, la carte apparaît sous son ancien nom et ne se connecte pas.",
+"Clock: {0} · battery {1}": "Heure : {0} · batterie {1}",
+"log {0}% full": "journal plein à {0} %",
+"log full, oldest entries are replaced": "journal plein, les entrées les plus anciennes sont remplacées",
+"readings on the map: {0}": "relevés sur la carte : {0}"
 }

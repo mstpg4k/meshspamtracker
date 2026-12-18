@@ -82,7 +82,6 @@
 "radio not set up yet": "rádio ainda não configurado",
 "SETTINGS STORAGE FAILED": "FALHA NO ARMAZENAMENTO DAS DEFINIÇÕES",
 "Packets {0} · CRC errors {1} · spam {2} ({3} copies) · bot {4} · stop {5}": "Pacotes {0} · erros CRC {1} · spam {2} ({3} cópias) · bot {4} · paragem {5}",
-"Clock: {0} · battery {1} · log {2}% full": "Relógio: {0} · bateria {1} · registo {2}% cheio",
 "not read": "não lida",
 "Enter the frequency in MHz (150 to 960).": "Introduza a frequência em MHz (150 a 960).",
 "Settings sent. The board restarts with Bluetooth off; switch it on again at the board to reconnect.": "Definições enviadas. A placa reinicia com o Bluetooth desligado; volte a ligá-lo na placa para ligar de novo.",
@@ -104,7 +103,6 @@
 "{0} s ago": "há {0} s",
 "Strongest: {0} dBm": "Mais forte: {0} dBm",
 "{0} m from you": "a {0} m de si",
-"{0} readings on the map": "{0} leituras no mapa",
 "{0} more had no GPS position": "mais {0} sem posição GPS",
 "waiting for a GPS position from the board": "à espera de uma posição GPS da placa",
 "Stop live map": "Parar mapa em direto",
@@ -120,5 +118,9 @@
 "computer clock": "relógio do computador",
 "GPS clock": "relógio do GPS",
 "MeshSpamTracker T114 setup": "Configuração do MeshSpamTracker T114",
-"btold": "Se esta placa já esteve emparelhada com o seu telemóvel (por exemplo como nó MeshCore ou Meshtastic), esqueça primeiro esse emparelhamento antigo nas definições de Bluetooth do telemóvel. Caso contrário, a placa aparece com o nome antigo e não liga."
+"btold": "Se esta placa já esteve emparelhada com o seu telemóvel (por exemplo como nó MeshCore ou Meshtastic), esqueça primeiro esse emparelhamento antigo nas definições de Bluetooth do telemóvel. Caso contrário, a placa aparece com o nome antigo e não liga.",
+"Clock: {0} · battery {1}": "Relógio: {0} · bateria {1}",
+"log {0}% full": "registo {0}% cheio",
+"log full, oldest entries are replaced": "registo cheio, as entradas mais antigas são substituídas",
+"readings on the map: {0}": "leituras no mapa: {0}"
 }

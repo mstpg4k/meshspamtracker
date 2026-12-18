@@ -38,7 +38,7 @@ function set(code,keep){
 function init(){
   var nav=document.querySelector('header.top nav');
   if(nav){
-    var s=document.createElement('select');s.id='langsel';s.setAttribute('aria-label','Language');
+    var s=document.createElement('select');s.id='langsel';s.style.cssText='margin-left:18px;background:#171b22;color:#e7eaf0;border:1px solid #2a313c;border-radius:6px;padding:4px 6px;font-size:14px';s.setAttribute('aria-label','Language');
     Object.keys(NAMES).forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=NAMES[c];s.appendChild(o)});
     s.onchange=function(){set(s.value,true)};
     nav.appendChild(s);

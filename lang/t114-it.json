@@ -82,7 +82,6 @@
 "radio not set up yet": "radio non ancora configurata",
 "SETTINGS STORAGE FAILED": "MEMORIA DELLE IMPOSTAZIONI IN ERRORE",
 "Packets {0} · CRC errors {1} · spam {2} ({3} copies) · bot {4} · stop {5}": "Pacchetti {0} · errori CRC {1} · spam {2} ({3} copie) · bot {4} · sosta {5}",
-"Clock: {0} · battery {1} · log {2}% full": "Orologio: {0} · batteria {1} · registro pieno al {2}%",
 "not read": "non letta",
 "Enter the frequency in MHz (150 to 960).": "Inserisci la frequenza in MHz (da 150 a 960).",
 "Settings sent. The board restarts with Bluetooth off; switch it on again at the board to reconnect.": "Impostazioni inviate. La scheda si riavvia con il Bluetooth spento; riaccendilo sulla scheda per ricollegarti.",
@@ -104,7 +103,6 @@
 "{0} s ago": "{0} s fa",
 "Strongest: {0} dBm": "Più forte: {0} dBm",
 "{0} m from you": "a {0} m da te",
-"{0} readings on the map": "{0} letture sulla mappa",
 "{0} more had no GPS position": "altre {0} senza posizione GPS",
 "waiting for a GPS position from the board": "in attesa di una posizione GPS dalla scheda",
 "Stop live map": "Ferma mappa in tempo reale",
@@ -120,5 +118,9 @@
 "computer clock": "orologio del computer",
 "GPS clock": "orologio GPS",
 "MeshSpamTracker T114 setup": "Configurazione di MeshSpamTracker T114",
-"btold": "Se questa scheda era già stata associata al tuo telefono (per esempio come nodo MeshCore o Meshtastic), elimina prima quella vecchia associazione nelle impostazioni Bluetooth del telefono. Altrimenti la scheda compare con il vecchio nome e non si collega."
+"btold": "Se questa scheda era già stata associata al tuo telefono (per esempio come nodo MeshCore o Meshtastic), elimina prima quella vecchia associazione nelle impostazioni Bluetooth del telefono. Altrimenti la scheda compare con il vecchio nome e non si collega.",
+"Clock: {0} · battery {1}": "Orologio: {0} · batteria {1}",
+"log {0}% full": "registro pieno al {0}%",
+"log full, oldest entries are replaced": "registro pieno, le voci più vecchie vengono sostituite",
+"readings on the map: {0}": "letture sulla mappa: {0}"
 }
