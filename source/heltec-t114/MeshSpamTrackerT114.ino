@@ -30,7 +30,7 @@
 
 using namespace Adafruit_LittleFS_Namespace;
 
-#define FW_VERSION "2.8.5"
+#define FW_VERSION "2.8.6"
 #define FW_NAME "MeshSpamTracker"
 
 #ifdef BOARD_WIO_L1
@@ -1224,6 +1224,7 @@ void gpsTick() {
   }
 }
 
+int solAll = 0, solDirect = 0;  // readings in the compass window: all, direct
 void navCompute() {
   uint32_t now = millis(), win = (uint32_t)(cfg.winMin ? cfg.winMin : 30) * 60000UL;
   int n = 0, nd = 0;
@@ -1232,12 +1233,14 @@ void navCompute() {
       selPts[n++] = pts[i];
       if (pts[i].flags & 1) nd++;
     }
-  if (nd >= 6) {  // enough direct readings: use only those
-    int k = 0;
-    for (int i = 0; i < n; i++)
-      if (selPts[i].flags & 1) selPts[k++] = selPts[i];
-    n = k;
-  }
+  // The arrow and the best spot come from direct readings only. A relayed reading measures the
+  // repeater that passed the message on, so an arrow drawn from those points at a repeater.
+  solAll = n;
+  solDirect = nd;
+  int k = 0;
+  for (int i = 0; i < n; i++)
+    if (selPts[i].flags & 1) selPts[k++] = selPts[i];
+  n = k;
   sol = mst::solve(selPts, n, gpsFresh(), gps.lat, gps.lon);
 }
 
@@ -1371,10 +1374,16 @@ void drawCompass() {
     if (!gpsAlive()) T(tx0, ROW(1), "no GPS", C_RED, 2);
     else if (!gpsFresh()) T(tx0, ROW(1), "no fix", C_ORANGE, 2);
     else if (sol.n < 6) {
-      snprintf(l, sizeof(l), "read %d/6", sol.n);
+      snprintf(l, sizeof(l), "direct %d/6", sol.n);
       T(tx0, ROW(1), l, C_WHITE, 2);
     } else T(tx0, ROW(1), "spread", C_WHITE, 2);
-    T(tx0, ROW(2), sol.n >= 6 ? "out more" : "keep on", C_GREY, 2);
+    if (sol.n >= 6) T(tx0, ROW(2), "out more", C_GREY, 2);
+    else if (solAll > sol.n) {  // only relayed signal so far: no arrow on purpose
+      T(tx0, ROW(2), "relayed", C_ORANGE, 2);
+      T(tx0, ROW(3), "only:", C_ORANGE, 2);
+      T(tx0, ROW(4), "no arrow", C_ORANGE, 2);
+      T(tx0, ROW(5), "keep on", C_GREY, 2);
+    } else T(tx0, ROW(2), "keep on", C_GREY, 2);
   }
   if (sol.hasBest) {
     float a = (sol.bestBrg - base) * DEG_TO_RAD;
@@ -1385,7 +1394,7 @@ void drawCompass() {
     else snprintf(l, sizeof(l), "%ldm %s", (long)sol.bestDist, dirName8((int)sol.bestBrg));
     T(tx0, ROW(5), l, C_CYAN, 2);
   }
-  snprintf(l, sizeof(l), "n %d", sol.n);
+  snprintf(l, sizeof(l), "n %d/%d", sol.n, solAll);
   T(tx0, ROW(6), l, C_GREY, 2);
 }
 
