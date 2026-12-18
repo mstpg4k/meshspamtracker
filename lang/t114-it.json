@@ -129,5 +129,6 @@
 "Connection lost. Trying to reconnect to {0}...": "Connessione persa. Tentativo di ricollegarsi a {0}...",
 "Reconnected.": "Ricollegato.",
 "Settings sent. The board restarts and this page reconnects by itself.": "Impostazioni inviate. La scheda si riavvia e questa pagina si ricollega da sola.",
-"Downloading... {0} lines": "Download in corso... {0} righe"
+"Downloading... {0} lines": "Download in corso... {0} righe",
+"sl1": "<b>Seeed Wio Tracker L1 / L1 Pro:</b> questa pagina funziona anche per quella scheda. Il suo nome Bluetooth è L1-XXXX. Il joystick cambia schermata (destra o giù = successiva, sinistra o su = precedente); tenere premuto il joystick o il pulsante laterale fa lo stesso del pulsante della T114."
 }

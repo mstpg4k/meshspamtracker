@@ -19,6 +19,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="hint" data-t="sd6a41"><b>USB (computer):</b> connect the Heltec T114 with a USB data cable, press "Connect by USB" and pick the port named "MeshSpamTracker T114". Chrome or Edge on a computer.<br/>
 <b>Bluetooth (Android phone or computer):</b> press "Connect by Bluetooth" here and pick the device named T114-XXXX. With firmware 2.8.3 or newer, Bluetooth is on from power-up. If it is off (older firmware, or switched off in the settings below), press the board's button until the BLUETOOTH screen shows and hold the button 1 second.</div>
 <div class="hint" data-t="btold" style="margin-top:6px">If this board was paired with your phone before (for example as a MeshCore or Meshtastic node), first forget that old pairing in the phone's Bluetooth settings. Otherwise the board is listed under its old name and does not connect.</div>
+<div class="hint" data-t="sl1" style="margin-top:6px"><b>Seeed Wio Tracker L1 / L1 Pro:</b> this page works for that board too. Its Bluetooth name is L1-XXXX. The joystick changes the screen (right or down = next, left or up = back); holding the joystick press or the side button does what the T114 button does.</div>
 <div class="card warn" data-t="s3afea" id="nows" style="display:none">This browser has neither Web Serial nor Web Bluetooth. Use Chrome or Edge on a computer, or Chrome on Android.</div>
 <div class="card warn" data-t="s5c69a" id="nobt" style="display:none">Bluetooth is not available on this page. Chrome only allows it on secure pages. Open it from https://meshspamtracker.org/t114/ in Chrome.</div>
 <div class="card"><button data-t="s23322" id="con" onclick="connect()">Connect by USB</button><button data-t="sbadd4" id="conb" onclick="connectBle()">Connect by Bluetooth</button><button class="g" data-t="s42ae2" disabled="" id="dis" onclick="disconnect()">Disconnect</button>
@@ -71,7 +72,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="hint" data-t="see106">Over Bluetooth the packet log can take a minute to download; the board does not listen to the mesh while it is sending. Firmware update always needs the USB cable.</div>
 <div class="hint" data-t="sbc976">Firmware update: the board restarts as a USB drive. Copy the new .uf2 file onto that drive and it restarts by itself. Settings are kept.</div></div>
 <div class="card"><h2 data-t="s41de6">Messages</h2><div id="msg"></div></div>
-<div class="hint" style="text-align:center;opacity:.6">page build 18 Dec 14:10</div>
+<div class="hint" style="text-align:center;opacity:.6">page build 18 Dec 14:25</div>
 <div id="dlp" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#2563eb;color:#fff;padding:12px 16px;font-weight:600;text-align:center"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -114,7 +115,7 @@ async function bleOpen2(d,dead){
 }
 function bleFail(){if(bdev&&!brx){try{bdev.removeEventListener('gattserverdisconnected',onBleGone);bdev.gatt.disconnect()}catch(x){}bdev=null;btx=null}}
 async function connectBle(){if(rcDev){try{rcDev.gatt.disconnect()}catch(x){}}rcStop();bleFail();
- try{const d=await navigator.bluetooth.requestDevice({filters:[{services:[NUS]},{namePrefix:'T114-'}],optionalServices:[NUS]});await bleOpen(d)}
+ try{const d=await navigator.bluetooth.requestDevice({filters:[{services:[NUS]},{namePrefix:'T114-'},{namePrefix:'L1-'}],optionalServices:[NUS]});await bleOpen(d)}
  catch(e){log('Bluetooth: '+e.message);bleFail();if(!isOn())$('st').textContent=T('Not connected.')}
 }
 // The link dropped without the user asking: keep trying the same board for 10 minutes.
@@ -171,9 +172,10 @@ function fetchLines(what){return new Promise((res,rej)=>{if(cap||capWait){log(T(
  capTick=setInterval(()=>{dlp(T('Downloading... {0} lines',cap?cap.length:0));if(cap&&brx)$('st').textContent=T('Downloading by Bluetooth... {0} lines',cap.length);
   if(Date.now()-capSeen>30000){clearInterval(capTick);capWait=null;cap=null;dlp('');log(T('No answer from the board.'));rej(new Error('timeout'))}},1000);
  capWait=lines=>{clearInterval(capTick);dlp('');res(lines.map(x=>x.replace(/ +$/,'')))};send(what)})}
+function fpre(){return 'meshspamtracker_'+(lastStatus&&lastStatus.board?String(lastStatus.board).toLowerCase().replace(/[^a-z0-9]/g,''):'t114')+'_'}
 function band(){return lastStatus?Math.floor(lastStatus.freq):0}
 const LOGHDR='epoch_ms,uptime_ms,stop,band,rssi,snr,len,route,ptype,hash_size,hops,path,transport1,channel,ct_len,spam,first_copy,copies,key,sender,bot,direct,lat,lon';
-async function grab(what,ext){try{const lines=await fetchLines(what);if(what=='log'&&lines.length&&!lines[0].startsWith('epoch_ms'))lines.unshift(LOGHDR);dl('meshspamtracker_t114_'+what+'_'+band()+'.'+ext,lines.join('\n')+'\n',ext=='kml'?'application/vnd.google-earth.kml+xml':'text/csv');log(T('Downloaded {0} ({1} lines).',what,lines.length))}catch(e){}}
+async function grab(what,ext){try{const lines=await fetchLines(what);if(what=='log'&&lines.length&&!lines[0].startsWith('epoch_ms'))lines.unshift(LOGHDR);dl(fpre()+what+'_'+band()+'.'+ext,lines.join('\n')+'\n',ext=='kml'?'application/vnd.google-earth.kml+xml':'text/csv');log(T('Downloaded {0} ({1} lines).',what,lines.length))}catch(e){}}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function iso(ms){const n=Number(ms);return n>0?new Date(n).toISOString():''}
 const GPXH='<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="MeshSpamTracker" xmlns="http://www.topografix.com/GPX/1/1">';
@@ -194,9 +196,9 @@ function readingsGpxText(P){let g=GPXH+'<metadata><name>MeshSpamTracker readings
  for(const p of P)g+='<wpt lat="'+p.la+'" lon="'+p.lo+'">'+(iso(p.t)?'<time>'+iso(p.t)+'</time>':'')+'<name>'+p.r+'</name><desc>'+(p.b?'bot':'spam')+(p.d?', direct':', relayed')+', '+p.r+' dBm</desc></wpt>';
  g+='<trk><name>Path of the readings</name><trkseg>';for(const p of P)g+='<trkpt lat="'+p.la+'" lon="'+p.lo+'">'+(iso(p.t)?'<time>'+iso(p.t)+'</time>':'')+'</trkpt>';
  return g+'</trkseg></trk></gpx>'}
-async function stopsGpx(){try{const o=stopsGpxText(await fetchLines('stops'));if(!o.n){log(T('No stop has a GPS position yet.'));return}dl('meshspamtracker_t114_stops_'+band()+'.gpx',o.text,'application/gpx+xml');log(T('Downloaded stops GPX ({0} stops).',o.n))}catch(e){}}
+async function stopsGpx(){try{const o=stopsGpxText(await fetchLines('stops'));if(!o.n){log(T('No stop has a GPS position yet.'));return}dl(fpre()+'stops_'+band()+'.gpx',o.text,'application/gpx+xml');log(T('Downloaded stops GPX ({0} stops).',o.n))}catch(e){}}
 async function readingsFile(kind){try{const P=readings(await fetchLines('log'));if(!P.length){log(T('The log has no spam or bot reading with a GPS position yet.'));return}
- dl('meshspamtracker_t114_readings_'+band()+'.'+kind,kind=='kml'?readingsKmlText(P):readingsGpxText(P),kind=='kml'?'application/vnd.google-earth.kml+xml':'application/gpx+xml');log(T('Downloaded readings {0} ({1} readings).',kind.toUpperCase(),P.length))}catch(e){}}
+ dl(fpre()+'readings_'+band()+'.'+kind,kind=='kml'?readingsKmlText(P):readingsGpxText(P),kind=='kml'?'application/vnd.google-earth.kml+xml':'application/gpx+xml');log(T('Downloaded readings {0} ({1} readings).',kind.toUpperCase(),P.length))}catch(e){}}
 function clr(){if(confirm(T('Delete the packet log and all stops on the board?')))send('clear')}
 function dfu(){if(brx){alert(T('Firmware update needs the USB cable: connect the board to a computer.'));return}if(confirm(T('Restart the board into update mode? A USB drive will appear; copy the new .uf2 file onto it.')))send('dfu')}
 // ---------------- live map ----------------

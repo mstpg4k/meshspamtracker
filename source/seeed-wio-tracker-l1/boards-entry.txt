@@ -1,0 +1,48 @@
+wiol1.name=Seeed Wio Tracker L1
+wiol1.vid.0=0x2886
+wiol1.pid.0=0x1667
+wiol1.vid.1=0x2886
+wiol1.pid.1=0x0029
+wiol1.vid.2=0x2886
+wiol1.pid.2=0x002A
+wiol1.vid.3=0x2886
+wiol1.pid.3=0x802A
+wiol1.bootloader.tool=bootburn
+wiol1.upload.tool=nrfutil
+wiol1.upload.protocol=nrfutil
+wiol1.upload.use_1200bps_touch=true
+wiol1.upload.wait_for_upload_port=true
+wiol1.upload.maximum_size=815104
+wiol1.upload.maximum_data_size=237568
+wiol1.build.mcu=cortex-m4
+wiol1.build.f_cpu=64000000
+wiol1.build.board=NRF52840_FEATHER
+wiol1.build.core=nRF5
+wiol1.build.variant=seeed_wio_tracker_l1
+wiol1.build.usb_manufacturer="Seeed"
+wiol1.build.usb_product="MeshSpamTracker L1"
+wiol1.build.extra_flags=-DNRF52840_XXAA {build.flags.usb} -DSERIAL_BUFFER_SIZE=512 -DLOOP_STACK_SZ=4096 -DBOARD_WIO_L1
+wiol1.build.ldscript=nrf52840_s140_v7.ld
+wiol1.build.openocdscript=scripts/openocd/daplink_nrf52.cfg
+wiol1.build.vid=0x2886
+wiol1.build.pid=0x8029
+wiol1.build.uf2_family=0xADA52840
+wiol1.menu.softdevice.s140v7=S140 7.3.0
+wiol1.menu.softdevice.s140v7.build.sd_name=s140
+wiol1.menu.softdevice.s140v7.build.sd_version=7.3.0
+wiol1.menu.softdevice.s140v7.build.sd_fwid=0x0123
+wiol1.menu.debug.l0=Level 0 (Release)
+wiol1.menu.debug.l0.build.debug_flags=-DCFG_DEBUG=0
+wiol1.menu.debug.l1=Level 1 (Error Message)
+wiol1.menu.debug.l1.build.debug_flags=-DCFG_DEBUG=1
+wiol1.menu.debug.l2=Level 2 (Full Debug)
+wiol1.menu.debug.l2.build.debug_flags=-DCFG_DEBUG=2
+wiol1.menu.debug.l3=Level 3 (Segger SystemView)
+wiol1.menu.debug.l3.build.debug_flags=-DCFG_DEBUG=3
+wiol1.menu.debug.l3.build.sysview_flags=-DCFG_SYSVIEW=1
+wiol1.menu.debug_output.serial=Serial
+wiol1.menu.debug_output.serial.build.logger_flags=-DCFG_LOGGER=0
+wiol1.menu.debug_output.serial1=Serial1
+wiol1.menu.debug_output.serial1.build.logger_flags=-DCFG_LOGGER=1 -DCFG_TUSB_DEBUG=CFG_DEBUG
+wiol1.menu.debug_output.rtt=Segger RTT
+wiol1.menu.debug_output.rtt.build.logger_flags=-DCFG_LOGGER=2 -DCFG_TUSB_DEBUG=CFG_DEBUG -DSEGGER_RTT_MODE_DEFAULT=SEGGER_RTT_MODE_BLOCK_IF_FIFO_FULL

@@ -116,5 +116,7 @@
 "title_g": "Guía · MeshSpamTracker",
 "desc": "Firmware solo de recepción para placas Heltec V3 y T114 que ayuda a las comunidades MeshCore a localizar el origen de mensajes de spam y de bots.",
 "alt": "Mapa en directo en un móvil con puntos de colores a lo largo de una ruta",
-"btold": "Si esta placa ya estuvo emparejada con tu móvil (por ejemplo como nodo MeshCore o Meshtastic), olvida primero ese emparejamiento antiguo en los ajustes de Bluetooth del móvil. De lo contrario, la placa aparece con su nombre antiguo y no conecta."
+"btold": "Si esta placa ya estuvo emparejada con tu móvil (por ejemplo como nodo MeshCore o Meshtastic), olvida primero ese emparejamiento antiguo en los ajustes de Bluetooth del móvil. De lo contrario, la placa aparece con su nombre antiguo y no conecta.",
+"l1dl": "<a href=\"firmware/MeshSpamTracker-WioTrackerL1-v2.8.3.uf2\">Seeed Wio Tracker L1 / L1 Pro v2.8.3</a>",
+"l1use": "Cópialo en la unidad USB de la placa (pulsa reset dos veces seguidas). Nueva: las primeras pruebas en una placa real han ido bien (pantalla, radio, GPS, botones). Configúrala en la <a href=\"t114/\">página T114</a>."
 }

@@ -1,4 +1,6 @@
-// MeshSpamTracker for the Heltec Mesh Node T114 (nRF52840 + SX1262 + 1.14" TFT) with the L76K GPS module.
+// MeshSpamTracker for the Heltec Mesh Node T114 (nRF52840 + SX1262 + 1.14" TFT) with the L76K GPS module,
+// and, when BOARD_WIO_L1 is defined, for the Seeed Wio Tracker L1 / L1 Pro (nRF52840 + SX1262 + 1.3" OLED
+// + L76K GPS + joystick). One source for both boards; the L1 parts are inside #ifdef BOARD_WIO_L1.
 // Receive-only MeshCore logger that counts a chosen kind of traffic (spam channels, bot names, keywords)
 // and helps to walk towards its transmitter. Same detection rules as the Heltec V3 version; here the
 // position comes from the on-board GPS, so no phone is needed in the field. Settings and downloads go
@@ -16,7 +18,12 @@
 #include "flash/flash_nrf5x.h"
 #include <RadioLib.h>
 #include <Adafruit_GFX.h>
+#ifdef BOARD_WIO_L1
+#include <Wire.h>
+#include <Adafruit_SH110X.h>
+#else
 #include <Adafruit_ST7789.h>
+#endif
 #include <time.h>
 #include "mst_crypto.h"
 #include "mst_nav.h"
@@ -26,6 +33,31 @@ using namespace Adafruit_LittleFS_Namespace;
 #define FW_VERSION "2.8.3"
 #define FW_NAME "MeshSpamTracker"
 
+#ifdef BOARD_WIO_L1
+// ---- Seeed Wio Tracker L1 pins (Arduino pin numbers of the board's variant) ----
+#define BOARD_NAME "L1"
+#define LORA_NSS 4
+#define LORA_DIO1 1
+#define LORA_RST 2
+#define LORA_BUSY 3
+#define LORA_RXEN 5      // HIGH = antenna switch on receive (this firmware only receives)
+#define OLED_ADDR 0x3D   // SH1106 on the first I2C bus (pins 14/15)
+#define GPS_WAKE 0       // HIGH = awake
+#define GPS_RX_A 7       // GPS data towards the CPU
+#define GPS_TX_UNUSED 6  // the port needs a transmit pin; nothing is ever sent
+#define BAT_ADC 16
+#define BAT_CTL 30       // HIGH = divider on
+#define LED_GRN 11
+#define LED_ON HIGH
+#define LED_OFF LOW
+#define BTN_PIN 13       // LOW = pressed (user button)
+#define JOY_UP 25        // joystick, LOW = pressed
+#define JOY_DOWN 26
+#define JOY_LEFT 27
+#define JOY_RIGHT 28
+#define JOY_PRESS 29
+#define BUZZER_PIN 12
+#else
 // ---- Heltec T114 pins (P0.x = x, P1.x = 32 + x) ----
 #define LORA_NSS 24
 #define LORA_DIO1 20
@@ -45,6 +77,11 @@ using namespace Adafruit_LittleFS_Namespace;
 #define BAT_CTL 6        // HIGH = divider on
 #define LED_GRN 35       // LOW = on
 #define BTN_PIN 42       // LOW = pressed
+#define BOARD_NAME "T114"
+#define GPS_TX_UNUSED 0
+#define LED_ON LOW
+#define LED_OFF HIGH
+#endif
 
 // ---- storage ----
 #define CFG_PATH "/mst_cfg.bin"
@@ -59,8 +96,35 @@ using namespace Adafruit_LittleFS_Namespace;
 #define LOGR_MAGIC 0x4C54534DUL
 
 SX1262 radio = new Module(LORA_NSS, LORA_DIO1, LORA_RST, LORA_BUSY);
+#ifdef BOARD_WIO_L1
+// The screens are laid out for the T114's 240 x 135 colour display. On the L1's 128 x 64 one-colour
+// OLED the same drawing calls go through this wrapper, which scales every coordinate by 64/135 and
+// maps the text sizes (2 -> 1, 7 -> 3), so both boards show the same six screens.
+Adafruit_SH1106G oled(128, 64, &Wire, -1);
+struct Scr {
+  static int k(int v) { return v >= 0 ? (v * 64 + 67) / 135 : -((-v * 64 + 67) / 135); }
+  static int k1(int v) { int r = k(v); return r < 1 ? 1 : r; }
+  void setTextWrap(bool w) { oled.setTextWrap(w); }
+  void fillScreen(uint16_t) { oled.clearDisplay(); }
+  void setTextSize(uint8_t sz) { oled.setTextSize(sz >= 7 ? 3 : 1); }
+  void setTextColor(uint16_t c) { oled.setTextColor(c ? 1 : 0); }
+  void setCursor(int x, int y) { oled.setCursor(k(x), k(y)); }
+  void print(const char* t) { oled.print(t); }
+  void fillRect(int x, int y, int w, int h, uint16_t c) { if (c != 0x4208) oled.fillRect(k(x), k(y), k1(w), k1(h), c ? 1 : 0); }  // 0x4208: the header bar, left out
+  void drawRect(int x, int y, int w, int h, uint16_t c) { oled.drawRect(k(x), k(y), k1(w), k1(h), c ? 1 : 0); }
+  void fillCircle(int x, int y, int r, uint16_t c) { oled.fillCircle(k(x), k(y), k1(r), c ? 1 : 0); }
+  void drawCircle(int x, int y, int r, uint16_t c) { oled.drawCircle(k(x), k(y), k1(r), c ? 1 : 0); }
+  void drawLine(int x0, int y0, int x1, int y1, uint16_t c) { oled.drawLine(k(x0), k(y0), k(x1), k(y1), c ? 1 : 0); }
+  void fillTriangle(int x0, int y0, int x1, int y1, int x2, int y2, uint16_t c) { oled.fillTriangle(k(x0), k(y0), k(x1), k(y1), k(x2), k(y2), c ? 1 : 0); }
+} cv;
+// the L1 has one GPS port; the second one the T114 listens to is a stand-in that never has data
+struct NoSerial { int available() { return 0; } int read() { return -1; } void begin(long) {} void setPins(int, int) {} } mstNoSerial;
+#define Serial2 mstNoSerial
+#define GPS_RX_B 0
+#else
 Adafruit_ST7789 tft(&SPI1, TFT_CS, TFT_DC, TFT_RST);
 GFXcanvas16 cv(240, 135);
+#endif
 BLEUart bleuart(1024);
 
 // ---------------- Settings ----------------
@@ -186,7 +250,7 @@ uint32_t livePosAt = 0;
 // after 10 minutes without a connection, so the board does not announce itself during a hunt.
 bool bleOk = false, btOn = false, outBle = false;
 uint32_t btIdleSince = 0;
-char btName[16] = "T114";
+char btName[16] = BOARD_NAME;
 
 #define N_SCREENS 6
 uint8_t screen = 0;
@@ -819,7 +883,7 @@ void addPoint(int16_t rssi, bool direct, bool bot) {
 }
 
 void blinkLed(uint32_t ms) {
-  digitalWrite(LED_GRN, LOW);
+  digitalWrite(LED_GRN, LED_ON);
   ledOffAt = millis() + ms;
 }
 
@@ -1056,6 +1120,15 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
 
 // ---------------- Battery ----------------
 void readBattery() {
+#ifdef BOARD_WIO_L1
+  analogReference(AR_INTERNAL);  // 3.6 V full scale
+  analogReadResolution(12);
+  pinMode(BAT_CTL, OUTPUT);
+  digitalWrite(BAT_CTL, HIGH);
+  delay(10);
+  uint32_t a = analogRead(BAT_ADC);
+  uint32_t mv = (uint32_t)((float)a * (3600.0f / 4096.0f) * 2.0f);
+#else
   analogReference(AR_INTERNAL_3_0);
   analogReadResolution(12);
   pinMode(BAT_CTL, OUTPUT);
@@ -1064,6 +1137,7 @@ void readBattery() {
   uint32_t a = analogRead(BAT_ADC);
   digitalWrite(BAT_CTL, LOW);
   uint32_t mv = (uint32_t)((float)a * (3000.0f / 4096.0f) * 4.9f);
+#endif
   if (mv < 2500 || mv > 5000) { batMv = 0; batPct = 0; return; }
   batMv = mv;
   static const uint16_t V[] = {3300, 3500, 3600, 3700, 3800, 4000, 4200};
@@ -1176,11 +1250,17 @@ void L(int row, const char* s, uint16_t c) { T(0, ROW(row), s, c, 2); }
 
 void pushScreen() {
   // sent in strips, reading the GPS in between so its small receive buffer does not overflow
+#ifdef BOARD_WIO_L1
+  pollGps();
+  oled.display();
+  pollGps();
+#else
   uint16_t* b = cv.getBuffer();
   for (int y = 0; y < 135; y += 15) {
     tft.drawRGBBitmap(0, y, b + y * 240, 240, 15);
     pollGps();
   }
+#endif
 }
 
 const char* dirName8(int b) {
@@ -1194,10 +1274,26 @@ void header(const char* title) {
   T(2, 2, title, C_WHITE, 2);
   // right side: GPS state and battery
   uint16_t gc = gpsGood() ? C_GREEN : gpsFresh() ? C_YELLOW : gpsAlive() ? C_ORANGE : C_RED;
+#ifdef BOARD_WIO_L1
+  // one colour: full dot = good fix, ring = fix, small dot = GPS talking but no fix, x = no GPS data
+  if (gpsGood()) oled.fillCircle(98, 4, 3, 1);
+  else if (gpsFresh()) oled.drawCircle(98, 4, 3, 1);
+  else if (gpsAlive()) oled.fillCircle(98, 4, 1, 1);
+  else { oled.drawLine(96, 2, 100, 6, 1); oled.drawLine(96, 6, 100, 2, 1); }
+  (void)gc;
+#else
   cv.fillCircle(176, 9, 5, gc);
+#endif
   if (batMv) snprintf(l, sizeof(l), "%3d%%", batPct);
   else snprintf(l, sizeof(l), " usb");
+#ifdef BOARD_WIO_L1
+  oled.setTextSize(1);
+  oled.setTextColor(1);
+  oled.setCursor(104, 1);
+  oled.print(l);
+#else
   T(190, 2, l, batMv && batPct < 15 ? C_RED : C_WHITE, 2);
+#endif
 }
 
 void drawBig(bool dirNow) {
@@ -1477,7 +1573,7 @@ void sendStatus() {
   o.reserve(900);
   o += "#STATUS {";
   jsonStr(o, "fw", FW_VERSION);
-  jsonStr(o, "board", "T114");
+  jsonStr(o, "board", BOARD_NAME);
   o += "\"freq\":" + String(cfg.freq, 4) + ",\"bw\":" + String(cfg.bw, 2) + ",\"sf\":" + cfg.sf + ",\"cr\":" + cfg.cr + ",\"hs\":" + cfg.hs + ",";
   jsonStr(o, "chans", cfg.chans);
   jsonStr(o, "lens", cfg.lens);
@@ -1678,7 +1774,7 @@ void runCommand(char* l) {
   if (!strcmp(l, "reboot")) { saveStops(); lrFlush(); delay(200); NVIC_SystemReset(); }
   if (!strcmp(l, "dfu")) { saveStops(); lrFlush(); usbPrint("#OK update mode: a USB drive appears, copy the .uf2 file onto it\n"); Serial.flush(); delay(300); enterUf2Dfu(); }
   if (!strcmp(l, "help")) {
-    usbPrint("#HELP " FW_NAME " T114 " FW_VERSION "\n"
+    usbPrint("#HELP " FW_NAME " " BOARD_NAME " " FW_VERSION "\n"
              "# get                  show settings and status\n"
              "# set name=value       names: freq bw sf cr chans lens hs bot kw ign xkey auto win logall flip bton\n"
              "# save                 store the settings and restart\n"
@@ -1750,8 +1846,17 @@ void pollUsb() {
 // ---------------- Setup / loop ----------------
 void setup() {
   pinMode(LED_GRN, OUTPUT);
-  digitalWrite(LED_GRN, HIGH);
+  digitalWrite(LED_GRN, LED_OFF);
   pinMode(BTN_PIN, INPUT_PULLUP);
+#ifdef BOARD_WIO_L1
+  pinMode(JOY_UP, INPUT_PULLUP);
+  pinMode(JOY_DOWN, INPUT_PULLUP);
+  pinMode(JOY_LEFT, INPUT_PULLUP);
+  pinMode(JOY_RIGHT, INPUT_PULLUP);
+  pinMode(JOY_PRESS, INPUT_PULLUP);
+  pinMode(BUZZER_PIN, OUTPUT);
+  digitalWrite(BUZZER_PIN, LOW);
+#endif
   Serial.begin(115200);
 
   // Bluetooth stack (stays silent until switched on at the board)
@@ -1759,7 +1864,7 @@ void setup() {
   bleOk = Bluefruit.begin();
   if (bleOk) {
 #ifdef NRF_FICR
-    snprintf(btName, sizeof(btName), "T114-%04X", (unsigned)(NRF_FICR->DEVICEADDR[0] & 0xFFFF));
+    snprintf(btName, sizeof(btName), BOARD_NAME "-%04X", (unsigned)(NRF_FICR->DEVICEADDR[0] & 0xFFFF));
 #endif
     Bluefruit.setName(btName);
     Bluefruit.setTxPower(4);
@@ -1779,10 +1884,12 @@ void setup() {
   }
 
   // display
+#ifndef BOARD_WIO_L1
   pinMode(TFT_VDD_CTL, OUTPUT);
   digitalWrite(TFT_VDD_CTL, LOW);
   pinMode(TFT_LEDA_CTL, OUTPUT);
   digitalWrite(TFT_LEDA_CTL, LOW);
+#endif
   delay(50);
 
   fsOk = InternalFS.begin();
@@ -1799,24 +1906,33 @@ void setup() {
   applySettings();
   if (cfg.btAuto == 1) btSet(true);
 
+#ifdef BOARD_WIO_L1
+  Wire.begin();
+  Wire.setClock(400000);
+  oled.begin(OLED_ADDR, true);
+  oled.setRotation(cfg.flip ? 2 : 0);
+#else
   tft.init(135, 240);
   tft.setSPISpeed(8000000);
   tft.setRotation(cfg.flip ? 1 : 3);
+#endif
   cv.setTextWrap(false);
   cv.fillScreen(C_BLACK);
   T(0, 30, FW_NAME, C_WHITE, 2);
-  T(0, 56, "T114  v" FW_VERSION, C_WHITE, 2);
+  T(0, 56, BOARD_NAME "  v" FW_VERSION, C_WHITE, 2);
   T(0, 90, "starting...", C_GREY, 2);
   pushScreen();
 
   // GPS power and serial
+#ifndef BOARD_WIO_L1
   pinMode(GPS_VEXT, OUTPUT);
   digitalWrite(GPS_VEXT, HIGH);
   pinMode(GPS_RST, OUTPUT);
   digitalWrite(GPS_RST, HIGH);
+#endif
   pinMode(GPS_WAKE, OUTPUT);
   digitalWrite(GPS_WAKE, HIGH);
-  Serial1.setPins(GPS_RX_A, 0);
+  Serial1.setPins(GPS_RX_A, GPS_TX_UNUSED);
   Serial1.begin(9600);
   Serial2.setPins(GPS_RX_B, 0);
   Serial2.begin(9600);
@@ -1833,10 +1949,14 @@ void setup() {
     initStop(stops[0], "start", 0);
   }
   if (lrPage == 0 && lrOff == 8 && lrSeq == 1) logLine(LOG_HEADER);
-  logLine(String("# BOOT,fw ") + FW_VERSION + " T114," + bandMhz + "," + millis() + "\n");
+  logLine(String("# BOOT,fw ") + FW_VERSION + " " BOARD_NAME "," + bandMhz + "," + millis() + "\n");
   if (resumed) logLine(String("# RESUME,") + curStop + "\n");
 
   radioErr = RADIOLIB_ERR_UNKNOWN;
+#ifdef BOARD_WIO_L1
+  pinMode(LORA_RXEN, OUTPUT);
+  digitalWrite(LORA_RXEN, HIGH);
+#endif
   if (radioConfigured) radioErr = radio.begin(cfg.freq, cfg.bw, cfg.sf, cfg.cr, RADIOLIB_SX126X_SYNC_WORD_PRIVATE, -9, 8, 1.8, false);
   if (radioErr == RADIOLIB_ERR_NONE) {
     radio.setDio2AsRfSwitch(true);
@@ -1883,6 +2003,21 @@ void loop() {
 
   // button: short press = next screen, hold 1 s = new stop
   bool down = digitalRead(BTN_PIN) == LOW;
+#ifdef BOARD_WIO_L1
+  // joystick: press = same as the button; right or down = next screen; left or up = previous screen
+  if (digitalRead(JOY_PRESS) == LOW) down = true;
+  {
+    static uint8_t joyWas = 0;
+    static uint32_t joyAt = 0;
+    uint8_t j = (digitalRead(JOY_RIGHT) == LOW || digitalRead(JOY_DOWN) == LOW ? 1 : 0) | (digitalRead(JOY_LEFT) == LOW || digitalRead(JOY_UP) == LOW ? 2 : 0);
+    if (j && !joyWas && millis() - joyAt > 150) {
+      screen = (screen + (j & 1 ? 1 : N_SCREENS - 1)) % N_SCREENS;
+      lastDraw = 0;
+      joyAt = millis();
+    }
+    joyWas = j;
+  }
+#endif
   if (down && !btnWas) {
     btnDownAt = millis();
     btnFired = false;
@@ -1906,7 +2041,7 @@ void loop() {
   btnWas = down;
 
   if (ledOffAt && millis() > ledOffAt) {
-    digitalWrite(LED_GRN, HIGH);
+    digitalWrite(LED_GRN, LED_OFF);
     ledOffAt = 0;
   }
   if (stopsDirty && millis() - stopsSavedAt > 300000UL) saveStops();
