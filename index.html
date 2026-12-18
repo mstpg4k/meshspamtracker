@@ -18,7 +18,7 @@
 <div class="card"><h3>Signal, compass and map</h3><p>Big signal read-out, an arrow towards stronger readings, stops with statistics, and KML or GPX files for Google Earth and other map apps.</p></div>
 </div>
 
-<h2>How a hunt works</h2>
+<h2>How tracking works</h2>
 <div class="two"><ol class="steps">
 <li><b>Set it up once.</b> Choose the radio preset and describe the messages to track.</li>
 <li><b>Listen from home.</b> See how much spam arrives and through which repeaters. This shows the area to start in.</li>
@@ -28,6 +28,13 @@
 <div><img class="shot" src="img/live-map.png" alt="Live map on a phone showing coloured dots along a route" loading="lazy"><div style="color:var(--dim);font-size:13px;margin-top:6px">Live map on the phone with the T114 (simulated drive).</div></div></div>
 <div class="note">A signal map shows where <i>you</i> heard the messages. Relayed messages mostly show how well you hear the repeater, so only direct readings point at the sender.</div>
 
+<h2 id="purpose">What this tool is for, and what it is not</h2>
+<div class="grid">
+<div class="card"><h3>It is for</h3><p>Locating the source of spam, flooding and bot traffic that damages a shared mesh, so the community can deal with it through its coordinators or the radio regulator.</p></div>
+<div class="card"><h3>It is not for</h3><p>Finding repeaters, following ordinary users, or settling personal disputes. Repeaters are community infrastructure. Do not use this tool to locate, tamper with or remove them.</p></div>
+</div>
+<p style="color:var(--dim);font-size:15px">The design follows that purpose. There is no way to pick a node and follow it. Signal strength and position are recorded only for messages that match your tracking rules; other traffic is logged without them. The repeater screen shows which repeaters carry the spam, not how strongly you hear them.</p>
+
 <h2 id="install">Install</h2>
 <div class="grid">
 <div class="card"><h3>Heltec WiFi LoRa 32 V3</h3>
@@ -35,7 +42,7 @@
 <p style="margin-top:12px"><esp-web-install-button manifest="firmware/manifest-heltec-v3.json"><button slot="activate" class="btn">Install on Heltec V3</button><span slot="unsupported">This browser cannot flash boards. Use Chrome or Edge on a computer, or download the file below.</span><span slot="not-allowed">Flashing needs a page served over https.</span></esp-web-install-button></p>
 <p>Afterwards, join the Wi-Fi network <code>MeshSpamTracker-XXXX</code> (password <code>meshtrack</code>) with your phone and open <code>http://192.168.4.1</code>.</p></div>
 <div class="card"><h3>Heltec T114 with GPS</h3>
-<p>1. Download the <a href="firmware/MeshSpamTracker-HeltecT114-v2.8.0.uf2">T114 firmware (.uf2)</a>.<br>2. Plug in the board and press its reset button twice quickly. A USB drive appears.<br>3. Copy the .uf2 file onto that drive. The board restarts by itself.</p>
+<p>1. Download the <a href="firmware/MeshSpamTracker-HeltecT114-v2.8.1.uf2">T114 firmware (.uf2)</a>.<br>2. Plug in the board and press its reset button twice quickly. A USB drive appears.<br>3. Copy the .uf2 file onto that drive. The board restarts by itself.</p>
 <p style="margin-top:12px"><a class="btn" href="t114/">Open the T114 page</a></p>
 <p>The T114 page sets the board up over USB or Bluetooth and shows the live map.</p></div>
 </div>
@@ -52,13 +59,13 @@
 
 <h2 id="downloads">Downloads</h2>
 <table><tr><th>File</th><th>Use</th></tr>
-<tr><td><a href="firmware/MeshSpamTracker-HeltecV3-v2.5.2.bin">Heltec V3 v2.5.2, full image</a></td><td>First install by USB at address 0x0, for any ESP flashing tool</td></tr>
-<tr><td><a href="firmware/MeshSpamTracker-HeltecV3-v2.5.2-update.bin">Heltec V3 v2.5.2, update</a></td><td>Update from the board's own page at <code>/update</code>, keeps settings</td></tr>
-<tr><td><a href="firmware/MeshSpamTracker-HeltecT114-v2.8.0.uf2">Heltec T114 v2.8.0</a></td><td>Copy onto the board's USB drive</td></tr>
+<tr><td><a href="firmware/MeshSpamTracker-HeltecV3-v2.5.3.bin">Heltec V3 v2.5.3, full image</a></td><td>First install by USB at address 0x0, for any ESP flashing tool</td></tr>
+<tr><td><a href="firmware/MeshSpamTracker-HeltecV3-v2.5.3-update.bin">Heltec V3 v2.5.3, update</a></td><td>Update from the board's own page at <code>/update</code>, keeps settings</td></tr>
+<tr><td><a href="firmware/MeshSpamTracker-HeltecT114-v2.8.1.uf2">Heltec T114 v2.8.1</a></td><td>Copy onto the board's USB drive</td></tr>
 <tr><td><a href="https://github.com/mstpg4k/meshspamtracker/tree/main/source">Source code</a></td><td>Read it, build it, improve it</td></tr></table>
 
 <h2>Status</h2>
-<p>This is an early release built during a real spam hunt. The Heltec V3 version has the most hours on real boards. On the T114, receiving, GPS, logging and the map files are confirmed on hardware; Bluetooth and the live map are new and need more testing. Reports of what works and what does not are welcome through the <a href="https://github.com/mstpg4k/meshspamtracker/issues">issue tracker</a>.</p>
+<p>This is an early release built while tracking real spam on a live network. The Heltec V3 version has the most hours on real boards. On the T114, receiving, GPS, logging and the map files are confirmed on hardware; Bluetooth and the live map are new and need more testing. Reports of what works and what does not are welcome through the <a href="https://github.com/mstpg4k/meshspamtracker/issues">issue tracker</a>.</p>
 </div>
 <footer><div class="wrap">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project or with Heltec. It only receives; use it within the radio and privacy rules of your country.</div></footer>
 <script type="module" src="install/install-button.js"></script>

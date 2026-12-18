@@ -51,7 +51,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="card"><h2>Field options</h2>
 <div class="row2"><div><label>Automatic new stop every (metres, 0 = off)</label><input id="auto" inputmode="numeric" value="0"></div>
 <div><label>Compass uses readings of the last (minutes)</label><input id="win" inputmode="numeric" value="30"></div></div>
-<div class="row2"><div><label>Packet log keeps</label><select id="logall"><option value="0">tracked packets only (spam and bot)</option><option value="1">every packet (fills up in minutes on a busy mesh)</option></select></div>
+<div class="row2"><div><label>Packet log keeps</label><select id="logall"><option value="0">tracked packets only (spam and bot)</option><option value="1">every packet, without signal or position for untracked ones (fills up fast)</option></select></div>
 <div><label>Screen</label><select id="flip"><option value="0">normal</option><option value="1">upside down</option></select></div></div>
 <button onclick="save()" id="sv" disabled>Save to the board</button>
 <button class="g" onclick="expS()">Export settings file</button>

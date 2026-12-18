@@ -23,7 +23,7 @@
 
 using namespace Adafruit_LittleFS_Namespace;
 
-#define FW_VERSION "2.8.0"
+#define FW_VERSION "2.8.1"
 #define FW_NAME "MeshSpamTracker"
 
 // ---- Heltec T114 pins (P0.x = x, P1.x = 32 + x) ----
@@ -902,9 +902,11 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
     line += ',';
     line += bandMhz;
     line += ',';
-    line += rssi;
+    // Signal strength (and position) is recorded for tracked messages only, so the log
+    // cannot be used to map repeaters or ordinary users.
+    if (spam || bot) line += rssi;
     line += ',';
-    line += String(snr, 1);
+    if (spam || bot) line += String(snr, 1);
     line += ',';
     line += len;
     line += ',';
@@ -951,7 +953,7 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
     line += ',';
     line += direct ? 1 : 0;
     line += ',';
-    if (gpsGood()) {
+    if ((spam || bot) && gpsGood()) {
       line += String(gps.lat, 6);
       line += ',';
       line += String(gps.lon, 6);

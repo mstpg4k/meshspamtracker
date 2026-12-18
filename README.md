@@ -9,6 +9,10 @@ Website, browser installer and guide: **https://meshspamtracker.org**
 - You describe what to track: radio preset, channel hashes, message lengths, bot names, keywords.
 - Shows signal strength, tells direct from relayed messages, logs everything, and exports KML and GPX maps.
 
+## Intended use
+
+This tool exists to locate spam, flooding and bot traffic that damages a shared mesh. It is not for finding repeaters, following ordinary users or settling personal disputes. There is no way to pick a node and follow it, and signal strength and position are recorded only for messages that match the tracking rules.
+
 ## This repository
 
 | Folder | Content |

@@ -34,7 +34,7 @@
 #define LED_PIN 35
 #define BTN_PIN 0
 
-#define FW_VERSION "2.5.2"
+#define FW_VERSION "2.5.3"
 #define STOPS_PATH "/stops.bin"
 #define STOPS_MAGIC 0x4D535432UL
 #define FW_NAME "MeshSpamTracker"
@@ -758,9 +758,11 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
   line += ',';
   line += band.mhz;
   line += ',';
-  line += rssi;
+  // Signal strength is recorded for tracked messages only, so the log cannot be used
+  // to map repeaters or ordinary users.
+  if (spam || bot) line += rssi;
   line += ',';
-  line += String(snr, 1);
+  if (spam || bot) line += String(snr, 1);
   line += ',';
   line += len;
   line += ',';
