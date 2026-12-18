@@ -32,3 +32,6 @@ img.shot{max-width:100%;border-radius:12px;border:1px solid var(--line)}
 footer{border-top:1px solid var(--line);margin-top:56px;padding:22px 0;color:var(--dim);font-size:14px}
 .two{display:grid;grid-template-columns:1.3fr 1fr;gap:26px;align-items:start}
 @media(max-width:720px){.two{grid-template-columns:1fr}nav a{margin:0 16px 0 0}}
+#langsel{margin-left:18px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:14px}
+@media(max-width:720px){#langsel{margin:6px 0 0 0}}
+nav a{white-space:nowrap;display:inline-block}

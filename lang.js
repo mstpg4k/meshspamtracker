@@ -1,0 +1,50 @@
+// Language switcher for the MeshSpamTracker site. English is in the page itself;
+// other languages are loaded from lang/<code>.json and applied to elements marked data-t.
+(function(){
+var NAMES={en:'English',pt:'Português',es:'Español',fr:'Français',de:'Deutsch',it:'Italiano',pl:'Polski'};
+var base=(document.currentScript&&document.currentScript.src||'').replace(/lang\.js.*$/,'');
+var page=document.documentElement.getAttribute('data-page')||'i';
+var EN=null;
+function saved(){try{return localStorage.getItem('mst_lang')}catch(e){return null}}
+function pick(){
+  var q=/[?&]lang=([a-z]{2})/.exec(location.search);
+  if(q&&NAMES[q[1]])return q[1];
+  var s=saved();if(s&&NAMES[s])return s;
+  var l=navigator.languages||[navigator.language||'en'];
+  for(var i=0;i<l.length;i++){var c=String(l[i]).slice(0,2).toLowerCase();if(NAMES[c])return c}
+  return 'en';
+}
+function snap(){
+  if(EN)return;EN={};
+  document.querySelectorAll('[data-t]').forEach(function(e){EN[e.getAttribute('data-t')]=e.innerHTML});
+  EN['title_'+page]=document.title;
+  var m=document.querySelector('meta[name=description]');if(m)EN.desc=m.getAttribute('content');
+  var a=document.querySelector('img[data-alt]');if(a)EN.alt=a.getAttribute('alt');
+}
+function apply(d,code){
+  document.querySelectorAll('[data-t]').forEach(function(e){var k=e.getAttribute('data-t');if(d[k]!=null)e.innerHTML=d[k]});
+  if(d['title_'+page])document.title=d['title_'+page];
+  var m=document.querySelector('meta[name=description]');if(m&&d.desc)m.setAttribute('content',d.desc);
+  var a=document.querySelector('img[data-alt]');if(a&&d.alt)a.setAttribute('alt',d.alt);
+  document.documentElement.lang=code;
+  var s=document.getElementById('langsel');if(s)s.value=code;
+}
+function set(code,keep){
+  snap();
+  if(keep){try{localStorage.setItem('mst_lang',code)}catch(e){}}
+  if(code==='en'){apply(EN,'en');return}
+  fetch(base+'lang/'+code+'.json').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){apply(d,code)}).catch(function(){apply(EN,'en')});
+}
+function init(){
+  var nav=document.querySelector('header.top nav');
+  if(nav){
+    var s=document.createElement('select');s.id='langsel';s.setAttribute('aria-label','Language');
+    Object.keys(NAMES).forEach(function(c){var o=document.createElement('option');o.value=c;o.textContent=NAMES[c];s.appendChild(o)});
+    s.onchange=function(){set(s.value,true)};
+    nav.appendChild(s);
+  }
+  var c=pick();
+  if(c!=='en')set(c,false);else if(nav)document.getElementById('langsel').value='en';
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+})();

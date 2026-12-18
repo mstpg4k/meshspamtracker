@@ -1,46 +1,44 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Guide · MeshSpamTracker</title><link rel="stylesheet" href="style.css"></head><body>
-<header class="top"><div class="wrap"><a class="brand" href="./">Mesh<span>Spam</span>Tracker</a><nav><a href="./#install">Install</a><a href="guide.html">Guide</a><a href="t114/">T114 page</a><a href="./#downloads">Downloads</a></nav></div></header>
+<!DOCTYPE html>
+<html data-page="g" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Guide · MeshSpamTracker</title><link href="style.css" rel="stylesheet"/></head><body>
+<header class="top"><div class="wrap"><a class="brand" href="./">Mesh<span>Spam</span>Tracker</a><nav><a data-t="349838" href="./#install">Install</a><a data-t="6602bb" href="guide.html">Guide</a><a data-t="a33e9a" href="t114/">T114 page</a><a data-t="c20c35" href="./#downloads">Downloads</a></nav></div></header>
 <div class="wrap">
-<section class="hero" style="padding-bottom:10px"><h1>Guide</h1><p>From a blank board to your first tracking session. Read it once, then keep the "In the field" part at hand.</p></section>
-
-<h2>1. Set up the radio</h2>
-<p>The board must listen with exactly the radio settings of your mesh. Pick your region in the preset list (the same list as the official MeshCore apps), or type frequency, bandwidth, spreading factor and coding rate by hand. The radio stays off until this is saved.</p>
-<ul><li><b>Heltec V3:</b> join the Wi-Fi <code>MeshSpamTracker-XXXX</code> (password <code>meshtrack</code>) and open <code>http://192.168.4.1</code>.</li>
-<li><b>Heltec T114:</b> open the <a href="t114/">T114 page</a> and connect by USB, or by Bluetooth after switching it on at the board (BLUETOOTH screen, hold the button 1 second).</li></ul>
-
-<h2>2. Describe what to track</h2>
-<p>A message counts as tracked when it matches any rule you fill in. Leave a field empty to ignore that rule.</p>
-<table><tr><th>Setting</th><th>What to enter</th></tr>
-<tr><td>Spam channel hashes</td><td>Channel messages carry a one-byte channel hash in clear. Enter the hashes the spam uses, in hex, for example <code>11,81</code>. The Public channel is <code>11</code>. A packet analyser or the board's own log (set to keep every packet) shows which hashes the spam uses.</td></tr>
-<tr><td>Spam message lengths</td><td>If the spam always has the same encrypted length, enter it (for example <code>96,128</code>). This avoids counting normal chat on the same channel.</td></tr>
-<tr><td>Path hash size rule</td><td>Use it when your network agreed on 2-byte path hashes and the spam still uses 1-byte ones, or the other way round.</td></tr>
-<tr><td>Bot sender names</td><td>Names of senders on the Public channel to track. Lookalike letters (Cyrillic, Greek and similar) are matched to the plain name.</td></tr>
-<tr><td>Keywords</td><td>Words in readable messages that mark them as tracked.</td></tr>
-<tr><td>Extra channel key</td><td>The key of another channel, if you know it, so names and keywords can be read there too.</td></tr>
-<tr><td>Repeaters to ignore</td><td>Path hashes of repeaters next to you. A message whose last hop is one of these is never counted as direct. The board also learns nearby repeaters by itself after some minutes.</td></tr></table>
-
-<h2>3. Listen from home first</h2>
-<p>Leave the board running for an hour or a night. You learn how many tracked messages arrive per hour, through which repeaters, and how strong those repeaters are at your place. If nothing is ever "direct", the sender is out of your radio range and you see it only through the mesh. The repeaters at the start of the paths tell you which area to visit.</p>
-<div class="note">Senders of spam often put random fake hops at the start of the path. The first hop that is a real, known repeater is the useful one.</div>
-
-<h2>4. In the field</h2>
+<section class="hero" style="padding-bottom:10px"><h1 data-t="6602bb">Guide</h1><p data-t="a1603b">From a blank board to your first tracking session. Read it once, then keep the "In the field" part at hand.</p></section>
+<h2 data-t="b87828">1. Set up the radio</h2>
+<p data-t="90d834">The board must listen with exactly the radio settings of your mesh. Pick your region in the preset list (the same list as the official MeshCore apps), or type frequency, bandwidth, spreading factor and coding rate by hand. The radio stays off until this is saved.</p>
+<ul><li data-t="c099f8"><b>Heltec V3:</b> join the Wi-Fi <code>MeshSpamTracker-XXXX</code> (password <code>meshtrack</code>) and open <code>http://192.168.4.1</code>.</li>
+<li data-t="8ce583"><b>Heltec T114:</b> open the <a href="t114/">T114 page</a> and connect by USB, or by Bluetooth after switching it on at the board (BLUETOOTH screen, hold the button 1 second).</li>
+<li data-t="btold">If this board was paired with your phone before (for example as a MeshCore or Meshtastic node), first forget that old pairing in the phone's Bluetooth settings. Otherwise the board is listed under its old name and does not connect.</li></ul>
+<h2 data-t="205d79">2. Describe what to track</h2>
+<p data-t="7a7f8b">A message counts as tracked when it matches any rule you fill in. Leave a field empty to ignore that rule.</p>
+<table><tr><th data-t="51ac4b">Setting</th><th data-t="5157b3">What to enter</th></tr>
+<tr><td data-t="0072cc">Spam channel hashes</td><td data-t="fe24ed">Channel messages carry a one-byte channel hash in clear. Enter the hashes the spam uses, in hex, for example <code>11,81</code>. The Public channel is <code>11</code>. A packet analyser or the board's own log (set to keep every packet) shows which hashes the spam uses.</td></tr>
+<tr><td data-t="b4f5c1">Spam message lengths</td><td data-t="ef6603">If the spam always has the same encrypted length, enter it (for example <code>96,128</code>). This avoids counting normal chat on the same channel.</td></tr>
+<tr><td data-t="a875b9">Path hash size rule</td><td data-t="b94992">Use it when your network agreed on 2-byte path hashes and the spam still uses 1-byte ones, or the other way round.</td></tr>
+<tr><td data-t="1154e1">Bot sender names</td><td data-t="2cf39a">Names of senders on the Public channel to track. Lookalike letters (Cyrillic, Greek and similar) are matched to the plain name.</td></tr>
+<tr><td data-t="867343">Keywords</td><td data-t="7096a3">Words in readable messages that mark them as tracked.</td></tr>
+<tr><td data-t="63f79c">Extra channel key</td><td data-t="73e986">The key of another channel, if you know it, so names and keywords can be read there too.</td></tr>
+<tr><td data-t="0bda05">Repeaters to ignore</td><td data-t="9da05a">Path hashes of repeaters next to you. A message whose last hop is one of these is never counted as direct. The board also learns nearby repeaters by itself after some minutes.</td></tr></table>
+<h2 data-t="12baf4">3. Listen from home first</h2>
+<p data-t="7e2ff0">Leave the board running for an hour or a night. You learn how many tracked messages arrive per hour, through which repeaters, and how strong those repeaters are at your place. If nothing is ever "direct", the sender is out of your radio range and you see it only through the mesh. The repeaters at the start of the paths tell you which area to visit.</p>
+<div class="note" data-t="731618">Senders of spam often put random fake hops at the start of the path. The first hop that is a real, known repeater is the useful one.</div>
+<h2 data-t="d2c36a">4. In the field</h2>
 <ul>
-<li><b>Stops.</b> A stop is a place where you stood still for a while. Hold the board's button for 1 second to start a new stop. Each stop keeps its own counts and best signal, so you can compare places.</li>
-<li><b>Direct readings.</b> The big signal screen appears when a tracked message arrives directly. Stronger means closer, but walls and hills matter more than distance. Take several readings per place.</li>
-<li><b>Compass.</b> The arrow points from weaker towards stronger readings. It needs readings from places at least some tens of metres apart.</li>
-<li><b>Maps.</b> Download the readings as KML for Google Earth or Google My Maps, or as GPX for other apps. The T114 page can also show them live.</li>
-<li><b>Antenna.</b> The normal stick antenna hears from all sides, which is good for mapping. A directional antenna (Yagi) and slow turns give a bearing when you are close.</li>
+<li data-t="b50327"><b>Stops.</b> A stop is a place where you stood still for a while. Hold the board's button for 1 second to start a new stop. Each stop keeps its own counts and best signal, so you can compare places.</li>
+<li data-t="863aae"><b>Direct readings.</b> The big signal screen appears when a tracked message arrives directly. Stronger means closer, but walls and hills matter more than distance. Take several readings per place.</li>
+<li data-t="987458"><b>Compass.</b> The arrow points from weaker towards stronger readings. It needs readings from places at least some tens of metres apart.</li>
+<li data-t="867bdb"><b>Maps.</b> Download the readings as KML for Google Earth or Google My Maps, or as GPX for other apps. The T114 page can also show them live.</li>
+<li data-t="9929a8"><b>Antenna.</b> The normal stick antenna hears from all sides, which is good for mapping. A directional antenna (Yagi) and slow turns give a bearing when you are close.</li>
 </ul>
-<h3 style="margin-top:22px">Heltec V3 and the phone's position</h3>
-<p>The V3 has no GPS. It uses the phone's position while its page is open. Browsers only give the position to secure pages, and the board's page is plain http, so on Android open <code>chrome://flags</code>, find "Insecure origins treated as secure", add <code>http://192.168.4.1</code> and restart Chrome. Android's Wi-Fi sign-in window cannot download files; open the page in Chrome itself for downloads and updates.</p>
-
-<h2>5. Be fair and stay legal</h2>
-<ul><li>Use it only against traffic that harms the network. Never use it to locate repeaters or to follow ordinary users.</li>
-<li>A strong reading near a house is a hint, not proof. Several independent readings from different sides are the minimum before drawing conclusions.</li>
-<li>Do not confront people. Take what you found to your community's coordinators or the radio regulator.</li>
-<li>Receiving is allowed in most countries, but rules on logging other people's transmissions and positions differ. Check yours.</li>
-<li>The logs contain positions of where you were. Think before sharing them.</li></ul>
+<h3 data-t="085b5f" style="margin-top:22px">Heltec V3 and the phone's position</h3>
+<p data-t="bbf27a">The V3 has no GPS. It uses the phone's position while its page is open. Browsers only give the position to secure pages, and the board's page is plain http, so on Android open <code>chrome://flags</code>, find "Insecure origins treated as secure", add <code>http://192.168.4.1</code> and restart Chrome. Android's Wi-Fi sign-in window cannot download files; open the page in Chrome itself for downloads and updates.</p>
+<h2 data-t="f40aff">5. Be fair and stay legal</h2>
+<ul><li data-t="e2cbba">Use it only against traffic that harms the network. Never use it to locate repeaters or to follow ordinary users.</li>
+<li data-t="87cfe4">A strong reading near a house is a hint, not proof. Several independent readings from different sides are the minimum before drawing conclusions.</li>
+<li data-t="b1e4fd">Do not confront people. Take what you found to your community's coordinators or the radio regulator.</li>
+<li data-t="ab709c">Receiving is allowed in most countries, but rules on logging other people's transmissions and positions differ. Check yours.</li>
+<li data-t="04e82b">The logs contain positions of where you were. Think before sharing them.</li></ul>
 </div>
-<footer><div class="wrap">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project or with Heltec. It only receives; use it within the radio and privacy rules of your country.</div></footer>
+<footer><div class="wrap" data-t="6149d7">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project or with Heltec. It only receives; use it within the radio and privacy rules of your country.</div></footer>
+<script src="lang.js"></script>
 </body></html>
