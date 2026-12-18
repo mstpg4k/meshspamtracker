@@ -35,3 +35,12 @@ footer{border-top:1px solid var(--line);margin-top:56px;padding:22px 0;color:var
 #langsel{margin-left:18px;background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:4px 6px;font-size:14px}
 @media(max-width:720px){#langsel{margin:6px 0 0 0}}
 nav a{white-space:nowrap;display:inline-block}
+.tag{margin-bottom:8px}
+.hero h1{margin-top:6px}
+@media(max-width:720px){
+header.top .wrap{position:relative;padding-top:12px;padding-bottom:10px;gap:8px}
+header.top nav{width:100%;display:flex;gap:18px;overflow-x:auto;white-space:nowrap;padding-bottom:2px}
+header.top nav a{margin:0;font-size:15px}
+#langsel{position:absolute;top:10px;right:20px;margin:0}
+.hero{padding:30px 0 28px}
+}
