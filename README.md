@@ -4,7 +4,7 @@ Receive-only firmware that helps MeshCore communities find the source of spam an
 
 Website, browser installer and guide: **https://meshspamtracker.org**
 
-- Runs on the Heltec WiFi LoRa 32 V3 and on the Heltec T114 with GPS.
+- Runs on the Heltec WiFi LoRa 32 V3, the Heltec T114 with GPS and the Seeed Wio Tracker L1 / L1 Pro.
 - Only listens. It never transmits on LoRa, does not join the mesh and does not relay.
 - You describe what to track: radio preset, channel hashes, message lengths, bot names, keywords.
 - Shows signal strength, tells direct from relayed messages, logs everything, and exports KML and GPX maps.
@@ -18,7 +18,7 @@ This tool exists to locate spam, flooding and bot traffic that damages a shared 
 | Folder | Content |
 | --- | --- |
 | `index.html`, `guide.html`, `style.css` | The website |
-| `t114/` | Setup, download and live-map page for the T114 (Web Serial and Web Bluetooth) |
+| `t114/`, `l1/` | Setup, download and live-map pages for the T114 and the Wio Tracker L1 (Web Serial and Web Bluetooth) |
 | `firmware/` | Ready-to-flash files |
 | `install/` | ESP Web Tools 10.5.2 (Apache-2.0), used by the browser installer for the Heltec V3 |
 | `source/` | Firmware source code |
@@ -27,4 +27,8 @@ This tool exists to locate spam, flooding and bot traffic that damages a shared 
 
 Early release. The Heltec V3 version has the most field use. On the T114, Bluetooth and the live map are new. Please report problems in the issue tracker.
 
-Not affiliated with the MeshCore project or with Heltec.
+## Licence
+
+MIT, see `LICENSE`. Third-party parts keep their own licences: ESP Web Tools in `install/` (Apache-2.0), and the board variant files under `source/` that come from the MeshCore project (MIT). The firmware binaries are built with RadioLib (MIT), U8g2 (BSD-2-Clause), the Adafruit libraries (BSD/MIT) and the ESP32 and Adafruit nRF52 Arduino cores (LGPL-2.1).
+
+Not affiliated with the MeshCore project, Heltec or Seeed Studio.

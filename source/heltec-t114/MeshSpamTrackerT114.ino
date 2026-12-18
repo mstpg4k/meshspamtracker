@@ -30,7 +30,7 @@
 
 using namespace Adafruit_LittleFS_Namespace;
 
-#define FW_VERSION "2.8.3"
+#define FW_VERSION "2.8.5"
 #define FW_NAME "MeshSpamTracker"
 
 #ifdef BOARD_WIO_L1
@@ -221,6 +221,10 @@ int seenIdx = 0;
 bool relayHash[256];
 uint8_t legitCount[256];
 int16_t legitSeenIdx[256];
+// Last hop of earlier tracked messages: a hash that delivers a second tracked message within
+// 15 minutes is a repeater, because a packet heard straight from the sender ends in a made-up hop.
+uint32_t trkHopMs[256];
+#define TRK_HOP_WINDOW_MS 900000UL
 #define DIRECT_WARMUP_MS 600000UL
 
 int16_t lastRssi = 0;
@@ -579,7 +583,7 @@ void bleWrite(const char* s, size_t n) {
   while (n && Bluefruit.connected()) {
     uint16_t mtu = Bluefruit.Connection(Bluefruit.connHandle()) ? Bluefruit.Connection(Bluefruit.connHandle())->getMtu() : 23;
     size_t chunk = mtu > 23 ? (size_t)(mtu - 3) : 20;
-    if (chunk > 240) chunk = 240;
+    if (chunk > 244) chunk = 244;
     if (chunk > n) chunk = n;
     if (bleuart.write((const uint8_t*)s, chunk) == chunk) {
       s += chunk;
@@ -857,6 +861,10 @@ bool hasKeyword(const String& text) {
 }
 
 void noteDirect(int16_t rssi, bool bot) {
+#ifdef BOARD_WIO_L1
+  // "getting warmer" beep: the stronger the direct signal, the higher the note
+  if (cfg.logAll & 2) tone(BUZZER_PIN, (unsigned)map(constrain(rssi, -120, -50), -120, -50, 500, 3200), 70);
+#endif
   float d = dirCount ? (float)rssi - dirEma : 0;
   dirTrend = d >= 2 ? 1 : d <= -2 ? -1 : 0;
   dirEma = dirCount ? 0.6f * dirEma + 0.4f * rssi : rssi;
@@ -948,6 +956,11 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
     else {
       uint8_t lastHop = p.path[(p.hops - 1) * p.hashSize];
       direct = millis() > DIRECT_WARMUP_MS && !relayHash[lastHop] && !ignoreHash[lastHop] && legitCount[lastHop] < 2;
+      if (spam || bot) {
+        uint32_t nowMs = millis() | 1;
+        if (trkHopMs[lastHop] && nowMs - trkHopMs[lastHop] < TRK_HOP_WINDOW_MS) direct = false;
+        trkHopMs[lastHop] = nowMs;
+      }
     }
   }
   if (isNew && readable) addTimeSample(decTs);
@@ -955,7 +968,7 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
     addTimeSample((uint32_t)p.payload[32] | ((uint32_t)p.payload[33] << 8) | ((uint32_t)p.payload[34] << 16) |
                   ((uint32_t)p.payload[35] << 24));
 
-  if (cfg.logAll || spam || bot || monitor) {
+  if ((cfg.logAll & 1) || spam || bot || monitor) {
     String line;
     line.reserve(260);
     char hx[8];
@@ -1026,7 +1039,7 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
       line += ',';
     }
     line += '\n';
-    if (cfg.logAll || spam || bot) logLine(line);
+    if ((cfg.logAll & 1) || spam || bot) logLine(line);
     if (monitor) usbPrint(String("#PKT ") + line);
   }
   if (live && isNew && (spam || bot)) {
@@ -1526,6 +1539,23 @@ void btSet(bool on) {
 
 void btTick() {
   if (!btOn) return;
+  // Shortly after a phone connects, ask it for a faster link (2M radio, long packets, short interval).
+  // The phone may refuse any of these; the link then stays as it was.
+  static bool wasConn = false;
+  static uint32_t tuneAt = 0;
+  bool c = Bluefruit.connected();
+  if (c && !wasConn) tuneAt = millis() + 800;
+  wasConn = c;
+  if (c && tuneAt && (int32_t)(millis() - tuneAt) >= 0) {
+    tuneAt = 0;
+    BLEConnection* bc = Bluefruit.Connection(Bluefruit.connHandle());
+    if (bc) {
+      bc->requestPHY();
+      bc->requestDataLengthUpdate();
+      bc->requestMtuExchange(247);
+      bc->requestConnectionParameter(12); // 15 ms
+    }
+  }
   if (Bluefruit.connected()) btIdleSince = millis();
   else if (cfg.btAuto != 1 && millis() - btIdleSince > 600000UL) btSet(false);
 }
@@ -1581,7 +1611,7 @@ void sendStatus() {
   jsonStr(o, "kw", cfg.kw);
   jsonStr(o, "ign", cfg.ign);
   jsonStr(o, "xkey", cfg.xkey);
-  o += String("\"auto\":") + cfg.autoM + ",\"win\":" + cfg.winMin + ",\"logall\":" + cfg.logAll + ",\"flip\":" + cfg.flip + ",\"bton\":" + (cfg.btAuto == 1 ? 1 : 0) + ",";
+  o += String("\"auto\":") + cfg.autoM + ",\"win\":" + cfg.winMin + ",\"logall\":" + (cfg.logAll & 1) + ",\"beep\":" + ((cfg.logAll & 2) ? 1 : 0) + ",\"flip\":" + cfg.flip + ",\"bton\":" + (cfg.btAuto == 1 ? 1 : 0) + ",";
   o += String("\"radio\":") + (radioOk ? 1 : 0) + ",\"radioErr\":" + radioErr + ",\"fs\":" + (fsOk ? 1 : 0) + ",";
   o += String("\"pk\":") + pktTotal + ",\"crc\":" + pktCrc + ",\"spam\":" + spamFirstTotal + ",\"copies\":" + spamAllTotal + ",\"bots\":" + botTotal + ",";
   o += String("\"stop\":") + curStop + ",\"bat\":" + batMv + ",\"batPct\":" + batPct + ",\"logPct\":" + lrUsedPct() + ",";
@@ -1666,7 +1696,8 @@ bool setKV(const char* k, const char* v) {
   if (!strcmp(k, "hs")) { cfg.hs = constrain(atoi(v), 0, 3); return true; }
   if (!strcmp(k, "auto")) { cfg.autoM = constrain(atoi(v), 0, 5000); return true; }
   if (!strcmp(k, "win")) { cfg.winMin = constrain(atoi(v), 2, 600); return true; }
-  if (!strcmp(k, "logall")) { cfg.logAll = atoi(v) ? 1 : 0; return true; }
+  if (!strcmp(k, "logall")) { cfg.logAll = (cfg.logAll & 2) | (atoi(v) ? 1 : 0); return true; }
+  if (!strcmp(k, "beep")) { cfg.logAll = (cfg.logAll & 1) | (atoi(v) ? 2 : 0); return true; }
   if (!strcmp(k, "flip")) { cfg.flip = atoi(v) ? 1 : 0; return true; }
   if (!strcmp(k, "bton")) { cfg.btAuto = atoi(v) ? 1 : 0; return true; }
   if (!strcmp(k, "chans")) { listOnly(v, true, cfg.chans, sizeof(cfg.chans)); return true; }
@@ -1776,7 +1807,7 @@ void runCommand(char* l) {
   if (!strcmp(l, "help")) {
     usbPrint("#HELP " FW_NAME " " BOARD_NAME " " FW_VERSION "\n"
              "# get                  show settings and status\n"
-             "# set name=value       names: freq bw sf cr chans lens hs bot kw ign xkey auto win logall flip bton\n"
+             "# set name=value       names: freq bw sf cr chans lens hs bot kw ign xkey auto win logall flip bton beep\n"
              "# save                 store the settings and restart\n"
              "# log | stops | kml    print the packet log, the stops table (CSV) or the stops map (KML)\n"
              "# stop [label]         start a new stop\n"
@@ -1788,7 +1819,14 @@ void runCommand(char* l) {
              "# Bluetooth: screen 6 on the board, hold the button 1 s\n");
     return;
   }
-  usbPrint("#ERR unknown command, type help\n");
+  {
+    // show what arrived, so a stray sender can be identified (printable characters only, at most 40)
+    char shown[44];
+    int n = 0;
+    for (const char* q = l; *q && n < 40; q++) shown[n++] = (*q >= 32 && *q < 127) ? *q : '?';
+    shown[n] = 0;
+    usbPrint(String("#ERR unknown command \"") + shown + "\", type help\n");
+  }
 }
 
 void liveTick() {
@@ -1861,6 +1899,7 @@ void setup() {
 
   // Bluetooth stack (stays silent until switched on at the board)
   Bluefruit.configPrphBandwidth(BANDWIDTH_MAX);
+  Bluefruit.Periph.setConnInterval(6, 12); // ask for 7.5 to 15 ms
   bleOk = Bluefruit.begin();
   if (bleOk) {
 #ifdef NRF_FICR
@@ -1941,6 +1980,7 @@ void setup() {
   readBattery();
 
   memset(legitCount, 0, sizeof(legitCount));
+  memset(trkHopMs, 0, sizeof(trkHopMs));
   memset(legitSeenIdx, 0xFF, sizeof(legitSeenIdx));
   memset(stops, 0, sizeof(stops));
   bool resumed = loadStops();

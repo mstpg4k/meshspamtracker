@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html data-page="f" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Install from the browser · MeshSpamTracker</title>
+<link href="../logo.svg" rel="icon" type="image/svg+xml"/><link href="../logo-192.png" rel="apple-touch-icon"/><link href="../style.css?v=3" rel="stylesheet"/></head><body>
+<header class="top"><div class="wrap"><a class="brand" href="../"><img alt="" height="26" src="../logo.svg" style="vertical-align:-6px;margin-right:8px" width="26"/>Mesh<span>Spam</span>Tracker</a><nav><a data-t="349838" href="../#install">Install</a><a data-t="6602bb" href="../guide.html">Guide</a><a href="../t114/">T114</a><a href="../l1/">L1</a><a data-t="c20c35" href="../#downloads">Downloads</a></nav></div></header><div class="wrap"><section class="hero" style="padding-bottom:6px"><h1 data-t="flh">Install from the browser</h1><p data-t="flp" style="max-width:none">For the Heltec T114 and the Seeed Wio Tracker L1. The page sends the firmware to the board over the USB cable, so there is no file to copy. It needs Chrome or Edge on a computer; phones cannot do this.</p></section>
+<div class="note" id="nosup" style="display:none" data-t="flno">This browser cannot talk to USB boards. Use Chrome or Edge on a computer, or install with the .uf2 file from the downloads.</div>
+<p><label><span data-t="flb">Board:</span> <select id="bd" style="font-size:16px;padding:6px"><option value="t114">Heltec T114</option><option value="l1">Seeed Wio Tracker L1 / L1 Pro</option></select></label></p>
+<img alt="" src="../img/flash-steps.svg" style="width:100%;max-width:760px;display:block;margin:6px 0 14px"/>
+<div class="card" style="margin-bottom:12px"><h3 data-t="fl1h">1. Plug in the board</h3><p data-t="fl1p">Use a USB cable that carries data. Close other programs that use the board, such as a serial monitor or another browser tab connected to it.</p></div>
+<div class="card" style="margin-bottom:12px"><h3 data-t="fl2h">2. Put the board in update mode</h3><p data-t="fl2p">Press the button below and pick the board in the list. Its screen goes dark or shows the update screen. If nothing happens, press the board's reset button twice quickly instead.</p>
+<p><button class="btn" id="b1" data-t="fl2b">Put the board in update mode</button></p></div>
+<div class="card" style="margin-bottom:12px"><h3 data-t="fl3h">3. Install</h3><p data-t="fl3p">Press the button below and pick the board again. It now has a different name in the list, because it is in update mode. Keep the cable in until the board restarts, about one minute.</p>
+<p><button class="btn" id="b2" data-t="fl3b">Install firmware</button> <span id="ver" style="color:var(--dim)"></span></p>
+<div style="height:14px;background:#2a2a2a;border-radius:7px;overflow:hidden;max-width:520px"><div id="bar" style="height:100%;width:0;background:#3c6"></div></div>
+<p id="st" style="font-size:16px;min-height:1.4em"></p></div>
+<p data-t="flaf">Afterwards, open the board's page to set it up: <a href="../t114/">T114 page</a> or <a href="../l1/">L1 page</a>. Your settings, stops and log stay on the board when you update.</p>
+<div class="note" data-t="flfail">If the installation stops halfway, nothing is broken: the board stays in update mode. Run step 3 again, or copy the .uf2 file from the downloads onto the USB drive the board shows.</div>
+<div hidden><span id="t_flpick" data-t="flpick">No board was chosen.</span><span id="t_fltouch" data-t="fltouch">Update mode requested. Wait three seconds, then go to step 3.</span><span id="t_flget" data-t="flget">Downloading the firmware...</span><span id="t_flsend" data-t="flsend">Installing: {0}%</span><span id="t_flfin" data-t="flfin">Finishing, do not unplug...</span><span id="t_fldone" data-t="fldone">Done. The board restarts by itself with firmware {0}.</span><span id="t_flnoans" data-t="flnoans">The board did not answer, so it is probably not in update mode. Press its reset button twice quickly and run step 3 again.</span><span id="t_flerr" data-t="flerr">It did not work: {0}</span><span id="t_flbusy" data-t="flbusy">The board is in use by another program or tab. Close it and try again.</span></div>
+<script src="dfu.js?v=1"></script>
+<script>
+const $=i=>document.getElementById(i);
+function T(k){let s=$('t_'+k).textContent;for(let i=1;i<arguments.length;i++)s=s.split('{'+(i-1)+'}').join(arguments[i]);return s}
+const VER='2.8.5';
+const BOARDS={t114:{file:'MeshSpamTracker-HeltecT114-v'+VER+'.uf2',start:0x26000,name:'Heltec T114'},l1:{file:'MeshSpamTracker-WioTrackerL1-v'+VER+'.uf2',start:0x27000,name:'Wio Tracker L1'}};
+const q=/[?&]b=(t114|l1)/.exec(location.search);if(q)$('bd').value=q[1];
+$('ver').textContent='v'+VER;
+if(!('serial' in navigator)){$('nosup').style.display='block';$('b1').disabled=true;$('b2').disabled=true}
+let busy=false;
+function say(t,bad){$('st').textContent=t;$('st').style.color=bad?'#f77':''}
+function count(n){if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:n,title:n,event:true})}
+async function pick(){try{return await navigator.serial.requestPort()}catch(e){say(T('flpick'),true);return null}}
+$('b1').onclick=async()=>{if(busy)return;const p=await pick();if(!p)return;busy=true;
+ try{await MstDfu.touch1200(p);say(T('fltouch'))}catch(e){say(/open|in use|access/i.test(String(e&&e.message))?T('flbusy'):T('flerr',String(e&&e.message||e)),true)}busy=false};
+$('b2').onclick=async()=>{if(busy)return;const p=await pick();if(!p)return;busy=true;$('bar').style.width='0';
+ const b=BOARDS[$('bd').value];let open=false;
+ try{say(T('flget'));
+  const r=await fetch('../firmware/'+b.file);if(!r.ok)throw new Error('download '+r.status);
+  const u=MstDfu.uf2ToImage(await r.arrayBuffer());if(u.start!=b.start||u.family!=0xADA52840)throw new Error('wrong firmware file');
+  try{await p.open({baudRate:115200})}catch(e){throw new Error('BUSY')}
+  open=true;
+  await MstDfu.flash(p,u.img,(d,t,k)=>{if(k=='data'){const pc=Math.floor(d*100/t);$('bar').style.width=pc+'%';say(pc<100?T('flsend',pc):T('flfin'))}});
+  $('bar').style.width='100%';say(T('fldone',VER));count('install '+b.name+' (browser)');
+ }catch(e){const m=String(e&&e.message||e);say(m=='NOANSWER'?T('flnoans'):m=='BUSY'?T('flbusy'):T('flerr',m),true)}
+ if(open){try{await p.close()}catch(e){}}
+ busy=false};
+</script>
+<footer><div class="wrap" data-t="6149d7">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project or with Heltec. It only receives; use it within the radio and privacy rules of your country.</div><div class="wrap" style="margin-top:6px"><span data-t="lic">Open source under the MIT licence.</span> <a href="https://github.com/mstpg4k/meshspamtracker">GitHub</a></div><div class="wrap" data-t="gcnote" style="margin-top:6px">This site counts visits and downloads without cookies and without storing personal data.</div></footer>
+<script src="../lang.js?v=10"></script>
+<script src="../stats.js?v=1"></script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body></html>

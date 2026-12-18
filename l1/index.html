@@ -21,7 +21,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="hint" data-t="l1intro"><b>USB (computer):</b> connect the Wio Tracker L1 with a USB data cable, press "Connect by USB" and pick the port named "MeshSpamTracker L1". Chrome or Edge on a computer.<br/>
 <b>Bluetooth (Android phone or computer):</b> press "Connect by Bluetooth" here and pick the device named L1-XXXX. With firmware 2.8.3 or newer, Bluetooth is on from power-up. If it is off (older firmware, or switched off in the settings below), press the board's button until the BLUETOOTH screen shows and hold the button 1 second.</div>
 <div class="hint" data-t="btold" style="margin-top:6px">If this board was paired with your phone before (for example as a MeshCore or Meshtastic node), first forget that old pairing in the phone's Bluetooth settings. Otherwise the board is listed under its old name and does not connect.</div>
-<div class="hint" data-t="l1joy" style="margin-top:6px"><b>Buttons:</b> the joystick changes the screen (right or down = next, left or up = back). Holding the joystick press or the side button for 1 second marks a new stop; on the BLUETOOTH screen it switches Bluetooth on or off. Works on the Wio Tracker L1 and L1 Pro.<br/><b>Firmware:</b> <a href="../firmware/MeshSpamTracker-WioTrackerL1-v2.8.3.uf2">download v2.8.3</a>, press reset twice quickly and copy the file onto the USB drive that appears.</div>
+<div class="hint" data-t="l1joy" style="margin-top:6px"><b>Buttons:</b> the joystick changes the screen (right or down = next, left or up = back). Holding the joystick press or the side button for 1 second marks a new stop; on the BLUETOOTH screen it switches Bluetooth on or off. Works on the Wio Tracker L1 and L1 Pro.<br/><b>Firmware:</b> <a href="../firmware/MeshSpamTracker-WioTrackerL1-v2.8.4.uf2">download v2.8.4</a>, press reset twice quickly and copy the file onto the USB drive that appears.</div>
 <a href="../img/l1-screens.png"><img alt="" loading="lazy" src="../img/l1-screens.png" style="width:100%;border-radius:10px;margin-top:10px;display:block"/></a><div class="hint" data-t="scr6l" style="margin:4px 0 10px">The six screens. The joystick or a short press of the button moves between them. Simulated, with invented data.</div>
 <div class="card warn" data-t="s3afea" id="nows" style="display:none">This browser has neither Web Serial nor Web Bluetooth. Use Chrome or Edge on a computer, or Chrome on Android.</div>
 <div class="card warn" data-t="s5c69a" id="nobt" style="display:none">Bluetooth is not available on this page. Chrome only allows it on secure pages. Open it from https://meshspamtracker.org/t114/ in Chrome.</div>
@@ -32,6 +32,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <button class="g dl" data-t="sac62d" disabled="" onclick="liveLoad()">Add earlier readings</button>
 <button class="g" onclick="mapZoom(1)">+</button><button class="g" onclick="mapZoom(-1)">−</button>
 <button class="g" id="fol" onclick="mapFollow()">Following me</button>
+<button class="g" id="snd" onclick="sndToggle()">Sound: off</button>
 <div class="hint" data-t="sb1bad" id="lvi">Needs firmware 2.8.0. Each new spam or bot message appears as a dot where the board received it.</div>
 <canvas id="map" style="width:100%;height:60vh;margin-top:8px;border-radius:8px;background:#0b0f14;touch-action:none;display:block"></canvas>
 <div class="hint" data-t="sc49ff"><span style="color:#39f">●</span> below −110  <span style="color:#3dd">●</span> −110  <span style="color:#ee3">●</span> −100  <span style="color:#f93">●</span> −90  <span style="color:#f33">●</span> −80 dBm or better. Big dot with a white ring = heard directly. Square = bot. White line = your path. Star = strongest reading.<br/>Background map © OpenStreetMap contributors (needs mobile data; the dots work without it). The dots show where you were, not where the sender is.</div></div>
@@ -55,6 +56,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div><label data-t="sbe191">Compass uses readings of the last (minutes)</label><input id="win" inputmode="numeric" value="30"/></div></div>
 <div class="row2"><div><label data-t="s6544d">Packet log keeps</label><select id="logall"><option data-t="s5f083" value="0">tracked packets only (spam and bot)</option><option data-t="s31028" value="1">every packet, without signal or position for untracked ones (fills up fast)</option></select></div>
 <div><label data-t="s2fc33">Screen</label><select id="flip"><option data-t="sfea08" value="0">normal</option><option data-t="se3f62" value="1">upside down</option></select></div></div>
+<div id="beeprow" style="display:none"><label data-t="sbeep">Buzzer (Wio Tracker L1 only, firmware 2.8.4 or newer)</label><select id="beep"><option data-t="sbeep0" value="0">silent</option><option data-t="sbeep1" value="1">beep on each message heard directly: the higher the note, the stronger the signal</option></select></div>
 <label data-t="sbton">Bluetooth (firmware 2.8.2 or newer)</label><select id="bton"><option data-t="sbton0" value="0">off at power-up, switched on at the board, off after 10 minutes unused</option><option data-t="sbton1" value="1">on from power-up and stays on (uses more battery, nearby phones can see the board)</option></select>
 <button data-t="sbb770" disabled="" id="sv" onclick="save()">Save to the board</button>
 <button class="g" data-t="sbc9c5" onclick="expS()">Export settings file</button>
@@ -76,7 +78,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="hint" data-t="sbc976">Firmware update: the board restarts as a USB drive. Copy the new .uf2 file onto that drive and it restarts by itself. Settings are kept.</div></div>
 <div class="card"><h2 data-t="s41de6">Messages</h2><div id="msg"></div></div>
 <div class="hint" data-t="gcnote" style="text-align:center;opacity:.6">This site counts visits and downloads without cookies and without storing personal data.</div>
-<div class="hint" style="text-align:center;opacity:.6">page build 18 Dec 15:45</div>
+<div class="hint" style="text-align:center;opacity:.6">page build 18 Dec 17:25</div>
 <div id="dlp" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#2563eb;color:#fff;padding:12px 16px;font-weight:600;text-align:center"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -84,7 +86,8 @@ let TR={};function T(s,...a){let t=TR[s]||s;a.forEach((v,i)=>{t=t.split('{'+i+'}
 const PRESETS=[['Australia',915.8,250,10,5,2],['Australia (Narrow)',916.575,62.5,7,7,2],['Australia (Mid)',915.075,125,9,5,2],['Australia: SA, WA',923.125,62.5,8,8,2],['Australia: QLD',923.125,62.5,8,5,2],['Brazil',923.125,62.5,8,8,0],['Canada',910.525,62.5,7,5,3],['Costa Rica',910.525,125,11,5,0],['EU/UK (Narrow)',869.618,62.5,8,8,0],['EU/UK (Deprecated)',869.525,250,11,5,0],['Czech Republic (Narrow)',869.432,62.5,7,5,2],['EU 433MHz (Long Range)',433.65,250,11,5,0],['EU 433MHz (Narrow)',433.65,62.5,8,8,0],['Hungary',869.618,62.5,7,5,2],['Netherlands',869.618,62.5,7,5,0],['Netherlands (Limburg)',869.618,62.5,8,8,2],['New Zealand (Narrow)',917.375,62.5,7,5,2],['New Zealand (Gisborne)',917.375,250,11,5,1],['Portugal 433',433.375,62.5,9,6,2],['Portugal 868',869.618,62.5,7,6,2],['Slovakia',869.618,62.5,7,5,2],['Switzerland',869.618,62.5,8,8,0],['Thailand',921.0,62.5,7,5,0],['USA',910.525,62.5,7,5,0],['USA - Southern California',927.875,62.5,7,5,3],['Vietnam (Narrow)',920.25,62.5,8,5,0],['Vietnam (Deprecated)',920.25,250,11,5,0]];
 (function(){const sel=$('pre');PRESETS.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=p[0]+' · '+p[1]+' MHz SF'+p[3]+' BW'+p[2]+' CR'+p[4];sel.appendChild(o)})})();
 function usePre(){const i=+$('pre').value;if(i>=0){const p=PRESETS[i];$('freq').value=p[1];$('bw').value=String(p[2]);$('sf').value=String(p[3]);$('cr').value=String(p[4])}}
-const KEYS=['freq','bw','sf','cr','chans','lens','hs','bot','kw','ign','xkey','auto','win','logall','flip','bton'];
+const KEYS=['freq','bw','sf','cr','chans','lens','hs','bot','kw','ign','xkey','auto','win','logall','flip','bton','beep'];
+const LATEST='2.8.5';function verLt(a,b){const x=String(a).split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)<(y[i]||0))return true;if((x[i]||0)>(y[i]||0))return false}return false}
 let capSeen=0,capFail=null,port=null,writer=null,reader=null,buf='',cap=null,capName='',capWait=null,lastStatus=null,filled=false,poll=null,dec=new TextDecoder();
 const NUS='6e400001-b5a3-f393-e0a9-e50e24dcca9e',NUS_RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e',NUS_TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 const HAS_SER='serial' in navigator,HAS_BT='bluetooth' in navigator;
@@ -153,12 +156,13 @@ function onLine(l){
  if(l.startsWith('#PKT '))return;
  if(l.length)log(l);
 }
-function onStatus(s){lastStatus=s;
+function onStatus(s){lastStatus=s;$('beeprow').style.display=s.board=='L1'&&s.beep!==undefined?'':'none';
  if(!filled){for(const k of KEYS)if(s[k]!==undefined&&$(k))$(k).value=String(k=='freq'?(s.freq?+s.freq.toFixed(4):''):k=='bw'?+s.bw:s[k]);filled=true;matchPre()}
  const gps=s.gpsAlive?(s.gps==2?T('fix, {0} satellites ({1}, {2})',s.sats,s.lat,s.lon):s.gps==1?T('weak fix'):T('no fix yet ({0} satellites)',s.sats)):T('no data from the GPS module (bytes on pin A {0}, pin B {1}, speed {2})',s.gpsA,s.gpsB,s.gpsBaud);
  const tm=s.t&&s.t!='0'?new Date(Number(s.t)).toLocaleString()+' ('+T(['','mesh clock','computer clock','GPS clock'][s.src])+')':T('no clock yet');
  $('st').innerHTML='';const add=t=>{const d=document.createElement('div');d.textContent=t;$('st').appendChild(d)};
  add('Firmware '+s.fw+' · '+(s.freq?(s.radio?T('radio listening on {0} MHz',s.freq):T('RADIO FAILED (error {0})',s.radioErr)):T('radio not set up yet'))+(s.fs?'':' · '+T('SETTINGS STORAGE FAILED')));
+ if(s.fw&&verLt(s.fw,LATEST))add(T('Newer firmware {0} is available in the downloads on meshspamtracker.org.',LATEST));
  add(T('Packets {0} · CRC errors {1} · spam {2} ({3} copies) · bot {4} · stop {5}',s.pk,s.crc,s.spam,s.copies,s.bots,s.stop));
  add('GPS: '+gps);add(T('Clock: {0} · battery {1}',tm,s.bat?s.batPct+'% ('+(s.bat/1000).toFixed(2)+' V)':T('not read'))+' · '+(s.logPct>=100?T('log full, oldest entries are replaced'):T('log {0}% full',s.logPct)));
 }
@@ -166,7 +170,7 @@ function matchPre(){const f=+$('freq').value,b=+$('bw').value,sf=+$('sf').value,
 function clean(v){return String(v).replace(/[\r\n]/g,' ').trim()}
 async function save(){
  const f=+$('freq').value;if(!(f>=150&&f<=960)){alert(T('Enter the frequency in MHz (150 to 960).'));return}
- for(const k of KEYS){await send('set '+k+'='+clean($(k).value));await new Promise(r=>setTimeout(r,brx?120:40))}
+ for(const k of KEYS){if(k=='beep'&&(!lastStatus||lastStatus.beep===undefined))continue;await send('set '+k+'='+clean($(k).value));await new Promise(r=>setTimeout(r,brx?120:40))}
  const bt=!!brx;await send('save');log(bt?($('bton').value=='1'?T('Settings sent. The board restarts and this page reconnects by itself.'):T('Settings sent. The board restarts with Bluetooth off; switch it on again at the board to reconnect.')):T('Settings sent. The board restarts; press Connect again in a few seconds.'));
 }
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
@@ -213,7 +217,10 @@ function mx(lon,z){return (lon+180)/360*256*Math.pow(2,z)}
 function my(lat,z){const s=Math.sin(lat*Math.PI/180);return (0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256*Math.pow(2,z)}
 function distM(a,b,c,d){const R=6371000,p=Math.PI/180,x=(d-b)*p*Math.cos((a+c)/2*p),y=(c-a)*p;return Math.sqrt(x*x+y*y)*R}
 function liveBest(){let b=null;for(const p of LV.P)if(!b||p.r>b.r||(p.r==b.r&&p.d&&!b.d))b=p;return b}
-function onRd(t){const c=t.split(',');if(c.length<8)return;const r=+c[1];if(!isFinite(r))return;LV.lastAt=Date.now();LV.last={r,b:c[3]=='1',d:c[4]=='1'};
+let SND=false,ACX=null;
+function sndToggle(){SND=!SND;$('snd').textContent=T(SND?'Sound: on':'Sound: off');if(SND){try{ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();ACX.resume()}catch(e){}log(T('Sound on: each message heard directly beeps and vibrates. A higher note means a stronger signal.'));sndBeep(-80)}}
+function sndBeep(r){if(!SND)return;try{if(navigator.vibrate)navigator.vibrate(60)}catch(e){}if(!ACX)return;try{const f=400+Math.max(0,Math.min(1,(r+120)/70))*1800,o=ACX.createOscillator(),g=ACX.createGain(),t=ACX.currentTime;o.frequency.value=f;g.gain.setValueAtTime(0.25,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.18);o.connect(g);g.connect(ACX.destination);o.start(t);o.stop(t+0.2)}catch(e){}}
+function onRd(t){const c=t.split(',');if(c.length<8)return;const r=+c[1];if(!isFinite(r))return;if(c[4]=='1')sndBeep(r);LV.lastAt=Date.now();LV.last={r,b:c[3]=='1',d:c[4]=='1'};
  if(c[6]===''||c[7]===''){LV.noGps++}else{const la=+c[6],lo=+c[7];if(isFinite(la)&&isFinite(lo)){LV.P.push({la,lo,r,b:c[3]=='1',d:c[4]=='1',t:c[0]});if(LV.P.length>5000)LV.P.shift();if(!LV.me)LV.me={la,lo,c:-1}}}
  liveInfo();mapDraw()}
 function onPos(t){const c=t.split(',');const la=+c[0],lo=+c[1];if(c.length<2||!isFinite(la)||!isFinite(lo)||c[0]==='')return;LV.me={la,lo,c:c.length>3?+c[3]:-1};
@@ -288,13 +295,13 @@ function langApply(code){
  document.querySelectorAll('[data-t]').forEach(e=>{const k=e.dataset.t;e.innerHTML=TR[k]||EN0[k]});
  document.querySelectorAll('[data-tp]').forEach(e=>{const k=e.dataset.tp;e.placeholder=TR[k]||ENP[k]});
  document.title=T('MeshSpamTracker Wio Tracker L1 setup');document.documentElement.lang=code;$('langsel').value=code;
- $('lvb').textContent=T(LV.on?'Stop live map':'Start live map');$('fol').textContent=T(LV.follow?'Following me':'Follow me');
+ $('lvb').textContent=T(LV.on?'Stop live map':'Start live map');$('fol').textContent=T(LV.follow?'Following me':'Follow me');$('snd').textContent=T(SND?'Sound: on':'Sound: off');
  if(!isOn()){if(!rcDev)$('st').textContent=T('Not connected.')}else if(lastStatus)onStatus(lastStatus);
  if(LV.on||LV.P.length)liveInfo();mapDraw()}
 function langSet(code,keep){
  if(keep){try{localStorage.setItem('mst_lang',code)}catch(e){}}
  if(code=='en'){TR={};langApply('en');return}
- fetch('../lang/t114-'+code+'.json?v=5').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
+ fetch('../lang/t114-'+code+'.json?v=6').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
 (function(){const s=$('langsel');for(const c in LNAMES){const o=document.createElement('option');o.value=c;o.textContent=LNAMES[c];s.appendChild(o)}
  s.onchange=()=>langSet(s.value,true);let c='en';const q=/[?&]lang=([a-z]{2})/.exec(location.search);let sv=null;try{sv=localStorage.getItem('mst_lang')}catch(e){}
  if(q&&LNAMES[q[1]])c=q[1];else if(sv&&LNAMES[sv])c=sv;else for(const l of (navigator.languages||[navigator.language||'en'])){const x=String(l).slice(0,2).toLowerCase();if(LNAMES[x]){c=x;break}}

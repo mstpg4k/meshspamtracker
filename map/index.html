@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html data-page="m" data-page="g" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Combine readings · MeshSpamTracker</title>
+<link href="../logo.svg" rel="icon" type="image/svg+xml"/><link href="../logo-192.png" rel="apple-touch-icon"/><link href="../style.css?v=3" rel="stylesheet"/></head><body style="overflow-x:hidden">
+<header class="top"><div class="wrap"><a class="brand" href="../"><img alt="" height="26" src="../logo.svg" style="vertical-align:-6px;margin-right:8px" width="26"/>Mesh<span>Spam</span>Tracker</a><nav><a data-t="349838" href="../#install">Install</a><a data-t="6602bb" href="../guide.html">Guide</a><a href="../t114/">T114</a><a href="../l1/">L1</a><a data-t="c20c35" href="../#downloads">Downloads</a></nav></div></header><div class="wrap"><section class="hero" style="padding-bottom:6px"><h1 data-t="mph">Combine readings on one map</h1><p data-t="mpp" style="max-width:none">Load the files downloaded from one or several boards, or from several drives: packet logs (.csv) from the T114 or the Wio Tracker L1, and readings files (.gpx or .kml) from any board. All readings appear together, and the page marks where the strongest direct readings are. The files are read in your browser only. Nothing is uploaded.</p></section>
+<p><label class="btn" style="cursor:pointer"><span data-t="mpadd">Choose files</span><input id="fi" type="file" multiple accept=".csv,.txt,.gpx,.kml" style="display:none"></label>
+<button class="btn ghost" id="clr" data-t="mpclr">Clear</button>
+<label style="margin-left:8px;color:var(--dim)"><input type="checkbox" id="donly"> <span data-t="mpdir">Direct readings only</span></label></p>
+<div id="files" style="color:var(--dim);font-size:15px"><span data-t="mpnone">No file loaded yet.</span></div>
+<div style="position:relative;margin-top:10px"><canvas id="map" style="width:100%;height:520px;border:1px solid var(--line);border-radius:12px;touch-action:none;display:block"></canvas>
+<div style="position:absolute;top:10px;right:10px"><button class="btn ghost" style="padding:6px 12px;background:#000a" id="zi">+</button><button class="btn ghost" style="padding:6px 12px;background:#000a" id="zo">−</button><button class="btn ghost" style="padding:6px 12px;background:#000a" id="fit" data-t="mpfit">Fit</button></div></div>
+<p id="est" style="font-size:16px"></p>
+<p data-t="mpleg" style="color:var(--dim);font-size:14px">Fill colour = signal (blue weakest, red strongest). Big dot with a coloured ring = heard directly; the ring colour shows the file. Small dot = relayed. Dashed circle = where the strongest direct readings are.</p>
+<div class="note" data-t="mpwarn">A strong reading near a house is a hint, not proof. Do not confront people; take what you found to your community's coordinators.</div>
+<div hidden><span id="t_mpfile" data-t="mpfile">{0}: {1} readings, {2} direct</span><span id="t_mpbad" data-t="mpbad">{0}: no readings found in this file</span><span id="t_mpfew" data-t="mpfew">Not enough direct readings for an estimate (have {0}, need at least 5). Relayed readings only show how well you hear a repeater.</span><span id="t_mpsame" data-t="mpsame">All direct readings come from about the same place. Take readings from other sides before trusting an estimate.</span><span id="t_mpest" data-t="mpest">{0} direct readings are within 6 dB of the best one ({1} dBm). They centre on the dashed circle, radius about {2} m. If you took readings on all sides of it, the sender is likely near or inside. This is a hint, not proof.</span></div></div>
+<script>
+const $=i=>document.getElementById(i);
+function T(k){let s=$('t_'+k).textContent;for(let i=1;i<arguments.length;i++)s=s.split('{'+(i-1)+'}').join(arguments[i]);return s}
+const M={F:[],z:14,cx:null,cy:null,tiles:new Map(),raf:0,est:null};
+const RING=['#ffffff','#ff5ad1','#7dff6a','#ffd23c','#6ad7ff','#c79bff'];
+const COLS=['#39f','#3dd','#ee3','#f93','#f33'];
+function rcol(r){return COLS[r<-110?0:r<-100?1:r<-90?2:r<-80?3:4]}
+function mx(lon,z){return (lon+180)/360*256*Math.pow(2,z)}
+function my(lat,z){const s=Math.sin(lat*Math.PI/180);return (0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256*Math.pow(2,z)}
+function distM(a,b,c,d){const R=6371000,p=Math.PI/180,x=(d-b)*p*Math.cos((a+c)/2*p),y=(c-a)*p;return Math.sqrt(x*x+y*y)*R}
+function ok(la,lo,r){return isFinite(la)&&isFinite(lo)&&isFinite(r)&&Math.abs(la)<=90&&Math.abs(lo)<=180&&!(la==0&&lo==0)&&r<0&&r>-160}
+function parseCsv(t){const P=[];const L=t.split(/\r?\n/);let h=null;
+ for(const l of L){if(!l||l[0]=='#')continue;const c=l.split(',');if(c[0]=='epoch_ms'){h={};c.forEach((n,i)=>h[n]=i);continue}
+  const ix=h||{rssi:4,spam:15,first_copy:16,bot:20,direct:21,lat:22,lon:23};if(ix.lat==null||ix.lon==null||c.length<=Math.max(ix.lat,ix.lon))continue;
+  if(ix.first_copy!=null&&c[ix.first_copy]!='1')continue;if(c[ix.lat]===''||c[ix.lon]==='')continue;
+  const la=+c[ix.lat],lo=+c[ix.lon],r=+c[ix.rssi];if(!ok(la,lo,r))continue;P.push({la,lo,r,d:c[ix.direct]=='1',b:ix.bot!=null&&c[ix.bot]!==''&&c[ix.bot]!='0'})}
+ return P}
+function parseXml(t){const P=[];let m;
+ const w=/<wpt\s+lat="([^"]+)"\s+lon="([^"]+)"[^>]*>([\s\S]*?)<\/wpt>/g;
+ while((m=w.exec(t))){const n=/<name>([^<]*)<\/name>/.exec(m[3]),d=/<desc>([^<]*)<\/desc>/.exec(m[3]);const la=+m[1],lo=+m[2],r=n?+n[1]:NaN;if(!ok(la,lo,r))continue;const ds=d?d[1]:'';P.push({la,lo,r,d:/direct/.test(ds),b:/^bot/.test(ds)})}
+ const k=/<Placemark>([\s\S]*?)<\/Placemark>/g;
+ while((m=k.exec(t))){const n=/<name>([^<]*)<\/name>/.exec(m[1]),d=/<description>([^<]*)<\/description>/.exec(m[1]),c=/<coordinates>\s*([-0-9.]+),([-0-9.]+)/.exec(m[1]);if(!n||!c)continue;const la=+c[2],lo=+c[1],r=+n[1];if(!ok(la,lo,r))continue;const ds=d?d[1]:'';if(!/spam|bot/.test(ds))continue;P.push({la,lo,r,d:/direct/.test(ds),b:/^bot/.test(ds)})}
+ return P}
+function addText(name,t){const P=/<gpx|<kml/.test(t.slice(0,600))?parseXml(t):parseCsv(t);M.F.push({name,P,bad:!P.length});refresh(true)}
+function all(){const o=[],don=$('donly').checked;M.F.forEach((f,i)=>{for(const p of f.P)if(!don||p.d)o.push({la:p.la,lo:p.lo,r:p.r,d:p.d,b:p.b,f:i})});return o}
+function estimate(){const D=[];M.F.forEach(f=>{for(const p of f.P)if(p.d)D.push(p)});M.est=null;
+ if(!M.F.some(f=>f.P.length)){$('est').textContent='';return}
+ if(D.length<5){$('est').textContent=T('mpfew',D.length);return}
+ let a=90,b=-90,c=180,d=-180;for(const p of D){a=Math.min(a,p.la);b=Math.max(b,p.la);c=Math.min(c,p.lo);d=Math.max(d,p.lo)}
+ if(distM(a,c,b,d)<100){$('est').textContent=T('mpsame');return}
+ let best=-999;for(const p of D)best=Math.max(best,p.r);const S=D.filter(p=>p.r>=best-6);
+ let sw=0,la=0,lo=0;for(const p of S){const w=Math.pow(10,(p.r-best)/10);sw+=w;la+=p.la*w;lo+=p.lo*w}la/=sw;lo/=sw;
+ let rad=75;for(const p of S)rad=Math.max(rad,distM(la,lo,p.la,p.lo));
+ M.est={la,lo,rad,n:S.length,best};$('est').textContent=T('mpest',S.length,best,Math.round(rad/10)*10)}
+function refresh(fit){const el=$('files');
+ if(!M.F.length){el.innerHTML='';const s=document.createElement('span');s.textContent=document.querySelector('[data-t=mpnone]')?document.querySelector('[data-t=mpnone]').textContent:'';el.appendChild(NONE);}
+ else{el.innerHTML='';M.F.forEach((f,i)=>{const d=document.createElement('div');const c=document.createElement('span');c.style.cssText='display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;border:3px solid '+RING[i%RING.length];d.appendChild(c);
+   d.appendChild(document.createTextNode(f.bad?T('mpbad',f.name):T('mpfile',f.name,f.P.length,f.P.filter(p=>p.d).length)));el.appendChild(d)})}
+ estimate();if(fit)mapFit();draw()}
+const NONE=$('files').firstElementChild;
+function mapFit(){const P=all();if(!P.length){M.cx=null;return}let a=90,b=-90,c=180,d=-180;for(const p of P){a=Math.min(a,p.la);b=Math.max(b,p.la);c=Math.min(c,p.lo);d=Math.max(d,p.lo)}
+ const cv=$('map'),w=cv.clientWidth||320,h=cv.clientHeight||320;for(M.z=18;M.z>3;M.z--){if(mx(d,M.z)-mx(c,M.z)<w*0.8&&my(a,M.z)-my(b,M.z)<h*0.8)break}
+ M.cx=(mx(c,M.z)+mx(d,M.z))/2;M.cy=(my(a,M.z)+my(b,M.z))/2}
+function zoom(d){const nz=Math.max(3,Math.min(19,M.z+d));if(nz==M.z||M.cx==null)return;const f=Math.pow(2,nz-M.z);M.cx*=f;M.cy*=f;M.z=nz;draw()}
+function tile(z,x,y){const n=Math.pow(2,z);if(y<0||y>=n)return null;x=((x%n)+n)%n;const k=z+'/'+x+'/'+y;let t=M.tiles.get(k);
+ if(!t){t=new Image();t.ok=false;t.onload=()=>{t.ok=true;draw()};t.src='https://tile.openstreetmap.org/'+k+'.png';M.tiles.set(k,t);if(M.tiles.size>400)M.tiles.delete(M.tiles.keys().next().value)}
+ return t.ok?t:null}
+function draw(){if(M.raf)return;M.raf=requestAnimationFrame(()=>{M.raf=0;paint()})}
+function paint(){const cv=$('map'),dpr=window.devicePixelRatio||1,w=cv.clientWidth||320,h=cv.clientHeight||320;
+ if(cv.width!=Math.round(w*dpr)||cv.height!=Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+ const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.fillStyle='#0b0f14';g.fillRect(0,0,w,h);if(M.cx==null)return;
+ const z=M.z,x0=M.cx-w/2,y0=M.cy-h/2;
+ g.globalAlpha=0.75;for(let tx=Math.floor(x0/256);tx*256<x0+w;tx++)for(let ty=Math.floor(y0/256);ty*256<y0+h;ty++){const t=tile(z,tx,ty);if(t)g.drawImage(t,Math.round(tx*256-x0),Math.round(ty*256-y0),256,256)}
+ g.globalAlpha=1;const P=all();
+ for(const pass of [0,1])for(const p of P){if((p.d?1:0)!=pass)continue;const X=mx(p.lo,z)-x0,Y=my(p.la,z)-y0;if(X<-20||Y<-20||X>w+20||Y>h+20)continue;const r=p.d?9:5;
+  g.fillStyle=rcol(p.r);g.strokeStyle=p.d?RING[p.f%RING.length]:'rgba(0,0,0,.7)';g.lineWidth=p.d?2.5:1;g.beginPath();if(p.b)g.rect(X-r,Y-r,2*r,2*r);else g.arc(X,Y,r,0,6.2832);g.fill();g.stroke()}
+ const mpp=156543.03392*Math.cos((M.est?M.est.la:(P[0]?P[0].la:0))*Math.PI/180)/Math.pow(2,z);
+ if(M.est){const X=mx(M.est.lo,z)-x0,Y=my(M.est.la,z)-y0;g.setLineDash([8,6]);g.strokeStyle='#f85149';g.lineWidth=3;g.beginPath();g.arc(X,Y,Math.max(6,M.est.rad/mpp),0,6.2832);g.stroke();g.setLineDash([]);
+  g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=3;g.font='bold 15px system-ui,sans-serif';const t='\u2605 '+M.est.best;g.strokeText(t,X+8,Y-8);g.fillText(t,X+8,Y-8)}
+ let bar=[20,50,100,200,500,1000,2000,5000,10000,50000,200000,1000000].find(m=>m/mpp>=60)||1000000;
+ g.fillStyle='rgba(0,0,0,.6)';g.fillRect(8,h-30,bar/mpp+12,22);g.fillStyle='#fff';g.fillRect(14,h-14,bar/mpp,3);g.font='12px system-ui,sans-serif';g.fillText(bar>=1000?bar/1000+' km':bar+' m',14,h-17);
+ g.fillStyle='rgba(255,255,255,.6)';g.font='10px system-ui,sans-serif';g.fillText('\u00a9 OpenStreetMap',w-96,h-6)}
+$('fi').addEventListener('change',e=>{for(const f of e.target.files){const r=new FileReader();r.onload=()=>addText(f.name,String(r.result));r.readAsText(f)}e.target.value=''});
+$('clr').onclick=()=>{M.F=[];M.cx=null;refresh(false)};$('donly').onchange=()=>{draw()};$('zi').onclick=()=>zoom(1);$('zo').onclick=()=>zoom(-1);$('fit').onclick=()=>{mapFit();draw()};
+(function(){const cv=$('map');let d=null;cv.addEventListener('pointerdown',e=>{d=[e.clientX,e.clientY];try{cv.setPointerCapture(e.pointerId)}catch(x){}});
+ cv.addEventListener('pointermove',e=>{if(!d||M.cx==null)return;M.cx-=e.clientX-d[0];M.cy-=e.clientY-d[1];d=[e.clientX,e.clientY];draw()});
+ cv.addEventListener('pointerup',()=>{d=null});cv.addEventListener('pointercancel',()=>{d=null});
+ cv.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1:-1)},{passive:false});window.addEventListener('resize',draw)})();
+draw();
+</script>
+<footer><div class="wrap" data-t="6149d7">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project or with Heltec. It only receives; use it within the radio and privacy rules of your country.</div><div class="wrap" style="margin-top:6px"><span data-t="lic">Open source under the MIT licence.</span> <a href="https://github.com/mstpg4k/meshspamtracker">GitHub</a></div><div class="wrap" data-t="gcnote" style="margin-top:6px">This site counts visits and downloads without cookies and without storing personal data.</div></footer>
+<script src="../lang.js?v=10"></script>
+<script src="../stats.js?v=1"></script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body></html>
