@@ -70,7 +70,7 @@
 "1c17cb": "<a href=\"https://github.com/mstpg4k/meshspamtracker/tree/main/source\">Kod źródłowy</a>",
 "b5af08": "Czytaj, kompiluj, ulepszaj",
 "ec53a8": "Stan projektu",
-"46de20": "To wczesne wydanie, powstałe podczas śledzenia prawdziwego spamu w działającej sieci. Wersja dla Heltec V3 ma najwięcej godzin pracy na prawdziwych płytkach. W T114 odbiór, GPS, zapis i pliki map są potwierdzone na sprzęcie; Bluetooth i mapa na żywo są nowe i wymagają dalszych testów. Zgłoszenia o tym, co działa, a co nie, są mile widziane w <a href=\"https://github.com/mstpg4k/meshspamtracker/issues\">rejestrze zgłoszeń</a>.",
+"46de20": "To młody projekt, stworzony i testowany podczas śledzenia prawdziwego spamu w działającej sieci. Wszystkie trzy płytki były już używane podczas prawdziwych przejazdów w terenie: Heltec V3, Heltec T114 i Seeed Wio Tracker L1. Odbiór, GPS, postoje, Bluetooth, mapa na żywo, pobieranie plików i strona mapy są potwierdzone na prawdziwym sprzęcie. Więcej godzin wymaga jeszcze ostatni krok: odczyty zrobione blisko nadawcy. Zgłoszenia o tym, co działa, a co nie, są mile widziane w <a href=\"https://github.com/mstpg4k/meshspamtracker/issues\">rejestrze zgłoszeń</a>.",
 "6149d7": "MeshSpamTracker to niezależne narzędzie społeczności. Nie jest powiązane z projektem MeshCore ani z firmą Heltec. Tylko odbiera; używaj go zgodnie z przepisami radiowymi i przepisami o prywatności w swoim kraju.",
 "title_i": "MeshSpamTracker: znajdź źródło spamu w sieciach MeshCore",
 "a1603b": "Od pustej płytki do pierwszej sesji śledzenia. Przeczytaj raz, a potem miej pod ręką część „W terenie”.",

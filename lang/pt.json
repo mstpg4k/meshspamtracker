@@ -70,7 +70,7 @@
 "1c17cb": "<a href=\"https://github.com/mstpg4k/meshspamtracker/tree/main/source\">Código-fonte</a>",
 "b5af08": "Leia, compile, melhore",
 "ec53a8": "Estado",
-"46de20": "Esta é uma versão inicial, criada durante o rastreio de spam real numa rede em funcionamento. A versão para Heltec V3 é a que tem mais horas em placas reais. Na T114, a receção, o GPS, o registo e os ficheiros de mapa estão confirmados em hardware; o Bluetooth e o mapa em direto são novos e precisam de mais testes. Relatos do que funciona e do que não funciona são bem-vindos no <a href=\"https://github.com/mstpg4k/meshspamtracker/issues\">registo de problemas</a>.",
+"46de20": "Este é um projeto jovem, criado e testado durante o rastreio de spam real numa rede em funcionamento. As três placas já foram usadas em percursos reais no terreno: a Heltec V3, a Heltec T114 e a Seeed Wio Tracker L1. A receção, o GPS, as paragens, o Bluetooth, o mapa em direto, as descargas e a página do mapa estão confirmados em hardware real. O que ainda precisa de mais horas é o último passo: leituras feitas perto de um emissor. Relatos do que funciona e do que não funciona são bem-vindos no <a href=\"https://github.com/mstpg4k/meshspamtracker/issues\">registo de problemas</a>.",
 "6149d7": "O MeshSpamTracker é uma ferramenta comunitária independente. Não está associado ao projeto MeshCore nem à Heltec. Só recebe; use-o respeitando as regras de rádio e de privacidade do seu país.",
 "title_i": "MeshSpamTracker: encontre a origem do spam em redes MeshCore",
 "a1603b": "De uma placa vazia até à primeira sessão de rastreio. Leia uma vez e depois tenha à mão a parte \"No terreno\".",

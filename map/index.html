@@ -33,7 +33,7 @@ function parseCsv(t){const P=[];const L=t.split(/\r?\n/);let h=null;
 function parseXml(t){const P=[];let m;
  const w=/<wpt\s+lat="([^"]+)"\s+lon="([^"]+)"[^>]*>([\s\S]*?)<\/wpt>/g;
  while((m=w.exec(t))){const n=/<name>([^<]*)<\/name>/.exec(m[3]),d=/<desc>([^<]*)<\/desc>/.exec(m[3]);const la=+m[1],lo=+m[2],r=n?+n[1]:NaN;if(!ok(la,lo,r))continue;const ds=d?d[1]:'';P.push({la,lo,r,d:/direct/.test(ds),b:/^bot/.test(ds)})}
- const k=/<Placemark>([\s\S]*?)<\/Placemark>/g;
+ const k=/<Placemark\b[^>]*>([\s\S]*?)<\/Placemark>/g;
  while((m=k.exec(t))){const n=/<name>([^<]*)<\/name>/.exec(m[1]),d=/<description>([^<]*)<\/description>/.exec(m[1]),c=/<coordinates>\s*([-0-9.]+),([-0-9.]+)/.exec(m[1]);if(!n||!c)continue;const la=+c[2],lo=+c[1],r=+n[1];if(!ok(la,lo,r))continue;const ds=d?d[1]:'';if(!/spam|bot/.test(ds))continue;P.push({la,lo,r,d:/direct/.test(ds),b:/^bot/.test(ds)})}
  return P}
 function addText(name,t){const P=/<gpx|<kml/.test(t.slice(0,600))?parseXml(t):parseCsv(t);M.F.push({name,P,bad:!P.length});refresh(true)}
@@ -86,6 +86,6 @@ $('clr').onclick=()=>{M.F=[];M.cx=null;refresh(false)};$('donly').onchange=()=>{
 draw();
 </script>
 <footer><div class="wrap" data-t="6149d7">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project or with Heltec. It only receives; use it within the radio and privacy rules of your country.</div><div class="wrap" style="margin-top:6px"><span data-t="lic">Open source under the MIT licence.</span> <a href="https://github.com/mstpg4k/meshspamtracker">GitHub</a></div><div class="wrap" data-t="gcnote" style="margin-top:6px">This site counts visits and downloads without cookies and without storing personal data.</div></footer>
-<script src="../lang.js?v=15"></script>
+<script src="../lang.js?v=16"></script>
 <script src="../stats.js?v=1"></script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
