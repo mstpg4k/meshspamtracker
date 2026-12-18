@@ -126,5 +126,6 @@
 "l1in": "1. Pobierz <a href=\"firmware/MeshSpamTracker-WioTrackerL1-v2.8.3.uf2\">oprogramowanie L1 (.uf2)</a>.<br/>2. Podłącz płytkę i szybko naciśnij dwa razy jej przycisk reset. Pojawi się dysk USB.<br/>3. Skopiuj plik .uf2 na ten dysk. Płytka uruchomi się ponownie sama.",
 "l1open": "Otwórz stronę L1",
 "l1pg": "Strona L1 konfiguruje płytkę przez USB lub Bluetooth i pokazuje mapę na żywo.",
-"l1mat": "Najnowsza; pierwsze testy na prawdziwej płytce zaliczone. Tylko 868/915 MHz"
+"l1mat": "Najnowsza; pierwsze testy na prawdziwej płytce zaliczone. Tylko 868/915 MHz",
+"gcnote": "Ta strona liczy odwiedziny i pobrania bez plików cookie i bez przechowywania danych osobowych."
 }

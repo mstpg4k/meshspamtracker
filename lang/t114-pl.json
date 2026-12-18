@@ -137,5 +137,6 @@
 "l1band": "Użyj tych samych wartości co sieć, której chcesz słuchać. Płytka tylko odbiera, nigdy nie nadaje. Wio Tracker L1 to płytka na 868/915 MHz; nie może słuchać na 433 MHz.",
 "MeshSpamTracker Wio Tracker L1 setup": "Konfiguracja MeshSpamTracker Wio Tracker L1",
 "scr6": "Sześć ekranów. Krótkie naciśnięcie przycisku przechodzi do następnego. Symulacja, wymyślone dane.",
-"scr6l": "Sześć ekranów. Joystick lub krótkie naciśnięcie przycisku przełącza między nimi. Symulacja, wymyślone dane."
+"scr6l": "Sześć ekranów. Joystick lub krótkie naciśnięcie przycisku przełącza między nimi. Symulacja, wymyślone dane.",
+"gcnote": "Ta strona liczy odwiedziny i pobrania bez plików cookie i bez przechowywania danych osobowych."
 }

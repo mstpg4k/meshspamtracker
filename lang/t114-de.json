@@ -137,5 +137,6 @@
 "l1band": "Nutze dieselben Werte wie das Mesh, dem du zuhören willst. Das Board empfängt nur, es sendet nie. Der Wio Tracker L1 ist ein 868/915-MHz-Board; auf 433 MHz kann er nicht hören.",
 "MeshSpamTracker Wio Tracker L1 setup": "MeshSpamTracker Wio Tracker L1 einrichten",
 "scr6": "Die sechs Bildschirme. Ein kurzer Tastendruck wechselt zum nächsten. Simuliert, mit erfundenen Daten.",
-"scr6l": "Die sechs Bildschirme. Der Joystick oder ein kurzer Tastendruck wechselt zwischen ihnen. Simuliert, mit erfundenen Daten."
+"scr6l": "Die sechs Bildschirme. Der Joystick oder ein kurzer Tastendruck wechselt zwischen ihnen. Simuliert, mit erfundenen Daten.",
+"gcnote": "Diese Website zählt Besuche und Downloads ohne Cookies und ohne personenbezogene Daten zu speichern."
 }

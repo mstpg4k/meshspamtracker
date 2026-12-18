@@ -126,5 +126,6 @@
 "l1in": "1. Téléchargez le <a href=\"firmware/MeshSpamTracker-WioTrackerL1-v2.8.3.uf2\">firmware L1 (.uf2)</a>.<br/>2. Branchez la carte et appuyez deux fois rapidement sur son bouton reset. Un lecteur USB apparaît.<br/>3. Copiez le fichier .uf2 sur ce lecteur. La carte redémarre toute seule.",
 "l1open": "Ouvrir la page L1",
 "l1pg": "La page L1 configure la carte par USB ou Bluetooth et affiche la carte en direct.",
-"l1mat": "La plus récente ; premiers tests réussis sur une vraie carte. 868/915 MHz uniquement"
+"l1mat": "La plus récente ; premiers tests réussis sur une vraie carte. 868/915 MHz uniquement",
+"gcnote": "Ce site compte les visites et les téléchargements sans cookies et sans conserver de données personnelles."
 }

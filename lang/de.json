@@ -126,5 +126,6 @@
 "l1in": "1. Lade die <a href=\"firmware/MeshSpamTracker-WioTrackerL1-v2.8.3.uf2\">L1-Firmware (.uf2)</a> herunter.<br/>2. Schließe das Board an und drücke zweimal schnell seine Reset-Taste. Ein USB-Laufwerk erscheint.<br/>3. Kopiere die .uf2-Datei auf dieses Laufwerk. Das Board startet von selbst neu.",
 "l1open": "L1-Seite öffnen",
 "l1pg": "Die L1-Seite richtet das Board über USB oder Bluetooth ein und zeigt die Live-Karte.",
-"l1mat": "Am neuesten; erste Tests auf einem echten Board bestanden. Nur 868/915 MHz"
+"l1mat": "Am neuesten; erste Tests auf einem echten Board bestanden. Nur 868/915 MHz",
+"gcnote": "Diese Website zählt Besuche und Downloads ohne Cookies und ohne personenbezogene Daten zu speichern."
 }

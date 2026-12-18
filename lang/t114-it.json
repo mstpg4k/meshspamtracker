@@ -137,5 +137,6 @@
 "l1band": "Usa gli stessi valori della rete che vuoi ascoltare. La scheda riceve soltanto, non trasmette mai. La Wio Tracker L1 è una scheda a 868/915 MHz; non può ascoltare a 433 MHz.",
 "MeshSpamTracker Wio Tracker L1 setup": "Configurazione di MeshSpamTracker Wio Tracker L1",
 "scr6": "Le sei schermate. Una pressione breve del pulsante passa alla successiva. Simulato, con dati inventati.",
-"scr6l": "Le sei schermate. Il joystick o una pressione breve del pulsante passa dall'una all'altra. Simulato, con dati inventati."
+"scr6l": "Le sei schermate. Il joystick o una pressione breve del pulsante passa dall'una all'altra. Simulato, con dati inventati.",
+"gcnote": "Questo sito conta visite e download senza cookie e senza conservare dati personali."
 }

@@ -126,5 +126,6 @@
 "l1in": "1. Descarga el <a href=\"firmware/MeshSpamTracker-WioTrackerL1-v2.8.3.uf2\">firmware de la L1 (.uf2)</a>.<br/>2. Conecta la placa y pulsa su botón de reset dos veces seguidas. Aparece una unidad USB.<br/>3. Copia el archivo .uf2 en esa unidad. La placa se reinicia sola.",
 "l1open": "Abrir la página L1",
 "l1pg": "La página L1 configura la placa por USB o Bluetooth y muestra el mapa en directo.",
-"l1mat": "La más reciente; las primeras pruebas en una placa real pasaron. Solo 868/915 MHz"
+"l1mat": "La más reciente; las primeras pruebas en una placa real pasaron. Solo 868/915 MHz",
+"gcnote": "Este sitio cuenta visitas y descargas sin cookies y sin guardar datos personales."
 }
