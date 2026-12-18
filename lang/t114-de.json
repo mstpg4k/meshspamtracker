@@ -1,6 +1,6 @@
 {
 "s3a70d": "MeshSpamTracker T114 einrichten",
-"sd6a41": "<b>USB (Computer):</b> Schließe das Heltec T114 mit einem USB-Datenkabel an, drücke „Per USB verbinden“ und wähle den Anschluss namens „MeshSpamTracker T114“. Chrome oder Edge auf einem Computer.<br/>\n<b>Bluetooth (Android-Handy oder Computer, Firmware 2.7.0 oder neuer):</b> Drücke am Board die Taste, bis der Bildschirm BLUETOOTH erscheint, halte die Taste 1 Sekunde, um Bluetooth einzuschalten, drücke dann hier „Per Bluetooth verbinden“ und wähle das Gerät namens T114-XXXX. Bluetooth schaltet sich nach 10 Minuten ohne Verbindung und nach jedem Neustart von selbst aus.",
+"sd6a41": "<b>USB (Computer):</b> Schließe das Heltec T114 mit einem USB-Datenkabel an, drücke „Per USB verbinden“ und wähle den Anschluss namens „MeshSpamTracker T114“. Chrome oder Edge auf einem Computer.<br/>\n<b>Bluetooth (Android-Handy oder Computer):</b> Drücke hier „Per Bluetooth verbinden“ und wähle das Gerät namens T114-XXXX. Mit Firmware 2.8.3 oder neuer ist Bluetooth ab dem Einschalten an. Wenn es aus ist (ältere Firmware oder in den Einstellungen unten ausgeschaltet), drücke am Board die Taste, bis der Bildschirm BLUETOOTH erscheint, und halte die Taste 1 Sekunde.",
 "s3afea": "Dieser Browser hat weder Web Serial noch Web Bluetooth. Nutze Chrome oder Edge auf einem Computer oder Chrome unter Android.",
 "s5c69a": "Bluetooth ist auf dieser Seite nicht verfügbar. Chrome erlaubt es nur auf sicheren Seiten. Öffne sie über https://meshspamtracker.org/t114/ in Chrome.",
 "s23322": "Per USB verbinden",
@@ -128,5 +128,6 @@
 "sbton1": "ab dem Einschalten an und bleibt an (braucht mehr Akku, Handys in der Nähe können das Board sehen)",
 "Connection lost. Trying to reconnect to {0}...": "Verbindung verloren. Versuche, mich wieder mit {0} zu verbinden...",
 "Reconnected.": "Wieder verbunden.",
-"Settings sent. The board restarts and this page reconnects by itself.": "Einstellungen gesendet. Das Board startet neu und diese Seite verbindet sich von selbst wieder."
+"Settings sent. The board restarts and this page reconnects by itself.": "Einstellungen gesendet. Das Board startet neu und diese Seite verbindet sich von selbst wieder.",
+"Downloading... {0} lines": "Download läuft... {0} Zeilen"
 }

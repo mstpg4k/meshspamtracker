@@ -23,7 +23,7 @@
 
 using namespace Adafruit_LittleFS_Namespace;
 
-#define FW_VERSION "2.8.2"
+#define FW_VERSION "2.8.3"
 #define FW_NAME "MeshSpamTracker"
 
 // ---- Heltec T114 pins (P0.x = x, P1.x = 32 + x) ----
@@ -342,6 +342,7 @@ void applySettings() {
 void cfgDefaults() {
   memset(&cfg, 0, sizeof(cfg));
   cfg.magic = CFG_MAGIC;
+  cfg.btAuto = 1; // new boards: Bluetooth on from power-up (settings saved by older firmware keep 0 = off)
   cfg.freq = 0;
   cfg.bw = 62.5f;
   cfg.sf = 7;

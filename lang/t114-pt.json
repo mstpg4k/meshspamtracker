@@ -1,6 +1,6 @@
 {
 "s3a70d": "Configuração do MeshSpamTracker T114",
-"sd6a41": "<b>USB (computador):</b> ligue a Heltec T114 com um cabo USB de dados, carregue em \"Ligar por USB\" e escolha a porta chamada \"MeshSpamTracker T114\". Chrome ou Edge num computador.<br/>\n<b>Bluetooth (telemóvel Android ou computador, firmware 2.7.0 ou mais recente):</b> na placa, carregue no botão até aparecer o ecrã BLUETOOTH, mantenha o botão premido 1 segundo para ligar o Bluetooth, depois carregue aqui em \"Ligar por Bluetooth\" e escolha o dispositivo chamado T114-XXXX. O Bluetooth desliga-se sozinho ao fim de 10 minutos sem ligação e depois de cada reinício.",
+"sd6a41": "<b>USB (computador):</b> ligue a Heltec T114 com um cabo USB de dados, carregue em \"Ligar por USB\" e escolha a porta chamada \"MeshSpamTracker T114\". Chrome ou Edge num computador.<br/>\n<b>Bluetooth (telemóvel Android ou computador):</b> carregue aqui em \"Ligar por Bluetooth\" e escolha o dispositivo chamado T114-XXXX. Com o firmware 2.8.3 ou mais recente, o Bluetooth fica ligado desde o arranque. Se estiver desligado (firmware mais antigo, ou desligado nas definições abaixo), carregue no botão da placa até aparecer o ecrã BLUETOOTH e mantenha o botão premido 1 segundo.",
 "s3afea": "Este navegador não tem Web Serial nem Web Bluetooth. Use o Chrome ou o Edge num computador, ou o Chrome no Android.",
 "s5c69a": "O Bluetooth não está disponível nesta página. O Chrome só o permite em páginas seguras. Abra-a a partir de https://meshspamtracker.org/t114/ no Chrome.",
 "s23322": "Ligar por USB",
@@ -128,5 +128,6 @@
 "sbton1": "ligado desde o arranque e fica ligado (gasta mais bateria, os telemóveis próximos conseguem ver a placa)",
 "Connection lost. Trying to reconnect to {0}...": "Ligação perdida. A tentar ligar de novo a {0}...",
 "Reconnected.": "Ligação restabelecida.",
-"Settings sent. The board restarts and this page reconnects by itself.": "Definições enviadas. A placa reinicia e esta página volta a ligar-se sozinha."
+"Settings sent. The board restarts and this page reconnects by itself.": "Definições enviadas. A placa reinicia e esta página volta a ligar-se sozinha.",
+"Downloading... {0} lines": "A descarregar... {0} linhas"
 }

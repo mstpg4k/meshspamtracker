@@ -1,6 +1,6 @@
 {
 "s3a70d": "Configurazione di MeshSpamTracker T114",
-"sd6a41": "<b>USB (computer):</b> collega la Heltec T114 con un cavo USB dati, premi \"Collega via USB\" e scegli la porta chiamata \"MeshSpamTracker T114\". Chrome o Edge su un computer.<br/>\n<b>Bluetooth (telefono Android o computer, firmware 2.7.0 o successivo):</b> sulla scheda, premi il pulsante finché compare la schermata BLUETOOTH, tieni premuto il pulsante 1 secondo per accendere il Bluetooth, poi premi qui \"Collega via Bluetooth\" e scegli il dispositivo chiamato T114-XXXX. Il Bluetooth si spegne da solo dopo 10 minuti senza connessione e dopo ogni riavvio.",
+"sd6a41": "<b>USB (computer):</b> collega la Heltec T114 con un cavo USB dati, premi \"Collega via USB\" e scegli la porta chiamata \"MeshSpamTracker T114\". Chrome o Edge su un computer.<br/>\n<b>Bluetooth (telefono Android o computer):</b> premi qui \"Collega via Bluetooth\" e scegli il dispositivo chiamato T114-XXXX. Con il firmware 2.8.3 o successivo, il Bluetooth è acceso dall'accensione. Se è spento (firmware più vecchio, o spento nelle impostazioni qui sotto), premi il pulsante della scheda finché compare la schermata BLUETOOTH e tieni premuto il pulsante 1 secondo.",
 "s3afea": "Questo browser non ha né Web Serial né Web Bluetooth. Usa Chrome o Edge su un computer, oppure Chrome su Android.",
 "s5c69a": "Il Bluetooth non è disponibile in questa pagina. Chrome lo consente solo sulle pagine sicure. Aprila da https://meshspamtracker.org/t114/ in Chrome.",
 "s23322": "Collega via USB",
@@ -128,5 +128,6 @@
 "sbton1": "acceso dall'accensione e resta acceso (consuma più batteria, i telefoni vicini possono vedere la scheda)",
 "Connection lost. Trying to reconnect to {0}...": "Connessione persa. Tentativo di ricollegarsi a {0}...",
 "Reconnected.": "Ricollegato.",
-"Settings sent. The board restarts and this page reconnects by itself.": "Impostazioni inviate. La scheda si riavvia e questa pagina si ricollega da sola."
+"Settings sent. The board restarts and this page reconnects by itself.": "Impostazioni inviate. La scheda si riavvia e questa pagina si ricollega da sola.",
+"Downloading... {0} lines": "Download in corso... {0} righe"
 }

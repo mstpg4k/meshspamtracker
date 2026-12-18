@@ -1,6 +1,6 @@
 {
 "s3a70d": "Konfiguracja MeshSpamTracker T114",
-"sd6a41": "<b>USB (komputer):</b> podłącz Heltec T114 kablem USB do transmisji danych, naciśnij „Połącz przez USB” i wybierz port o nazwie „MeshSpamTracker T114”. Chrome lub Edge na komputerze.<br/>\n<b>Bluetooth (telefon z Androidem lub komputer, oprogramowanie 2.7.0 lub nowsze):</b> na płytce naciskaj przycisk, aż pojawi się ekran BLUETOOTH, przytrzymaj przycisk 1 sekundę, aby włączyć Bluetooth, a potem naciśnij tutaj „Połącz przez Bluetooth” i wybierz urządzenie o nazwie T114-XXXX. Bluetooth wyłącza się sam po 10 minutach bez połączenia i po każdym ponownym uruchomieniu.",
+"sd6a41": "<b>USB (komputer):</b> podłącz Heltec T114 kablem USB do transmisji danych, naciśnij „Połącz przez USB” i wybierz port o nazwie „MeshSpamTracker T114”. Chrome lub Edge na komputerze.<br/>\n<b>Bluetooth (telefon z Androidem lub komputer):</b> naciśnij tutaj „Połącz przez Bluetooth” i wybierz urządzenie o nazwie T114-XXXX. W oprogramowaniu 2.8.3 lub nowszym Bluetooth jest włączony od włączenia zasilania. Jeśli jest wyłączony (starsze oprogramowanie albo wyłączony w ustawieniach poniżej), naciskaj przycisk na płytce, aż pojawi się ekran BLUETOOTH, i przytrzymaj przycisk 1 sekundę.",
 "s3afea": "Ta przeglądarka nie obsługuje ani Web Serial, ani Web Bluetooth. Użyj Chrome lub Edge na komputerze albo Chrome na Androidzie.",
 "s5c69a": "Bluetooth nie jest dostępny na tej stronie. Chrome zezwala na niego tylko na bezpiecznych stronach. Otwórz ją w Chrome pod adresem https://meshspamtracker.org/t114/.",
 "s23322": "Połącz przez USB",
@@ -128,5 +128,6 @@
 "sbton1": "włączony od włączenia zasilania i pozostaje włączony (większe zużycie baterii, pobliskie telefony widzą płytkę)",
 "Connection lost. Trying to reconnect to {0}...": "Utracono połączenie. Próba ponownego połączenia: {0}...",
 "Reconnected.": "Połączono ponownie.",
-"Settings sent. The board restarts and this page reconnects by itself.": "Ustawienia wysłane. Płytka uruchamia się ponownie, a ta strona sama połączy się znowu."
+"Settings sent. The board restarts and this page reconnects by itself.": "Ustawienia wysłane. Płytka uruchamia się ponownie, a ta strona sama połączy się znowu.",
+"Downloading... {0} lines": "Pobieranie... {0} wierszy"
 }

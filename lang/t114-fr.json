@@ -1,6 +1,6 @@
 {
 "s3a70d": "Configuration de MeshSpamTracker T114",
-"sd6a41": "<b>USB (ordinateur) :</b> branchez la Heltec T114 avec un câble USB de données, appuyez sur « Connecter par USB » et choisissez le port nommé « MeshSpamTracker T114 ». Chrome ou Edge sur un ordinateur.<br/>\n<b>Bluetooth (téléphone Android ou ordinateur, firmware 2.7.0 ou plus récent) :</b> sur la carte, appuyez sur le bouton jusqu'à l'écran BLUETOOTH, maintenez le bouton 1 seconde pour activer le Bluetooth, puis appuyez ici sur « Connecter par Bluetooth » et choisissez l'appareil nommé T114-XXXX. Le Bluetooth se coupe tout seul après 10 minutes sans connexion et après chaque redémarrage.",
+"sd6a41": "<b>USB (ordinateur) :</b> branchez la Heltec T114 avec un câble USB de données, appuyez sur « Connecter par USB » et choisissez le port nommé « MeshSpamTracker T114 ». Chrome ou Edge sur un ordinateur.<br/>\n<b>Bluetooth (téléphone Android ou ordinateur) :</b> appuyez ici sur « Connecter par Bluetooth » et choisissez l'appareil nommé T114-XXXX. Avec le firmware 2.8.3 ou plus récent, le Bluetooth est activé dès le démarrage. S'il est coupé (firmware plus ancien, ou coupé dans les réglages ci-dessous), appuyez sur le bouton de la carte jusqu'à l'écran BLUETOOTH et maintenez le bouton 1 seconde.",
 "s3afea": "Ce navigateur n'a ni Web Serial ni Web Bluetooth. Utilisez Chrome ou Edge sur un ordinateur, ou Chrome sur Android.",
 "s5c69a": "Le Bluetooth n'est pas disponible sur cette page. Chrome ne l'autorise que sur les pages sécurisées. Ouvrez-la depuis https://meshspamtracker.org/t114/ dans Chrome.",
 "s23322": "Connecter par USB",
@@ -128,5 +128,6 @@
 "sbton1": "activé dès le démarrage et reste activé (consomme plus de batterie, les téléphones proches peuvent voir la carte)",
 "Connection lost. Trying to reconnect to {0}...": "Connexion perdue. Tentative de reconnexion à {0}...",
 "Reconnected.": "Reconnecté.",
-"Settings sent. The board restarts and this page reconnects by itself.": "Réglages envoyés. La carte redémarre et cette page se reconnecte toute seule."
+"Settings sent. The board restarts and this page reconnects by itself.": "Réglages envoyés. La carte redémarre et cette page se reconnecte toute seule.",
+"Downloading... {0} lines": "Téléchargement... {0} lignes"
 }
