@@ -18,6 +18,7 @@
 <div class="card"><h3 data-t="58a692">Direct or relayed</h3><p data-t="769d28">It learns which repeaters are near you and tells apart a message heard straight from the sender from one passed on by a repeater.</p></div>
 <div class="card"><h3 data-t="8feee3">Signal, compass and map</h3><p data-t="776066">Big signal read-out, an arrow towards stronger readings, stops with statistics, and KML or GPX files for Google Earth and other map apps.</p></div>
 </div>
+<h2 data-t="scrh">What you see on the board</h2><p data-t="scrp" style="color:var(--dim);max-width:680px">Each board shows the signal of the last tracked message in large digits, an arrow towards where it gets stronger, and the repeaters that carry the most spam. Tap a picture to see all the screens of that board.</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;align-items:end"><a href="img/v3-screens.png" style="text-decoration:none;color:var(--dim);text-align:center;font-size:15px"><img alt="Heltec V3 screen" class="shot" loading="lazy" src="img/v3-screen.png" style="width:100%;display:block;margin-bottom:6px"/>Heltec V3</a><a href="img/t114-screens.png" style="text-decoration:none;color:var(--dim);text-align:center;font-size:15px"><img alt="Heltec T114 + GPS screen" class="shot" loading="lazy" src="img/t114-screen.png" style="width:100%;display:block;margin-bottom:6px"/>Heltec T114 + GPS</a><a href="img/l1-screens.png" style="text-decoration:none;color:var(--dim);text-align:center;font-size:15px"><img alt="Seeed Wio Tracker L1 screen" class="shot" loading="lazy" src="img/l1-screen.png" style="width:100%;display:block;margin-bottom:6px"/>Seeed Wio Tracker L1</a></div><p data-t="scrn" style="color:var(--dim);font-size:13px;margin-top:8px">These pictures come from the firmware running in a simulator, with invented data.</p>
 <h2 data-t="ff7631">How tracking works</h2>
 <div class="two"><ol class="steps">
 <li data-t="be9d32"><b>Set it up once.</b> Choose the radio preset and describe the messages to track.</li>
@@ -43,15 +44,19 @@
 <p data-t="820e58">1. Download the <a href="firmware/MeshSpamTracker-HeltecT114-v2.8.3.uf2">T114 firmware (.uf2)</a>.<br/>2. Plug in the board and press its reset button twice quickly. A USB drive appears.<br/>3. Copy the .uf2 file onto that drive. The board restarts by itself.</p>
 <p style="margin-top:12px"><a class="btn" data-t="898ba9" href="t114/">Open the T114 page</a></p>
 <p data-t="76f467">The T114 page sets the board up over USB or Bluetooth and shows the live map.</p></div>
+<div class="card"><h3>Seeed Wio Tracker L1 / L1 Pro</h3>
+<p data-t="l1in">1. Download the <a href="firmware/MeshSpamTracker-WioTrackerL1-v2.8.3.uf2">L1 firmware (.uf2)</a>.<br/>2. Plug in the board and press its reset button twice quickly. A USB drive appears.<br/>3. Copy the .uf2 file onto that drive. The board restarts by itself.</p>
+<p style="margin-top:12px"><a class="btn" data-t="l1open" href="l1/">Open the L1 page</a></p>
+<p data-t="l1pg">The L1 page sets the board up over USB or Bluetooth and shows the live map.</p></div>
 </div>
 <div class="note" data-t="980481">Flashing replaces whatever firmware is on the board, including a MeshCore or Meshtastic node and its keys. Use a spare board, or be ready to flash your node firmware again afterwards.</div>
 <h2 data-t="a9c974">Which board?</h2>
-<table><tr><th></th><th data-t="434680">Heltec V3</th><th data-t="50181c">Heltec T114 + GPS</th></tr>
-<tr><td data-t="2963a3">Set up from</td><td data-t="85fc14">Phone, over the board's own Wi-Fi</td><td data-t="3ffbd3">Computer by USB, or phone by Bluetooth</td></tr>
-<tr><td data-t="cade2c">Position for the map</td><td data-t="2c6611">From the phone while its page is open</td><td data-t="3c2ed2">Built-in GPS, phone can stay in the pocket</td></tr>
-<tr><td data-t="fc1e11">Packet log</td><td data-t="fdb4d7">Large, kept in flash</td><td data-t="ed9cdb">Smaller, tracked messages only by default</td></tr>
-<tr><td data-t="41ec5c">Battery life</td><td data-t="2d4afd">Shorter (Wi-Fi)</td><td data-t="48c73a">Longer</td></tr>
-<tr><td data-t="641877">Maturity</td><td data-t="c8bc77">More field use</td><td data-t="a885c8">Newer; Bluetooth and live map are fresh</td></tr></table>
+<div style="overflow-x:auto"><table style="min-width:560px"><tr><th></th><th data-t="434680">Heltec V3</th><th data-t="50181c">Heltec T114 + GPS</th><th>Seeed Wio Tracker L1</th></tr>
+<tr><td data-t="2963a3">Set up from</td><td data-t="85fc14">Phone, over the board's own Wi-Fi</td><td data-t="3ffbd3">Computer by USB, or phone by Bluetooth</td><td data-t="3ffbd3">Computer by USB, or phone by Bluetooth</td></tr>
+<tr><td data-t="cade2c">Position for the map</td><td data-t="2c6611">From the phone while its page is open</td><td data-t="3c2ed2">Built-in GPS, phone can stay in the pocket</td><td data-t="3c2ed2">Built-in GPS, phone can stay in the pocket</td></tr>
+<tr><td data-t="fc1e11">Packet log</td><td data-t="fdb4d7">Large, kept in flash</td><td data-t="ed9cdb">Smaller, tracked messages only by default</td><td data-t="ed9cdb">Smaller, tracked messages only by default</td></tr>
+<tr><td data-t="41ec5c">Battery life</td><td data-t="2d4afd">Shorter (Wi-Fi)</td><td data-t="48c73a">Longer</td><td data-t="48c73a">Longer</td></tr>
+<tr><td data-t="641877">Maturity</td><td data-t="c8bc77">More field use</td><td data-t="a885c8">Newer; Bluetooth and live map are fresh</td><td data-t="l1mat">Newest; first tests on a real board passed. 868/915 MHz only</td></tr></table></div>
 <p data-t="15d8b1" style="color:var(--dim);font-size:15px">Boards for 433 MHz and for 868/915 MHz are different hardware. Buy the one for your network's band, with an antenna for that band.</p>
 <h2 data-t="c20c35" id="downloads">Downloads</h2>
 <table><tr><th data-t="0b2791">File</th><th data-t="ad8783">Use</th></tr>

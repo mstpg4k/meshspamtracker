@@ -119,5 +119,12 @@
 "btold": "Wenn dieses Board früher mit deinem Handy gekoppelt war (zum Beispiel als MeshCore- oder Meshtastic-Knoten), entferne zuerst diese alte Kopplung in den Bluetooth-Einstellungen des Handys. Sonst erscheint das Board unter seinem alten Namen und verbindet sich nicht.",
 "l1dl": "<a href=\"firmware/MeshSpamTracker-WioTrackerL1-v2.8.3.uf2\">Seeed Wio Tracker L1 / L1 Pro v2.8.3</a>",
 "l1use": "Auf das USB-Laufwerk des Boards kopieren (Reset zweimal schnell drücken). Neu: erste Tests auf einem echten Board bestanden (Bildschirm, Funk, GPS, Tasten). Einrichtung auf der <a href=\"l1/\">L1-Seite</a>.",
-"l1nav": "L1-Seite"
+"l1nav": "L1-Seite",
+"scrh": "Was du auf dem Board siehst",
+"scrp": "Jedes Board zeigt das Signal der letzten verfolgten Nachricht in großen Ziffern, einen Pfeil dorthin, wo es stärker wird, und die Repeater, die den meisten Spam weiterleiten. Tippe auf ein Bild, um alle Bildschirme dieses Boards zu sehen.",
+"scrn": "Diese Bilder stammen von der Firmware in einem Simulator, mit erfundenen Daten.",
+"l1in": "1. Lade die <a href=\"firmware/MeshSpamTracker-WioTrackerL1-v2.8.3.uf2\">L1-Firmware (.uf2)</a> herunter.<br/>2. Schließe das Board an und drücke zweimal schnell seine Reset-Taste. Ein USB-Laufwerk erscheint.<br/>3. Kopiere die .uf2-Datei auf dieses Laufwerk. Das Board startet von selbst neu.",
+"l1open": "L1-Seite öffnen",
+"l1pg": "Die L1-Seite richtet das Board über USB oder Bluetooth ein und zeigt die Live-Karte.",
+"l1mat": "Am neuesten; erste Tests auf einem echten Board bestanden. Nur 868/915 MHz"
 }

@@ -135,5 +135,7 @@
 "l1intro": "<b>USB (ordenador):</b> conecta la Wio Tracker L1 con un cable USB de datos, pulsa \"Conectar por USB\" y elige el puerto llamado \"MeshSpamTracker L1\". Chrome o Edge en un ordenador.<br/>\n<b>Bluetooth (móvil Android u ordenador):</b> pulsa aquí \"Conectar por Bluetooth\" y elige el dispositivo llamado L1-XXXX. Con el firmware 2.8.3 o posterior, el Bluetooth está encendido desde el arranque. Si está apagado (firmware más antiguo, o apagado en los ajustes de abajo), pulsa el botón de la placa hasta que aparezca la pantalla BLUETOOTH y mantén el botón pulsado 1 segundo.",
 "l1joy": "<b>Botones:</b> el joystick cambia de pantalla (derecha o abajo = siguiente, izquierda o arriba = anterior). Mantener pulsado el joystick o el botón lateral 1 segundo marca una nueva parada; en la pantalla BLUETOOTH enciende o apaga el Bluetooth. Funciona en la Wio Tracker L1 y la L1 Pro.<br/><b>Firmware:</b> <a href=\"../firmware/MeshSpamTracker-WioTrackerL1-v2.8.3.uf2\">descarga la v2.8.3</a>, pulsa reset dos veces seguidas y copia el archivo en la unidad USB que aparece.",
 "l1band": "Usa los mismos valores que la red que quieres escuchar. La placa solo recibe, nunca transmite. La Wio Tracker L1 es una placa de 868/915 MHz; no puede escuchar en 433 MHz.",
-"MeshSpamTracker Wio Tracker L1 setup": "Configuración de MeshSpamTracker Wio Tracker L1"
+"MeshSpamTracker Wio Tracker L1 setup": "Configuración de MeshSpamTracker Wio Tracker L1",
+"scr6": "Las seis pantallas. Una pulsación corta del botón pasa a la siguiente. Simulado, con datos inventados.",
+"scr6l": "Las seis pantallas. El joystick o una pulsación corta del botón cambia entre ellas. Simulado, con datos inventados."
 }

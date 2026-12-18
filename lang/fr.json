@@ -119,5 +119,12 @@
 "btold": "Si cette carte a déjà été appairée avec votre téléphone (par exemple comme nœud MeshCore ou Meshtastic), oubliez d'abord cet ancien appairage dans les réglages Bluetooth du téléphone. Sinon, la carte apparaît sous son ancien nom et ne se connecte pas.",
 "l1dl": "<a href=\"firmware/MeshSpamTracker-WioTrackerL1-v2.8.3.uf2\">Seeed Wio Tracker L1 / L1 Pro v2.8.3</a>",
 "l1use": "Copiez-le sur le lecteur USB de la carte (appuyez deux fois rapidement sur reset). Nouvelle : les premiers essais sur une vraie carte sont réussis (écran, radio, GPS, boutons). Configurez-la sur la <a href=\"l1/\">page L1</a>.",
-"l1nav": "Page L1"
+"l1nav": "Page L1",
+"scrh": "Ce que vous voyez sur la carte",
+"scrp": "Chaque carte affiche le signal du dernier message suivi en grands chiffres, une flèche vers l'endroit où il devient plus fort et les répéteurs qui transportent le plus de spam. Touchez une image pour voir tous les écrans de cette carte.",
+"scrn": "Ces images proviennent du firmware exécuté dans un simulateur, avec des données inventées.",
+"l1in": "1. Téléchargez le <a href=\"firmware/MeshSpamTracker-WioTrackerL1-v2.8.3.uf2\">firmware L1 (.uf2)</a>.<br/>2. Branchez la carte et appuyez deux fois rapidement sur son bouton reset. Un lecteur USB apparaît.<br/>3. Copiez le fichier .uf2 sur ce lecteur. La carte redémarre toute seule.",
+"l1open": "Ouvrir la page L1",
+"l1pg": "La page L1 configure la carte par USB ou Bluetooth et affiche la carte en direct.",
+"l1mat": "La plus récente ; premiers tests réussis sur une vraie carte. 868/915 MHz uniquement"
 }
