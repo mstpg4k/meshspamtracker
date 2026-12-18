@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>MeshSpamTracker T114 setup</title>
+<link href="../logo.svg" rel="icon" type="image/svg+xml"/><link href="../logo-192.png" rel="apple-touch-icon"/>
 <style>
 body{font-family:system-ui,Segoe UI,Arial,sans-serif;background:#111;color:#eee;margin:0;padding:16px;max-width:820px;margin:auto}
 h1{font-size:22px;margin:4px 0 2px}h2{font-size:16px;margin:0 0 8px}
@@ -15,7 +16,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 .warn{background:#3a2a00;border-color:#a70}
 @media(max-width:560px){.row{grid-template-columns:1fr 1fr}}
 </style></head><body>
-<div style="font-size:13px;margin-bottom:6px"><a href="../" style="color:#8ab4ff">← meshspamtracker.org</a> <select aria-label="Language" id="langsel" style="width:auto;float:right;padding:4px 6px;font-size:13px"></select></div><h1 data-t="s3a70d">MeshSpamTracker T114 setup</h1>
+<div style="font-size:13px;margin-bottom:6px"><a href="../" style="color:#8ab4ff">← meshspamtracker.org</a> <select aria-label="Language" id="langsel" style="width:auto;float:right;padding:4px 6px;font-size:13px"></select></div><h1><img alt="" height="24" src="../logo.svg" style="vertical-align:-4px;margin-right:8px" width="24"/><span data-t="s3a70d">MeshSpamTracker T114 setup</span></h1>
 <div class="hint" data-t="sd6a41"><b>USB (computer):</b> connect the Heltec T114 with a USB data cable, press "Connect by USB" and pick the port named "MeshSpamTracker T114". Chrome or Edge on a computer.<br/>
 <b>Bluetooth (Android phone or computer):</b> press "Connect by Bluetooth" here and pick the device named T114-XXXX. With firmware 2.8.3 or newer, Bluetooth is on from power-up. If it is off (older firmware, or switched off in the settings below), press the board's button until the BLUETOOTH screen shows and hold the button 1 second.</div>
 <div class="hint" data-t="btold" style="margin-top:6px">If this board was paired with your phone before (for example as a MeshCore or Meshtastic node), first forget that old pairing in the phone's Bluetooth settings. Otherwise the board is listed under its old name and does not connect.</div>
@@ -72,7 +73,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="hint" data-t="see106">Over Bluetooth the packet log can take a minute to download; the board does not listen to the mesh while it is sending. Firmware update always needs the USB cable.</div>
 <div class="hint" data-t="sbc976">Firmware update: the board restarts as a USB drive. Copy the new .uf2 file onto that drive and it restarts by itself. Settings are kept.</div></div>
 <div class="card"><h2 data-t="s41de6">Messages</h2><div id="msg"></div></div>
-<div class="hint" style="text-align:center;opacity:.6">page build 18 Dec 14:25</div>
+<div class="hint" style="text-align:center;opacity:.6">page build 18 Dec 15:00</div>
 <div id="dlp" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#2563eb;color:#fff;padding:12px 16px;font-weight:600;text-align:center"></div>
 <script>
 const $=id=>document.getElementById(id);

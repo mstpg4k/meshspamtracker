@@ -118,5 +118,6 @@
 "alt": "Mapa em direto num telemóvel com pontos coloridos ao longo de um percurso",
 "btold": "Se esta placa já esteve emparelhada com o seu telemóvel (por exemplo como nó MeshCore ou Meshtastic), esqueça primeiro esse emparelhamento antigo nas definições de Bluetooth do telemóvel. Caso contrário, a placa aparece com o nome antigo e não liga.",
 "l1dl": "<a href=\"firmware/MeshSpamTracker-WioTrackerL1-v2.8.3.uf2\">Seeed Wio Tracker L1 / L1 Pro v2.8.3</a>",
-"l1use": "Copie para a unidade USB da placa (carregue duas vezes seguidas no reset). Nova: os primeiros testes numa placa real passaram (ecrã, rádio, GPS, botões). Configure-a na <a href=\"t114/\">página T114</a>."
+"l1use": "Copie para a unidade USB da placa (carregue duas vezes seguidas no reset). Nova: os primeiros testes numa placa real passaram (ecrã, rádio, GPS, botões). Configure-a na <a href=\"l1/\">página L1</a>.",
+"l1nav": "Página L1"
 }

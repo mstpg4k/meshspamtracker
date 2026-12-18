@@ -118,5 +118,6 @@
 "alt": "Mapa na żywo w telefonie z kolorowymi punktami wzdłuż trasy",
 "btold": "Jeśli ta płytka była wcześniej sparowana z Twoim telefonem (na przykład jako węzeł MeshCore lub Meshtastic), najpierw usuń to stare parowanie w ustawieniach Bluetooth telefonu. W przeciwnym razie płytka jest widoczna pod starą nazwą i nie łączy się.",
 "l1dl": "<a href=\"firmware/MeshSpamTracker-WioTrackerL1-v2.8.3.uf2\">Seeed Wio Tracker L1 / L1 Pro v2.8.3</a>",
-"l1use": "Skopiuj na dysk USB płytki (naciśnij reset dwa razy szybko). Nowa: pierwsze testy na prawdziwej płytce wypadły dobrze (ekran, radio, GPS, przyciski). Skonfiguruj ją na <a href=\"t114/\">stronie T114</a>."
+"l1use": "Skopiuj na dysk USB płytki (naciśnij reset dwa razy szybko). Nowa: pierwsze testy na prawdziwej płytce wypadły dobrze (ekran, radio, GPS, przyciski). Skonfiguruj ją na <a href=\"l1/\">stronie L1</a>.",
+"l1nav": "Strona L1"
 }

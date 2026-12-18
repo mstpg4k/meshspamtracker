@@ -130,5 +130,10 @@
 "Reconnected.": "Ligação restabelecida.",
 "Settings sent. The board restarts and this page reconnects by itself.": "Definições enviadas. A placa reinicia e esta página volta a ligar-se sozinha.",
 "Downloading... {0} lines": "A descarregar... {0} linhas",
-"sl1": "<b>Seeed Wio Tracker L1 / L1 Pro:</b> esta página também serve para essa placa. O nome Bluetooth é L1-XXXX. O joystick muda de ecrã (direita ou baixo = seguinte, esquerda ou cima = anterior); manter premido o joystick ou o botão lateral faz o mesmo que o botão da T114."
+"sl1": "<b>Seeed Wio Tracker L1 / L1 Pro:</b> esta página também serve para essa placa. O nome Bluetooth é L1-XXXX. O joystick muda de ecrã (direita ou baixo = seguinte, esquerda ou cima = anterior); manter premido o joystick ou o botão lateral faz o mesmo que o botão da T114.",
+"l1h": "Configuração do MeshSpamTracker Wio Tracker L1",
+"l1intro": "<b>USB (computador):</b> ligue a Wio Tracker L1 com um cabo USB de dados, carregue em \"Ligar por USB\" e escolha a porta chamada \"MeshSpamTracker L1\". Chrome ou Edge num computador.<br/>\n<b>Bluetooth (telemóvel Android ou computador):</b> carregue aqui em \"Ligar por Bluetooth\" e escolha o dispositivo chamado L1-XXXX. Com o firmware 2.8.3 ou mais recente, o Bluetooth fica ligado desde o arranque. Se estiver desligado (firmware mais antigo, ou desligado nas definições abaixo), carregue no botão da placa até aparecer o ecrã BLUETOOTH e mantenha o botão premido 1 segundo.",
+"l1joy": "<b>Botões:</b> o joystick muda de ecrã (direita ou baixo = seguinte, esquerda ou cima = anterior). Manter premido o joystick ou o botão lateral durante 1 segundo marca uma nova paragem; no ecrã BLUETOOTH liga ou desliga o Bluetooth. Funciona na Wio Tracker L1 e na L1 Pro.<br/><b>Firmware:</b> <a href=\"../firmware/MeshSpamTracker-WioTrackerL1-v2.8.3.uf2\">descarregue a v2.8.3</a>, carregue duas vezes seguidas no reset e copie o ficheiro para a unidade USB que aparece.",
+"l1band": "Use os mesmos valores da rede que quer escutar. A placa só recebe, nunca transmite. A Wio Tracker L1 é uma placa de 868/915 MHz; não consegue escutar em 433 MHz.",
+"MeshSpamTracker Wio Tracker L1 setup": "Configuração do MeshSpamTracker Wio Tracker L1"
 }

@@ -118,5 +118,6 @@
 "alt": "Carte en direct sur un téléphone montrant des points colorés le long d'un trajet",
 "btold": "Si cette carte a déjà été appairée avec votre téléphone (par exemple comme nœud MeshCore ou Meshtastic), oubliez d'abord cet ancien appairage dans les réglages Bluetooth du téléphone. Sinon, la carte apparaît sous son ancien nom et ne se connecte pas.",
 "l1dl": "<a href=\"firmware/MeshSpamTracker-WioTrackerL1-v2.8.3.uf2\">Seeed Wio Tracker L1 / L1 Pro v2.8.3</a>",
-"l1use": "Copiez-le sur le lecteur USB de la carte (appuyez deux fois rapidement sur reset). Nouvelle : les premiers essais sur une vraie carte sont réussis (écran, radio, GPS, boutons). Configurez-la sur la <a href=\"t114/\">page T114</a>."
+"l1use": "Copiez-le sur le lecteur USB de la carte (appuyez deux fois rapidement sur reset). Nouvelle : les premiers essais sur une vraie carte sont réussis (écran, radio, GPS, boutons). Configurez-la sur la <a href=\"l1/\">page L1</a>.",
+"l1nav": "Page L1"
 }

@@ -118,5 +118,6 @@
 "alt": "Live-Karte auf einem Handy mit farbigen Punkten entlang einer Route",
 "btold": "Wenn dieses Board früher mit deinem Handy gekoppelt war (zum Beispiel als MeshCore- oder Meshtastic-Knoten), entferne zuerst diese alte Kopplung in den Bluetooth-Einstellungen des Handys. Sonst erscheint das Board unter seinem alten Namen und verbindet sich nicht.",
 "l1dl": "<a href=\"firmware/MeshSpamTracker-WioTrackerL1-v2.8.3.uf2\">Seeed Wio Tracker L1 / L1 Pro v2.8.3</a>",
-"l1use": "Auf das USB-Laufwerk des Boards kopieren (Reset zweimal schnell drücken). Neu: erste Tests auf einem echten Board bestanden (Bildschirm, Funk, GPS, Tasten). Einrichtung auf der <a href=\"t114/\">T114-Seite</a>."
+"l1use": "Auf das USB-Laufwerk des Boards kopieren (Reset zweimal schnell drücken). Neu: erste Tests auf einem echten Board bestanden (Bildschirm, Funk, GPS, Tasten). Einrichtung auf der <a href=\"l1/\">L1-Seite</a>.",
+"l1nav": "L1-Seite"
 }

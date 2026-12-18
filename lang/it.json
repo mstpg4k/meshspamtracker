@@ -118,5 +118,6 @@
 "alt": "Mappa in tempo reale su un telefono con punti colorati lungo un percorso",
 "btold": "Se questa scheda era già stata associata al tuo telefono (per esempio come nodo MeshCore o Meshtastic), elimina prima quella vecchia associazione nelle impostazioni Bluetooth del telefono. Altrimenti la scheda compare con il vecchio nome e non si collega.",
 "l1dl": "<a href=\"firmware/MeshSpamTracker-WioTrackerL1-v2.8.3.uf2\">Seeed Wio Tracker L1 / L1 Pro v2.8.3</a>",
-"l1use": "Copialo sull'unità USB della scheda (premi reset due volte di seguito). Nuova: i primi test su una scheda reale sono riusciti (schermo, radio, GPS, pulsanti). Configurala nella <a href=\"t114/\">pagina T114</a>."
+"l1use": "Copialo sull'unità USB della scheda (premi reset due volte di seguito). Nuova: i primi test su una scheda reale sono riusciti (schermo, radio, GPS, pulsanti). Configurala nella <a href=\"l1/\">pagina L1</a>.",
+"l1nav": "Pagina L1"
 }

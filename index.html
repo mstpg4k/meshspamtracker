@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html data-page="i" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>MeshSpamTracker: find spam sources on MeshCore networks</title>
+<link href="logo.svg" rel="icon" type="image/svg+xml"/><link href="logo-192.png" rel="apple-touch-icon"/>
 <meta content="Receive-only firmware for Heltec V3 and T114 boards that helps MeshCore communities locate the source of spam and bot messages." name="description"/>
 <link href="style.css?v=2" rel="stylesheet"/></head><body>
-<header class="top"><div class="wrap"><a class="brand" href="./">Mesh<span>Spam</span>Tracker</a><nav><a data-t="349838" href="./#install">Install</a><a data-t="6602bb" href="guide.html">Guide</a><a data-t="a33e9a" href="t114/">T114 page</a><a data-t="c20c35" href="./#downloads">Downloads</a></nav></div></header>
+<header class="top"><div class="wrap"><a class="brand" href="./"><img alt="" height="26" src="logo.svg" style="vertical-align:-6px;margin-right:8px" width="26"/>Mesh<span>Spam</span>Tracker</a><nav><a data-t="349838" href="./#install">Install</a><a data-t="6602bb" href="guide.html">Guide</a><a data-t="a33e9a" href="t114/">T114 page</a><a data-t="l1nav" href="l1/">L1 page</a><a data-t="c20c35" href="./#downloads">Downloads</a></nav></div></header>
 <div class="wrap">
 <section class="hero">
-<span class="tag" data-t="153fc6">Receive only</span><span class="tag" data-t="434680">Heltec V3</span><span class="tag" data-t="50181c">Heltec T114 + GPS</span>
+<span class="tag" data-t="153fc6">Receive only</span><span class="tag" data-t="434680">Heltec V3</span><span class="tag" data-t="50181c">Heltec T114 + GPS</span><span class="tag">Seeed Wio Tracker L1</span>
 <h1 data-t="41d8fe">Find where the spam on your MeshCore network comes from.</h1>
 <p data-t="a3275d">MeshSpamTracker turns a cheap LoRa board into a silent listener. It recognises the spam or bot messages you describe, shows how strongly each one arrives, and guides you towards the transmitter.</p>
 <a class="btn" data-t="a0d654" href="#install">Install on a board</a><a class="btn ghost" data-t="ef4283" href="guide.html">Read the guide</a>
@@ -57,7 +58,7 @@
 <tr><td data-t="e4fbd2"><a href="firmware/MeshSpamTracker-HeltecV3-v2.5.3.bin">Heltec V3 v2.5.3, full image</a></td><td data-t="9687ac">First install by USB at address 0x0, for any ESP flashing tool</td></tr>
 <tr><td data-t="2eab66"><a href="firmware/MeshSpamTracker-HeltecV3-v2.5.3-update.bin">Heltec V3 v2.5.3, update</a></td><td data-t="c93206">Update from the board's own page at <code>/update</code>, keeps settings</td></tr>
 <tr><td data-t="4b7b82"><a href="firmware/MeshSpamTracker-HeltecT114-v2.8.3.uf2">Heltec T114 v2.8.3</a></td><td data-t="000a86">Copy onto the board's USB drive</td></tr>
-<tr><td data-t="l1dl"><a href="firmware/MeshSpamTracker-WioTrackerL1-v2.8.3.uf2">Seeed Wio Tracker L1 / L1 Pro v2.8.3</a></td><td data-t="l1use">Copy onto the board's USB drive (press reset twice quickly). New: first tests on a real board passed (screen, radio, GPS, buttons). Set it up on the <a href="t114/">T114 page</a>.</td></tr>
+<tr><td data-t="l1dl"><a href="firmware/MeshSpamTracker-WioTrackerL1-v2.8.3.uf2">Seeed Wio Tracker L1 / L1 Pro v2.8.3</a></td><td data-t="l1use">Copy onto the board's USB drive (press reset twice quickly). New: first tests on a real board passed (screen, radio, GPS, buttons). Set it up on the <a href="l1/">L1 page</a>.</td></tr>
 <tr><td data-t="1c17cb"><a href="https://github.com/mstpg4k/meshspamtracker/tree/main/source">Source code</a></td><td data-t="b5af08">Read it, build it, improve it</td></tr></table>
 <h2 data-t="ec53a8">Status</h2>
 <p data-t="46de20">This is an early release built while tracking real spam on a live network. The Heltec V3 version has the most hours on real boards. On the T114, receiving, GPS, logging and the map files are confirmed on hardware; Bluetooth and the live map are new and need more testing. Reports of what works and what does not are welcome through the <a href="https://github.com/mstpg4k/meshspamtracker/issues">issue tracker</a>.</p>
