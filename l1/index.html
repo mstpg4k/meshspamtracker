@@ -3,6 +3,7 @@
 <title>MeshSpamTracker Wio Tracker L1 setup</title>
 <link href="../logo.svg" rel="icon" type="image/svg+xml"/><link href="../logo-192.png" rel="apple-touch-icon"/>
 <style>
+.tnav{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:14px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #333}.tnav a{color:#8ab4ff;text-decoration:none}.tnav a.tb{color:#fff;font-weight:600}
 .hint a{color:#8ab4ff}
 body{font-family:system-ui,Segoe UI,Arial,sans-serif;background:#111;color:#eee;margin:0;padding:16px;max-width:820px;margin:auto}
 h1{font-size:22px;margin:4px 0 2px}h2{font-size:16px;margin:0 0 8px}
@@ -17,11 +18,11 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 .warn{background:#3a2a00;border-color:#a70}
 @media(max-width:560px){.row{grid-template-columns:1fr 1fr}}
 </style></head><body>
-<div style="font-size:13px;margin-bottom:6px"><a href="../" style="color:#8ab4ff">← meshspamtracker.org</a> <select aria-label="Language" id="langsel" style="width:auto;float:right;padding:4px 6px;font-size:13px"></select></div><h1><img alt="" height="24" src="../logo.svg" style="vertical-align:-4px;margin-right:8px" width="24"/><span data-t="l1h">MeshSpamTracker Wio Tracker L1 setup</span></h1>
+<div class="tnav"><a class="tb" href="../">MeshSpamTracker</a><a data-t="349838" href="../#install">Install</a><a data-t="6602bb" href="../guide.html">Guide</a><a href="../t114/">T114</a><a href="../l1/">L1</a><a data-t="mpnav" href="../map/">Map</a><a data-t="c20c35" href="../#downloads">Downloads</a><select aria-label="Language" id="langsel" style="width:auto;margin-left:auto;padding:4px 6px;font-size:13px"></select></div><h1><img alt="" height="24" src="../logo.svg" style="vertical-align:-4px;margin-right:8px" width="24"/><span data-t="l1h">MeshSpamTracker Wio Tracker L1 setup</span></h1>
 <div class="hint" data-t="l1intro"><b>USB (computer):</b> connect the Wio Tracker L1 with a USB data cable, press "Connect by USB" and pick the port named "MeshSpamTracker L1". Chrome or Edge on a computer.<br/>
 <b>Bluetooth (Android phone or computer):</b> press "Connect by Bluetooth" here and pick the device named L1-XXXX. With firmware 2.8.3 or newer, Bluetooth is on from power-up. If it is off (older firmware, or switched off in the settings below), press the board's button until the BLUETOOTH screen shows and hold the button 1 second.</div>
 <div class="hint" data-t="btold" style="margin-top:6px">If this board was paired with your phone before (for example as a MeshCore or Meshtastic node), first forget that old pairing in the phone's Bluetooth settings. Otherwise the board is listed under its old name and does not connect.</div>
-<div class="hint" data-t="l1joy" style="margin-top:6px"><b>Buttons:</b> the joystick changes the screen (right or down = next, left or up = back). Holding the joystick press or the side button for 1 second marks a new stop; on the BLUETOOTH screen it switches Bluetooth on or off. Works on the Wio Tracker L1 and L1 Pro.<br/><b>Firmware:</b> <a href="../firmware/MeshSpamTracker-WioTrackerL1-v2.8.4.uf2">download v2.8.4</a>, press reset twice quickly and copy the file onto the USB drive that appears.</div>
+<div class="hint" data-t="l1joy" style="margin-top:6px"><b>Buttons:</b> the joystick changes the screen (right or down = next, left or up = back). Holding the joystick press or the side button for 1 second marks a new stop; on the BLUETOOTH screen it switches Bluetooth on or off. Works on the Wio Tracker L1 and L1 Pro.<br/><b>Firmware:</b> <a href="../firmware/MeshSpamTracker-WioTrackerL1-v2.8.6.uf2">download v2.8.6</a>, press reset twice quickly and copy the file onto the USB drive that appears.</div>
 <a href="../img/l1-screens.png"><img alt="" loading="lazy" src="../img/l1-screens.png" style="width:100%;border-radius:10px;margin-top:10px;display:block"/></a><div class="hint" data-t="scr6l" style="margin:4px 0 10px">The six screens. The joystick or a short press of the button moves between them. Simulated, with invented data.</div><div class="hint" style="margin:0 0 10px"><a data-t="scex" href="../screens/" style="color:#8ab4ff">What every line on the screens means</a></div>
 <div class="card warn" data-t="s3afea" id="nows" style="display:none">This browser has neither Web Serial nor Web Bluetooth. Use Chrome or Edge on a computer, or Chrome on Android.</div>
 <div class="card warn" data-t="s5c69a" id="nobt" style="display:none">Bluetooth is not available on this page. Chrome only allows it on secure pages. Open it from https://meshspamtracker.org/t114/ in Chrome.</div>
@@ -78,7 +79,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="hint" data-t="sbc976">Firmware update: the board restarts as a USB drive. Copy the new .uf2 file onto that drive and it restarts by itself. Settings are kept.</div></div>
 <div class="card"><h2 data-t="s41de6">Messages</h2><div id="msg"></div></div>
 <div class="hint" data-t="gcnote" style="text-align:center;opacity:.6">This site counts visits and downloads without cookies and without storing personal data.</div>
-<div class="hint" style="text-align:center;opacity:.6">page build 18 Dec 18:30</div>
+<div class="hint" style="text-align:center;opacity:.6">page build 18 Dec 19:00</div>
 <div id="dlp" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#2563eb;color:#fff;padding:12px 16px;font-weight:600;text-align:center"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -301,7 +302,7 @@ function langApply(code){
 function langSet(code,keep){
  if(keep){try{localStorage.setItem('mst_lang',code)}catch(e){}}
  if(code=='en'){TR={};langApply('en');return}
- fetch('../lang/t114-'+code+'.json?v=7').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
+ fetch('../lang/t114-'+code+'.json?v=8').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
 (function(){const s=$('langsel');for(const c in LNAMES){const o=document.createElement('option');o.value=c;o.textContent=LNAMES[c];s.appendChild(o)}
  s.onchange=()=>langSet(s.value,true);let c='en';const q=/[?&]lang=([a-z]{2})/.exec(location.search);let sv=null;try{sv=localStorage.getItem('mst_lang')}catch(e){}
  if(q&&LNAMES[q[1]])c=q[1];else if(sv&&LNAMES[sv])c=sv;else for(const l of (navigator.languages||[navigator.language||'en'])){const x=String(l).slice(0,2).toLowerCase();if(LNAMES[x]){c=x;break}}
