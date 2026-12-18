@@ -15,7 +15,7 @@
 <p id="st" style="font-size:16px;min-height:1.4em"></p></div>
 <p data-t="flaf">Afterwards, open the board's page to set it up: <a href="../t114/">T114 page</a> or <a href="../l1/">L1 page</a>. Your settings, stops and log stay on the board when you update.</p>
 <div class="note" data-t="flfail">If the installation stops halfway, nothing is broken: the board stays in update mode. Run step 3 again, or copy the .uf2 file from the downloads onto the USB drive the board shows.</div>
-<div hidden><span id="t_flpick" data-t="flpick">No board was chosen.</span><span id="t_fltouch" data-t="fltouch">Update mode requested. Wait three seconds, then go to step 3.</span><span id="t_flget" data-t="flget">Downloading the firmware...</span><span id="t_flsend" data-t="flsend">Installing: {0}%</span><span id="t_flfin" data-t="flfin">Finishing, do not unplug...</span><span id="t_fldone" data-t="fldone">Done. The board restarts by itself with firmware {0}.</span><span id="t_flnoans" data-t="flnoans">The board did not answer, so it is probably not in update mode. Press its reset button twice quickly and run step 3 again.</span><span id="t_flerr" data-t="flerr">It did not work: {0}</span><span id="t_flbusy" data-t="flbusy">The board is in use by another program or tab. Close it and try again.</span></div>
+<div hidden><span id="t_flpick" data-t="flpick">No board was chosen.</span><span id="t_fltouch" data-t="fltouch">Update mode requested. Wait three seconds, then go to step 3.</span><span id="t_flget" data-t="flget">Downloading the firmware...</span><span id="t_flsend" data-t="flsend">Installing: {0}%</span><span id="t_flfin" data-t="flfin">Finishing, do not unplug...</span><span id="t_fldone" data-t="fldone">Done. The board restarts by itself with firmware {0}.</span><span id="t_flnoans" data-t="flnoans">The board did not answer, so it is probably not in update mode. Press its reset button twice quickly and run step 3 again.</span><span id="t_flerr" data-t="flerr">It did not work: {0}</span><span id="t_flbusy" data-t="flbusy">The board is in use by another program or tab. Close it and try again.</span><span id="t_flwrong" data-t="flwrong">The board you picked is not the one selected above. Nothing was sent to it.</span></div>
 <script src="dfu.js?v=1"></script>
 <script>
 const $=i=>document.getElementById(i);
@@ -28,7 +28,7 @@ if(!('serial' in navigator)){$('nosup').style.display='block';$('b1').disabled=t
 let busy=false;
 function say(t,bad){$('st').textContent=t;$('st').style.color=bad?'#f77':''}
 function count(n){if(window.goatcounter&&window.goatcounter.count)window.goatcounter.count({path:n,title:n,event:true})}
-async function pick(){try{return await navigator.serial.requestPort()}catch(e){say(T('flpick'),true);return null}}
+async function pick(){let p;try{p=await navigator.serial.requestPort()}catch(e){say(T('flpick'),true);return null}const v=(p.getInfo&&p.getInfo()||{}).usbVendorId;if(v==0x2886&&$('bd').value!='l1'){say(T('flwrong'),true);return null}return p}
 $('b1').onclick=async()=>{if(busy)return;const p=await pick();if(!p)return;busy=true;
  try{await MstDfu.touch1200(p);say(T('fltouch'))}catch(e){say(/open|in use|access/i.test(String(e&&e.message))?T('flbusy'):T('flerr',String(e&&e.message||e)),true)}busy=false};
 $('b2').onclick=async()=>{if(busy)return;const p=await pick();if(!p)return;busy=true;$('bar').style.width='0';
@@ -45,6 +45,6 @@ $('b2').onclick=async()=>{if(busy)return;const p=await pick();if(!p)return;busy=
  busy=false};
 </script>
 <footer><div class="wrap" data-t="6149d7">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project or with Heltec. It only receives; use it within the radio and privacy rules of your country.</div><div class="wrap" style="margin-top:6px"><span data-t="lic">Open source under the MIT licence.</span> <a href="https://github.com/mstpg4k/meshspamtracker">GitHub</a></div><div class="wrap" data-t="gcnote" style="margin-top:6px">This site counts visits and downloads without cookies and without storing personal data.</div></footer>
-<script src="../lang.js?v=16"></script>
+<script src="../lang.js?v=17"></script>
 <script src="../stats.js?v=1"></script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>

@@ -196,5 +196,6 @@
 "scnote": "El Heltec V3 tiene cinco pantallas más pequeñas con los mismos valores (principal, señal, brújula, GPS del teléfono, repetidores) y no tiene pantalla de Bluetooth. Los textos de las placas están en inglés en todos los idiomas de este sitio.",
 "mpnav": "Mapa",
 "mpdup": "({0} ya estaban en otro archivo, contadas una vez)",
-"mpwide": "Las lecturas directas más fuertes son débiles o están muy separadas (mejor {0} dBm, repartidas en unos {1} m), por eso no se dibuja ninguna zona. Lecturas así suelen venir de repetidores lejanos y no del emisor. Acércate y toma más lecturas."
+"mpwide": "Las lecturas directas más fuertes son débiles o están muy separadas (mejor {0} dBm, repartidas en unos {1} m), por eso no se dibuja ninguna zona. Lecturas así suelen venir de repetidores lejanos y no del emisor. Acércate y toma más lecturas.",
+"flwrong": "La placa que elegiste no es la seleccionada arriba. No se le envió nada."
 }

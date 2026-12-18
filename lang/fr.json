@@ -196,5 +196,6 @@
 "scnote": "Le Heltec V3 a cinq écrans plus petits avec les mêmes valeurs (principal, signal, boussole, GPS du téléphone, répéteurs) et pas d'écran Bluetooth. Les textes sur les cartes sont en anglais dans toutes les langues de ce site.",
 "mpnav": "Carte",
 "mpdup": "({0} déjà dans un autre fichier, comptées une fois)",
-"mpwide": "Les mesures directes les plus fortes sont faibles ou très éloignées les unes des autres (meilleure {0} dBm, réparties sur environ {1} m) ; aucune zone n'est donc dessinée. De telles mesures viennent en général de répéteurs lointains et non de l'émetteur. Rapprochez-vous et prenez d'autres mesures."
+"mpwide": "Les mesures directes les plus fortes sont faibles ou très éloignées les unes des autres (meilleure {0} dBm, réparties sur environ {1} m) ; aucune zone n'est donc dessinée. De telles mesures viennent en général de répéteurs lointains et non de l'émetteur. Rapprochez-vous et prenez d'autres mesures.",
+"flwrong": "La carte choisie n'est pas celle sélectionnée ci-dessus. Rien ne lui a été envoyé."
 }

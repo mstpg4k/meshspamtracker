@@ -196,5 +196,6 @@
 "scnote": "L'Heltec V3 ha cinque schermate più piccole con gli stessi valori (principale, segnale, bussola, GPS dal telefono, ripetitori) e nessuna schermata Bluetooth. I testi sulle schede sono in inglese in tutte le lingue di questo sito.",
 "mpnav": "Mappa",
 "mpdup": "({0} già in un altro file, contate una volta)",
-"mpwide": "Le letture dirette più forti sono deboli o molto distanti tra loro (migliore {0} dBm, distribuite su circa {1} m), quindi non viene disegnata nessuna area. Letture così provengono di solito da ripetitori lontani e non dal mittente. Avvicinati e prendi altre letture."
+"mpwide": "Le letture dirette più forti sono deboli o molto distanti tra loro (migliore {0} dBm, distribuite su circa {1} m), quindi non viene disegnata nessuna area. Letture così provengono di solito da ripetitori lontani e non dal mittente. Avvicinati e prendi altre letture.",
+"flwrong": "La scheda scelta non è quella selezionata sopra. Non le è stato inviato nulla."
 }

@@ -196,5 +196,6 @@
 "scnote": "Das Heltec V3 hat fünf kleinere Bildschirme mit denselben Werten (Hauptbildschirm, Signal, Kompass, GPS vom Telefon, Repeater) und keinen Bluetooth-Bildschirm. Die Texte auf den Boards sind in allen Sprachen dieser Website englisch.",
 "mpnav": "Karte",
 "mpdup": "({0} schon in einer anderen Datei, einmal gezählt)",
-"mpwide": "Die stärksten direkten Messwerte sind schwach oder liegen weit auseinander (bester {0} dBm, verteilt über etwa {1} m), deshalb wird kein Gebiet gezeichnet. Solche Messwerte stammen meist von entfernten Repeatern und nicht vom Sender. Geh näher heran und miss weiter."
+"mpwide": "Die stärksten direkten Messwerte sind schwach oder liegen weit auseinander (bester {0} dBm, verteilt über etwa {1} m), deshalb wird kein Gebiet gezeichnet. Solche Messwerte stammen meist von entfernten Repeatern und nicht vom Sender. Geh näher heran und miss weiter.",
+"flwrong": "Das gewählte Board ist nicht das oben ausgewählte. Es wurde nichts gesendet."
 }

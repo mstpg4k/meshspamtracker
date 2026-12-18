@@ -196,5 +196,6 @@
 "scnote": "Heltec V3 ma pięć mniejszych ekranów z tymi samymi wartościami (główny, sygnał, kompas, GPS z telefonu, przemienniki) i nie ma ekranu Bluetooth. Teksty na płytkach są po angielsku we wszystkich językach tej strony.",
 "mpnav": "Mapa",
 "mpdup": "({0} było już w innym pliku, liczone raz)",
-"mpwide": "Najsilniejsze odczyty bezpośrednie są słabe lub daleko od siebie (najlepszy {0} dBm, rozrzut około {1} m), dlatego nie jest rysowany żaden obszar. Takie odczyty pochodzą zwykle z odległych przemienników, a nie od nadawcy. Podejdź bliżej i zrób więcej odczytów."
+"mpwide": "Najsilniejsze odczyty bezpośrednie są słabe lub daleko od siebie (najlepszy {0} dBm, rozrzut około {1} m), dlatego nie jest rysowany żaden obszar. Takie odczyty pochodzą zwykle z odległych przemienników, a nie od nadawcy. Podejdź bliżej i zrób więcej odczytów.",
+"flwrong": "Wybrana płytka nie jest tą zaznaczoną powyżej. Nic do niej nie wysłano."
 }
