@@ -45,8 +45,8 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div><label data-t="s9cce2">Coding rate</label><select id="cr"><option selected="">5</option><option>6</option><option>7</option><option>8</option></select></div></div>
 <div class="hint" data-t="l1band">Use the same values as the mesh you want to listen to. The board only receives, it never transmits. The Wio Tracker L1 is an 868/915 MHz board; it cannot listen on 433 MHz.</div></div>
 <div class="card"><h2 data-t="sefe3b">What to track</h2>
-<label data-t="s1a2d3">Spam channel hashes (hex, comma separated)</label><input data-tp="pa0d76" id="chans" placeholder="e.g. 11,81"/>
-<label data-t="scc3c1">Spam message lengths (ciphertext bytes, empty = any)</label><input data-tp="pcbd2b" id="lens" placeholder="e.g. 96,128"/>
+<label data-t="s1a2d3">Spam channel hashes (hex, comma separated)</label><input data-tp="pa0d76" id="chans" placeholder="e.g. 11,5c"/>
+<label data-t="scc3c1">Spam message lengths (ciphertext bytes, empty = any)</label><input data-tp="pcbd2b" id="lens" placeholder="e.g. 64,120"/>
 <label data-t="sa875b">Path hash size rule</label><select id="hs"><option data-t="s3262d" value="0">off</option><option data-t="s6598b" value="1">channel messages with 1-byte path hashes count as spam</option><option data-t="s65e22" value="2">channel messages with 2-byte path hashes count as spam</option><option data-t="s41992" value="3">channel messages with 3-byte path hashes count as spam</option></select>
 <label data-t="s53f60">Bot sender names (comma separated, lookalike letters are matched)</label><input data-tp="p7519d" id="bot" placeholder="e.g. spambot"/>
 <label data-t="s9a80e">Keywords in readable messages (comma separated)</label><input id="kw"/>
@@ -79,7 +79,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="hint" data-t="sbc976">Firmware update: the board restarts as a USB drive. Copy the new .uf2 file onto that drive and it restarts by itself. Settings are kept.</div></div>
 <div class="card"><h2 data-t="s41de6">Messages</h2><div id="msg"></div></div>
 <div class="hint" data-t="gcnote" style="text-align:center;opacity:.6">This site counts visits and downloads without cookies and without storing personal data.</div>
-<div class="hint" style="text-align:center;opacity:.6">page build 18 Dec 19:00</div>
+<div class="hint" style="text-align:center;opacity:.6">page build 19 Dec 13:55</div>
 <div id="dlp" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#2563eb;color:#fff;padding:12px 16px;font-weight:600;text-align:center"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -302,10 +302,10 @@ function langApply(code){
 function langSet(code,keep){
  if(keep){try{localStorage.setItem('mst_lang',code)}catch(e){}}
  if(code=='en'){TR={};langApply('en');return}
- fetch('../lang/t114-'+code+'.json?v=8').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
+ fetch('../lang/t114-'+code+'.json?v=9').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
 (function(){const s=$('langsel');for(const c in LNAMES){const o=document.createElement('option');o.value=c;o.textContent=LNAMES[c];s.appendChild(o)}
  s.onchange=()=>langSet(s.value,true);let c='en';const q=/[?&]lang=([a-z]{2})/.exec(location.search);let sv=null;try{sv=localStorage.getItem('mst_lang')}catch(e){}
  if(q&&LNAMES[q[1]])c=q[1];else if(sv&&LNAMES[sv])c=sv;else for(const l of (navigator.languages||[navigator.language||'en'])){const x=String(l).slice(0,2).toLowerCase();if(LNAMES[x]){c=x;break}}
  if(c!='en')langSet(c,false);else s.value='en'})();
-</script><script src="../stats.js?v=1"></script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</script><script src="../stats.js?v=2"></script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>

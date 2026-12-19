@@ -6,3 +6,5 @@
 - `seeed-wio-tracker-l1/`: build files for the Seeed Wio Tracker L1 and L1 Pro (nRF52840 + SX1262 + GPS + OLED). Same source file as the T114, see the README in that folder.
 
 All firmwares only receive. None transmits on LoRa.
+
+- `heltec-v4/`: Heltec WiFi LoRa 32 V4 firmware (ESP32-S3 + SX1262 + front-end amplifier, optional GNSS module). `MeshSpamTrackerV4.ino` plus `mst_nav.h`, built like the V3 sketch (same core and board entry). The first line `#define BOARD_HELTEC_V4` switches the V4 parts on.

@@ -2,12 +2,12 @@
 <html data-page="i" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>MeshSpamTracker: find spam sources on MeshCore networks</title>
 <link href="logo.svg" rel="icon" type="image/svg+xml"/><link href="logo-192.png" rel="apple-touch-icon"/>
-<meta content="Receive-only firmware for Heltec V3 and T114 boards that helps MeshCore communities locate the source of spam and bot messages." name="description"/>
+<meta content="Receive-only firmware for Heltec V3, V4, T114 and Seeed Wio Tracker L1 boards that helps MeshCore communities locate the source of spam and bot messages." name="description"/>
 <link href="style.css?v=3" rel="stylesheet"/></head><body>
 <header class="top"><div class="wrap"><a class="brand" href="./"><img alt="" height="26" src="logo.svg" style="vertical-align:-6px;margin-right:8px" width="26"/>Mesh<span>Spam</span>Tracker</a><nav><a data-t="349838" href="./#install">Install</a><a data-t="6602bb" href="guide.html">Guide</a><a href="t114/">T114</a><a href="l1/">L1</a><a data-t="mpnav" href="map/">Map</a><a data-t="c20c35" href="./#downloads">Downloads</a></nav></div></header>
 <div class="wrap">
 <section class="hero">
-<span class="tag" data-t="153fc6">Receive only</span><span class="tag" data-t="434680">Heltec V3</span><span class="tag" data-t="50181c">Heltec T114 + GPS</span><span class="tag">Seeed Wio Tracker L1</span>
+<span class="tag" data-t="153fc6">Receive only</span><span class="tag" data-t="434680">Heltec V3</span><span class="tag">Heltec V4 + GPS</span><span class="tag" data-t="50181c">Heltec T114 + GPS</span><span class="tag">Seeed Wio Tracker L1</span>
 <h1 data-t="41d8fe">Find where the spam on your MeshCore network comes from.</h1>
 <p data-t="a3275d">MeshSpamTracker turns a cheap LoRa board into a silent listener. It recognises the spam or bot messages you describe, shows how strongly each one arrives, and guides you towards the transmitter.</p>
 <a class="btn" data-t="a0d654" href="#install">Install on a board</a><a class="btn ghost" data-t="ef4283" href="guide.html">Read the guide</a>
@@ -40,6 +40,10 @@
 <p data-t="e93450">Plug the board into a computer with a USB data cable and press the button. Works in Chrome or Edge on a computer.</p>
 <p style="margin-top:12px"><esp-web-install-button manifest="firmware/manifest-heltec-v3.json"><button class="btn" data-t="bbd9bf" slot="activate">Install on Heltec V3</button><span data-t="340899" slot="unsupported">This browser cannot flash boards. Use Chrome or Edge on a computer, or download the file below.</span><span data-t="b3e41d" slot="not-allowed">Flashing needs a page served over https.</span></esp-web-install-button></p>
 <p data-t="1ab668">Afterwards, join the Wi-Fi network <code>MeshSpamTracker-XXXX</code> (password <code>meshtrack</code>) with your phone and open <code>http://192.168.4.1</code>.</p></div>
+<div class="card"><h3 data-t="v4h">Heltec WiFi LoRa 32 V4 with GPS</h3>
+<p data-t="v4p">Plug the board into a computer with a USB data cable and press the button. If the board is not found, hold its PRG button while plugging it in. Works in Chrome or Edge on a computer. A GPS module on the GNSS connector is found automatically.</p>
+<p style="margin-top:12px"><esp-web-install-button manifest="firmware/manifest-heltec-v4.json"><button class="btn" data-t="v4btn" slot="activate">Install on Heltec V4</button><span data-t="340899" slot="unsupported">This browser cannot flash boards. Use Chrome or Edge on a computer, or download the file below.</span><span data-t="b3e41d" slot="not-allowed">Flashing needs a page served over https.</span></esp-web-install-button></p>
+<p data-t="1ab668">Afterwards, join the Wi-Fi network <code>MeshSpamTracker-XXXX</code> (password <code>meshtrack</code>) with your phone and open <code>http://192.168.4.1</code>.</p></div>
 <div class="card"><h3 data-t="c754d9">Heltec T114 with GPS</h3>
 <p data-t="820e58">1. Download the <a href="firmware/MeshSpamTracker-HeltecT114-v2.8.6.uf2">T114 firmware (.uf2)</a>.<br/>2. Plug in the board and press its reset button twice quickly. A USB drive appears.<br/>3. Copy the .uf2 file onto that drive. The board restarts by itself.</p>
 <p style="margin-top:12px"><a class="btn" data-t="flbtn" href="flash/?b=t114">Install from the browser</a> <a class="btn ghost" data-t="898ba9" href="t114/">Open the T114 page</a></p>
@@ -51,17 +55,19 @@
 </div>
 <div class="note" data-t="980481">Flashing replaces whatever firmware is on the board, including a MeshCore or Meshtastic node and its keys. Use a spare board, or be ready to flash your node firmware again afterwards.</div>
 <h2 data-t="a9c974">Which board?</h2>
-<div style="overflow-x:auto"><table style="min-width:560px"><tr><th></th><th data-t="434680">Heltec V3</th><th data-t="50181c">Heltec T114 + GPS</th><th>Seeed Wio Tracker L1</th></tr>
-<tr><td data-t="2963a3">Set up from</td><td data-t="85fc14">Phone, over the board's own Wi-Fi</td><td data-t="3ffbd3">Computer by USB, or phone by Bluetooth</td><td data-t="3ffbd3">Computer by USB, or phone by Bluetooth</td></tr>
-<tr><td data-t="cade2c">Position for the map</td><td data-t="2c6611">From the phone while its page is open</td><td data-t="3c2ed2">Built-in GPS, phone can stay in the pocket</td><td data-t="3c2ed2">Built-in GPS, phone can stay in the pocket</td></tr>
-<tr><td data-t="fc1e11">Packet log</td><td data-t="fdb4d7">Large, kept in flash</td><td data-t="ed9cdb">Smaller, tracked messages only by default</td><td data-t="ed9cdb">Smaller, tracked messages only by default</td></tr>
-<tr><td data-t="41ec5c">Battery life</td><td data-t="2d4afd">Shorter (Wi-Fi)</td><td data-t="48c73a">Longer</td><td data-t="48c73a">Longer</td></tr>
-<tr><td data-t="641877">Maturity</td><td data-t="c8bc77">More field use</td><td data-t="a885c8">Newer; Bluetooth and live map are fresh</td><td data-t="l1mat">Newest; first tests on a real board passed. 868/915 MHz only</td></tr></table></div>
+<div style="overflow-x:auto"><table style="min-width:720px"><tr><th></th><th data-t="434680">Heltec V3</th><th>Heltec V4 + GPS</th><th data-t="50181c">Heltec T114 + GPS</th><th>Seeed Wio Tracker L1</th></tr>
+<tr><td data-t="2963a3">Set up from</td><td data-t="85fc14">Phone, over the board's own Wi-Fi</td><td data-t="85fc14">Phone, over the board's own Wi-Fi</td><td data-t="3ffbd3">Computer by USB, or phone by Bluetooth</td><td data-t="3ffbd3">Computer by USB, or phone by Bluetooth</td></tr>
+<tr><td data-t="cade2c">Position for the map</td><td data-t="2c6611">From the phone while its page is open</td><td data-t="v4pos">GPS module on the board, phone can stay in the pocket</td><td data-t="3c2ed2">Built-in GPS, phone can stay in the pocket</td><td data-t="3c2ed2">Built-in GPS, phone can stay in the pocket</td></tr>
+<tr><td data-t="fc1e11">Packet log</td><td data-t="fdb4d7">Large, kept in flash</td><td data-t="fdb4d7">Large, kept in flash</td><td data-t="ed9cdb">Smaller, tracked messages only by default</td><td data-t="ed9cdb">Smaller, tracked messages only by default</td></tr>
+<tr><td data-t="41ec5c">Battery life</td><td data-t="2d4afd">Shorter (Wi-Fi)</td><td data-t="2d4afd">Shorter (Wi-Fi)</td><td data-t="48c73a">Longer</td><td data-t="48c73a">Longer</td></tr>
+<tr><td data-t="641877">Maturity</td><td data-t="c8bc77">More field use</td><td data-t="v4mat">Newest; first tests on a real board passed</td><td data-t="a885c8">Newer; Bluetooth and live map are fresh</td><td data-t="l1mat">Newest; first tests on a real board passed. 868/915 MHz only</td></tr></table></div>
 <p data-t="15d8b1" style="color:var(--dim);font-size:15px">Boards for 433 MHz and for 868/915 MHz are different hardware. Buy the one for your network's band, with an antenna for that band.</p>
 <h2 data-t="c20c35" id="downloads">Downloads</h2>
 <table><tr><th data-t="0b2791">File</th><th data-t="ad8783">Use</th></tr>
-<tr><td data-t="e4fbd2"><a href="firmware/MeshSpamTracker-HeltecV3-v2.5.3.bin">Heltec V3 v2.5.3, full image</a></td><td data-t="9687ac">First install by USB at address 0x0, for any ESP flashing tool</td></tr>
-<tr><td data-t="2eab66"><a href="firmware/MeshSpamTracker-HeltecV3-v2.5.3-update.bin">Heltec V3 v2.5.3, update</a></td><td data-t="c93206">Update from the board's own page at <code>/update</code>, keeps settings</td></tr>
+<tr><td data-t="e4fbd2"><a href="firmware/MeshSpamTracker-HeltecV3-v2.5.4.bin">Heltec V3 v2.5.4, full image</a></td><td data-t="9687ac">First install by USB at address 0x0, for any ESP flashing tool</td></tr>
+<tr><td data-t="2eab66"><a href="firmware/MeshSpamTracker-HeltecV3-v2.5.4-update.bin">Heltec V3 v2.5.4, update</a></td><td data-t="c93206">Update from the board's own page at <code>/update</code>, keeps settings</td></tr>
+<tr><td data-t="v4dl"><a href="firmware/MeshSpamTracker-HeltecV4-v2.7.1.bin">Heltec V4 v2.7.1, full image</a></td><td data-t="9687ac">First install by USB at address 0x0, for any ESP flashing tool</td></tr>
+<tr><td data-t="v4up"><a href="firmware/MeshSpamTracker-HeltecV4-v2.7.1-update.bin">Heltec V4 v2.7.1, update</a></td><td data-t="c93206">Update from the board's own page at <code>/update</code>, keeps settings</td></tr>
 <tr><td data-t="4b7b82"><a href="firmware/MeshSpamTracker-HeltecT114-v2.8.6.uf2">Heltec T114 v2.8.6</a></td><td data-t="000a86">Copy onto the board's USB drive</td></tr>
 <tr><td data-t="l1dl"><a href="firmware/MeshSpamTracker-WioTrackerL1-v2.8.6.uf2">Seeed Wio Tracker L1 / L1 Pro v2.8.6</a></td><td data-t="l1use">Copy onto the board's USB drive (press reset twice quickly). New: first tests on a real board passed (screen, radio, GPS, buttons). Set it up on the <a href="l1/">L1 page</a>.</td></tr>
 <tr><td data-t="1c17cb"><a href="https://github.com/mstpg4k/meshspamtracker/tree/main/source">Source code</a></td><td data-t="b5af08">Read it, build it, improve it</td></tr></table>
@@ -72,6 +78,6 @@
 </div>
 <footer><div class="wrap" data-t="6149d7">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project or with Heltec. It only receives; use it within the radio and privacy rules of your country.</div><div class="wrap" style="margin-top:6px"><span data-t="lic">Open source under the MIT licence.</span> <a href="https://github.com/mstpg4k/meshspamtracker">GitHub</a></div><div class="wrap" data-t="gcnote" style="margin-top:6px">This site counts visits and downloads without cookies and without storing personal data.</div></footer>
 <script src="install/install-button.js" type="module"></script>
-<script src="lang.js?v=17"></script>
-<script src="stats.js?v=1"></script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<script src="lang.js?v=19"></script>
+<script src="stats.js?v=2"></script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>

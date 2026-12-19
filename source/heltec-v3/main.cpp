@@ -34,7 +34,7 @@
 #define LED_PIN 35
 #define BTN_PIN 0
 
-#define FW_VERSION "2.5.3"
+#define FW_VERSION "2.5.4"
 #define STOPS_PATH "/stops.bin"
 #define STOPS_MAGIC 0x4D535432UL
 #define FW_NAME "MeshSpamTracker"
@@ -1231,8 +1231,8 @@ td,th{padding:4px;border-bottom:1px solid #333;text-align:left}
  SF <select id="sf" onchange="matchPre()"><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select>
  CR 4/<select id="cr" onchange="matchPre()"><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
  <div class="muted" style="margin-top:10px">Spam: channel messages on these channel hashes count as spam. Leave lengths empty to count any size.</div>
- <div class="row" style="margin-top:6px">Channel hashes (hex) <input id="ch" placeholder="e.g. 11,81" style="flex:1"></div>
- <div class="row" style="margin-top:6px">Ciphertext lengths <input id="ln" placeholder="e.g. 96,128 (empty = any)" style="flex:1"></div>
+ <div class="row" style="margin-top:6px">Channel hashes (hex) <input id="ch" placeholder="e.g. 11,5c" style="flex:1"></div>
+ <div class="row" style="margin-top:6px">Ciphertext lengths <input id="ln" placeholder="e.g. 64,120 (empty = any)" style="flex:1"></div>
  <div class="row" style="margin-top:6px">Also spam: channel messages with <select id="hs"><option value="0">(off)</option><option value="1">1-byte</option><option value="2">2-byte</option><option value="3">3-byte</option></select> path hashes</div>
  <div class="muted">Use this when the spam's path hash size differs from your mesh's normal traffic. Readable messages from other senders are not counted.</div>
  <div class="muted" style="margin-top:10px">Bot: messages on the Public channel (and on the extra channel below) are decoded. A sender name or a keyword below makes it count as the bot. Lookalike letters (Cyrillic, Greek...) are folded, so one spelling is enough. Comma separated, up to 8 each.</div>
