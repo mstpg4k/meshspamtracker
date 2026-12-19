@@ -76,7 +76,7 @@
 "a1603b": "De una placa vacía a tu primera sesión de rastreo. Léela una vez y luego ten a mano la parte \"Sobre el terreno\".",
 "b87828": "1. Configurar la radio",
 "90d834": "La placa debe escuchar exactamente con los ajustes de radio de tu red. Elige tu región en la lista de preajustes (la misma lista que las aplicaciones oficiales de MeshCore), o escribe a mano la frecuencia, el ancho de banda, el spreading factor y el coding rate. La radio permanece apagada hasta que esto se guarda.",
-"c099f8": "<b>Heltec V3:</b> conéctate a la Wi-Fi <code>MeshSpamTracker-XXXX</code> (contraseña <code>meshtrack</code>) y abre <code>http://192.168.4.1</code>.",
+"c099f8": "<b>Heltec V3 y V4:</b> conéctate a la Wi-Fi <code>MeshSpamTracker-XXXX</code> (contraseña <code>meshtrack</code>) y abre <code>http://192.168.4.1</code>.",
 "8ce583": "<b>Heltec T114:</b> abre la <a href=\"t114/\">página T114</a> y conecta por USB o por Bluetooth. Si el Bluetooth está apagado, actívalo en la placa (pantalla BLUETOOTH, mantén el botón pulsado 1 segundo).",
 "205d79": "2. Describir qué rastrear",
 "7a7f8b": "Un mensaje cuenta como rastreado cuando cumple cualquiera de las reglas que rellenes. Deja un campo vacío para ignorar esa regla.",
@@ -105,7 +105,7 @@
 "987458": "<b>Brújula.</b> La flecha apunta de las lecturas más débiles a las más fuertes. Necesita lecturas en lugares separados al menos unas decenas de metros.",
 "867bdb": "<b>Mapas.</b> Descarga las lecturas en KML para Google Earth o Google My Maps, o en GPX para otras aplicaciones. La página T114 también puede mostrarlas en directo.",
 "9929a8": "<b>Antena.</b> La antena de varilla normal oye por todos los lados, lo que es bueno para hacer mapas. Una antena direccional (Yagi) y giros lentos dan un rumbo cuando estás cerca.",
-"085b5f": "La Heltec V3 y la posición del móvil",
+"085b5f": "Heltec V3 y V4: de dónde viene la posición",
 "bbf27a": "La V3 no tiene GPS. Usa la posición del móvil mientras su página está abierta. Los navegadores solo dan la posición a páginas seguras, y la página de la placa es http simple; por eso, en Android abre <code>chrome://flags</code>, busca \"Insecure origins treated as secure\", añade <code>http://192.168.4.1</code> y reinicia Chrome. La ventana de inicio de sesión Wi-Fi de Android no puede descargar archivos; abre la página en el propio Chrome para descargas y actualizaciones.",
 "f40aff": "5. Sé justo y cumple la ley",
 "e2cbba": "Úsalo solo contra tráfico que perjudica a la red. Nunca lo uses para localizar repetidores ni para seguir a usuarios corrientes.",
@@ -133,7 +133,7 @@
 "chl": "Ver qué cambió en cada versión",
 "lic": "Código abierto bajo la licencia MIT.",
 "fhh": "Una primera búsqueda, paso a paso",
-"fhol": "<li><b>Empieza en casa.</b> Deja la placa escuchando una noche. La pantalla de repetidores muestra cuáles llevan la mayor parte de los mensajes rastreados. Indican la zona a visitar, no el lugar.</li><li><b>Ve preparado.</b> Batería cargada, GPS con posición en la placa (o la página abierta en el móvil, en la Heltec V3) y una nueva parada marcada antes de salir.</li><li><b>Haz primero una vuelta amplia.</b> La mayoría de las lecturas serán retransmitidas (cuadrados en la imagen, número 1). Muestran cómo oyes un repetidor, no al emisor, así que no sigas su fuerza.</li><li><b>Espera la primera lectura directa.</b> Aparece la pantalla grande de señal, y pita si activaste el sonido (número 2). Desde aquí solo cuentan las lecturas directas.</li><li><b>Muévete alrededor, no en línea recta.</b> Toma lecturas desde al menos tres lados. En el mapa en directo los puntos pasan de azul a rojo cuando la señal aumenta, y la flecha de la brújula apunta de las lecturas débiles a las fuertes.</li><li><b>Acércate.</b> Cuando la señal deja de subir y baja vayas hacia donde vayas, el emisor está en algún punto de esa pequeña zona (número 3). Colinas y edificios engañan, así que repítelo otro día antes de fiarte.</li><li><b>Guarda y entrega.</b> Descarga el registro y los archivos KML o GPX, anota los números de parada y llévalos a los coordinadores de tu comunidad. No llames a ninguna puerta.</li>",
+"fhol": "<li><b>Empieza en casa.</b> Deja la placa escuchando una noche. La pantalla de repetidores muestra cuáles llevan la mayor parte de los mensajes rastreados. Indican la zona a visitar, no el lugar.</li><li><b>Ve preparado.</b> Batería cargada, GPS con posición en la placa (o la página abierta en el móvil, en la Heltec V3 o en una V4 sin módulo GPS) y una nueva parada marcada antes de salir.</li><li><b>Haz primero una vuelta amplia.</b> La mayoría de las lecturas serán retransmitidas (cuadrados en la imagen, número 1). Muestran cómo oyes un repetidor, no al emisor, así que no sigas su fuerza.</li><li><b>Espera la primera lectura directa.</b> Aparece la pantalla grande de señal, y pita si activaste el sonido (número 2). Desde aquí solo cuentan las lecturas directas.</li><li><b>Muévete alrededor, no en línea recta.</b> Toma lecturas desde al menos tres lados. En el mapa en directo los puntos pasan de azul a rojo cuando la señal aumenta, y la flecha de la brújula apunta de las lecturas débiles a las fuertes.</li><li><b>Acércate.</b> Cuando la señal deja de subir y baja vayas hacia donde vayas, el emisor está en algún punto de esa pequeña zona (número 3). Colinas y edificios engañan, así que repítelo otro día antes de fiarte.</li><li><b>Guarda y entrega.</b> Descarga el registro y los archivos KML o GPX, anota los números de parada y llévalos a los coordinadores de tu comunidad. No llames a ninguna puerta.</li>",
 "fhc": "Ejemplo inventado. Los cuadrados son mensajes retransmitidos, los círculos son directos y la estrella es la lectura más fuerte.",
 "gl1": "<b>Seeed Wio Tracker L1:</b> abre la <a href=\"l1/\">página L1</a> y conecta por USB o por Bluetooth.",
 "title_m": "Combinar lecturas · MeshSpamTracker",
@@ -212,5 +212,7 @@
 "shi": "Icono (512 × 512)",
 "shv": "Vídeo de demostración (32 s)",
 "sht": "Texto para copiar:",
-"shc": "MeshSpamTracker: firmware gratuito, de código abierto y solo de recepción, que ayuda a una comunidad MeshCore a encontrar desde dónde se transmite el spam. https://meshspamtracker.org"
+"shc": "MeshSpamTracker: firmware gratuito, de código abierto y solo de recepción, que ayuda a una comunidad MeshCore a encontrar desde dónde se transmite el spam. https://meshspamtracker.org",
+"v4gps": "Una Heltec V4 con un módulo GPS en su conector GNSS usa su propia posición: la flecha, las paradas y los archivos de mapa funcionan con el móvil en el bolsillo. Una V4 sin el módulo funciona como la V3, descrita a continuación.",
+"scnote4": "La Heltec V4 tiene las mismas cinco pantallas que la V3. Con un módulo GPS, la pantalla GPS y la brújula usan la posición de la propia placa en lugar de la del móvil."
 }

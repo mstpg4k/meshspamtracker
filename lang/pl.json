@@ -76,7 +76,7 @@
 "a1603b": "Od pustej płytki do pierwszej sesji śledzenia. Przeczytaj raz, a potem miej pod ręką część „W terenie”.",
 "b87828": "1. Ustaw radio",
 "90d834": "Płytka musi słuchać dokładnie z ustawieniami radiowymi Twojej sieci. Wybierz swój region z listy ustawień (tej samej co w oficjalnych aplikacjach MeshCore) albo wpisz ręcznie częstotliwość, szerokość pasma, spreading factor i coding rate. Radio pozostaje wyłączone, dopóki tego nie zapiszesz.",
-"c099f8": "<b>Heltec V3:</b> połącz się z Wi-Fi <code>MeshSpamTracker-XXXX</code> (hasło <code>meshtrack</code>) i otwórz <code>http://192.168.4.1</code>.",
+"c099f8": "<b>Heltec V3 i V4:</b> połącz się z Wi-Fi <code>MeshSpamTracker-XXXX</code> (hasło <code>meshtrack</code>) i otwórz <code>http://192.168.4.1</code>.",
 "8ce583": "<b>Heltec T114:</b> otwórz <a href=\"t114/\">stronę T114</a> i połącz się przez USB albo przez Bluetooth. Jeśli Bluetooth jest wyłączony, włącz go na płytce (ekran BLUETOOTH, przytrzymaj przycisk 1 sekundę).",
 "205d79": "2. Opisz, co śledzić",
 "7a7f8b": "Wiadomość liczy się jako śledzona, gdy pasuje do dowolnej wypełnionej przez Ciebie reguły. Zostaw pole puste, aby pominąć daną regułę.",
@@ -105,7 +105,7 @@
 "987458": "<b>Kompas.</b> Strzałka wskazuje od słabszych odczytów ku silniejszym. Potrzebuje odczytów z miejsc oddalonych od siebie co najmniej o kilkadziesiąt metrów.",
 "867bdb": "<b>Mapy.</b> Pobierz odczyty jako KML dla Google Earth lub Google My Maps albo jako GPX dla innych aplikacji. Strona T114 może też pokazywać je na żywo.",
 "9929a8": "<b>Antena.</b> Zwykła antena prętowa słyszy ze wszystkich stron, co jest dobre do tworzenia map. Antena kierunkowa (Yagi) i powolne obroty dają namiar, gdy jesteś blisko.",
-"085b5f": "Heltec V3 i pozycja telefonu",
+"085b5f": "Heltec V3 i V4: skąd pochodzi pozycja",
 "bbf27a": "V3 nie ma GPS. Korzysta z pozycji telefonu, dopóki jego strona jest otwarta. Przeglądarki podają pozycję tylko bezpiecznym stronom, a strona płytki to zwykłe http, dlatego w Androidzie otwórz <code>chrome://flags</code>, znajdź „Insecure origins treated as secure”, dodaj <code>http://192.168.4.1</code> i uruchom Chrome ponownie. Okno logowania do Wi-Fi w Androidzie nie może pobierać plików; do pobierania i aktualizacji otwórz stronę w samym Chrome.",
 "f40aff": "5. Postępuj uczciwie i zgodnie z prawem",
 "e2cbba": "Używaj go tylko przeciwko ruchowi, który szkodzi sieci. Nigdy nie używaj go do lokalizowania przemienników ani do śledzenia zwykłych użytkowników.",
@@ -133,7 +133,7 @@
 "chl": "Zobacz, co zmieniło się w każdej wersji",
 "lic": "Otwarty kod na licencji MIT.",
 "fhh": "Pierwsze poszukiwanie, krok po kroku",
-"fhol": "<li><b>Zacznij w domu.</b> Zostaw płytkę na nasłuchu na noc. Ekran przekaźników pokazuje, które przenoszą najwięcej śledzonych wiadomości. Wskazują okolicę, a nie miejsce.</li><li><b>Wyrusz przygotowany.</b> Naładowana bateria, pozycja GPS na płytce (albo otwarta strona w telefonie przy Heltec V3) i nowy postój zaznaczony przed wyjazdem.</li><li><b>Najpierw zrób szeroką pętlę.</b> Większość odczytów będzie przekazana (kwadraty na obrazku, numer 1). Pokazują, jak słyszysz przekaźnik, a nie nadawcę, więc nie kieruj się ich siłą.</li><li><b>Poczekaj na pierwszy odczyt bezpośredni.</b> Pojawia się duży ekran sygnału, z dźwiękiem, jeśli go włączyłeś (numer 2). Od tej chwili liczą się tylko odczyty bezpośrednie.</li><li><b>Poruszaj się dookoła, nie po linii.</b> Zrób odczyty z co najmniej trzech stron. Na mapie na żywo punkty zmieniają się z niebieskich na czerwone, gdy sygnał rośnie, a strzałka kompasu wskazuje od słabszych odczytów do silniejszych.</li><li><b>Zawężaj.</b> Gdy sygnał przestaje rosnąć i spada, w którąkolwiek stronę pójdziesz, nadawca jest gdzieś w tym małym obszarze (numer 3). Wzgórza i budynki mylą, więc powtórz to innego dnia, zanim zaufasz wynikowi.</li><li><b>Zapisz i przekaż.</b> Pobierz dziennik oraz pliki KML lub GPX, zanotuj numery postojów i przekaż je koordynatorom swojej społeczności. Nie pukaj do niczyich drzwi.</li>",
+"fhol": "<li><b>Zacznij w domu.</b> Zostaw płytkę na nasłuchu na noc. Ekran przekaźników pokazuje, które przenoszą najwięcej śledzonych wiadomości. Wskazują okolicę, a nie miejsce.</li><li><b>Wyrusz przygotowany.</b> Naładowana bateria, pozycja GPS na płytce (albo otwarta strona w telefonie przy Heltec V3 lub V4 bez modułu GPS) i nowy postój zaznaczony przed wyjazdem.</li><li><b>Najpierw zrób szeroką pętlę.</b> Większość odczytów będzie przekazana (kwadraty na obrazku, numer 1). Pokazują, jak słyszysz przekaźnik, a nie nadawcę, więc nie kieruj się ich siłą.</li><li><b>Poczekaj na pierwszy odczyt bezpośredni.</b> Pojawia się duży ekran sygnału, z dźwiękiem, jeśli go włączyłeś (numer 2). Od tej chwili liczą się tylko odczyty bezpośrednie.</li><li><b>Poruszaj się dookoła, nie po linii.</b> Zrób odczyty z co najmniej trzech stron. Na mapie na żywo punkty zmieniają się z niebieskich na czerwone, gdy sygnał rośnie, a strzałka kompasu wskazuje od słabszych odczytów do silniejszych.</li><li><b>Zawężaj.</b> Gdy sygnał przestaje rosnąć i spada, w którąkolwiek stronę pójdziesz, nadawca jest gdzieś w tym małym obszarze (numer 3). Wzgórza i budynki mylą, więc powtórz to innego dnia, zanim zaufasz wynikowi.</li><li><b>Zapisz i przekaż.</b> Pobierz dziennik oraz pliki KML lub GPX, zanotuj numery postojów i przekaż je koordynatorom swojej społeczności. Nie pukaj do niczyich drzwi.</li>",
 "fhc": "Wymyślony przykład. Kwadraty to wiadomości przekazane, kółka to bezpośrednie, a gwiazdka to najsilniejszy odczyt.",
 "gl1": "<b>Seeed Wio Tracker L1:</b> otwórz <a href=\"l1/\">stronę L1</a> i połącz się przez USB lub Bluetooth.",
 "title_m": "Połącz odczyty · MeshSpamTracker",
@@ -212,5 +212,7 @@
 "shi": "Ikona (512 × 512)",
 "shv": "Film demonstracyjny (32 s)",
 "sht": "Tekst do skopiowania:",
-"shc": "MeshSpamTracker: darmowy, otwarty firmware działający tylko na odbiór, który pomaga społeczności MeshCore znaleźć miejsce, z którego nadawany jest spam. https://meshspamtracker.org"
+"shc": "MeshSpamTracker: darmowy, otwarty firmware działający tylko na odbiór, który pomaga społeczności MeshCore znaleźć miejsce, z którego nadawany jest spam. https://meshspamtracker.org",
+"v4gps": "Heltec V4 z modułem GPS podłączonym do złącza GNSS korzysta z własnej pozycji: strzałka, postoje i pliki map działają z telefonem w kieszeni. V4 bez modułu działa tak jak V3, opisany poniżej.",
+"scnote4": "Heltec V4 ma te same pięć ekranów co V3. Z modułem GPS ekran GPS i kompas korzystają z własnej pozycji płytki zamiast pozycji telefonu."
 }

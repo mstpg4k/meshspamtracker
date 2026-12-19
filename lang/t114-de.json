@@ -42,7 +42,7 @@
 "sbb770": "Auf dem Board speichern",
 "sbc9c5": "Einstellungsdatei exportieren",
 "sc3496": "Einstellungsdatei importieren",
-"se7bc1": "Der Import akzeptiert auch die Einstellungsdatei, die die Heltec-V3-Version exportiert. Das Board startet nach dem Speichern neu.",
+"se7bc1": "Der Import akzeptiert auch die Einstellungsdatei, die die Version für Heltec V3 oder V4 exportiert. Das Board startet nach dem Speichern neu.",
 "sf6068": "Daten",
 "saf099": "Paketprotokoll herunterladen",
 "s5ca89": "Stopp-Tabelle herunterladen",

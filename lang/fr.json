@@ -76,7 +76,7 @@
 "a1603b": "D'une carte vierge à votre première session de suivi. Lisez-le une fois, puis gardez la partie « Sur le terrain » sous la main.",
 "b87828": "1. Régler la radio",
 "90d834": "La carte doit écouter exactement avec les réglages radio de votre réseau. Choisissez votre région dans la liste des préréglages (la même que celle des applications officielles MeshCore), ou saisissez à la main la fréquence, la largeur de bande, le spreading factor et le coding rate. La radio reste éteinte tant que ce n'est pas enregistré.",
-"c099f8": "<b>Heltec V3 :</b> rejoignez le Wi-Fi <code>MeshSpamTracker-XXXX</code> (mot de passe <code>meshtrack</code>) et ouvrez <code>http://192.168.4.1</code>.",
+"c099f8": "<b>Heltec V3 et V4 :</b> rejoignez le Wi-Fi <code>MeshSpamTracker-XXXX</code> (mot de passe <code>meshtrack</code>) et ouvrez <code>http://192.168.4.1</code>.",
 "8ce583": "<b>Heltec T114 :</b> ouvrez la <a href=\"t114/\">page T114</a> et connectez-vous par USB ou par Bluetooth. Si le Bluetooth est coupé, activez-le sur la carte (écran BLUETOOTH, maintenir le bouton 1 seconde).",
 "205d79": "2. Décrire ce qu'il faut suivre",
 "7a7f8b": "Un message compte comme suivi dès qu'il correspond à l'une des règles que vous remplissez. Laissez un champ vide pour ignorer cette règle.",
@@ -105,7 +105,7 @@
 "987458": "<b>Boussole.</b> La flèche pointe des relevés les plus faibles vers les plus forts. Il lui faut des relevés pris à des endroits distants d'au moins quelques dizaines de mètres.",
 "867bdb": "<b>Cartes.</b> Téléchargez les relevés en KML pour Google Earth ou Google My Maps, ou en GPX pour d'autres applications. La page T114 peut aussi les afficher en direct.",
 "9929a8": "<b>Antenne.</b> L'antenne fouet normale entend de tous les côtés, ce qui convient bien à la cartographie. Une antenne directive (Yagi) et des rotations lentes donnent un relèvement quand vous êtes proche.",
-"085b5f": "La Heltec V3 et la position du téléphone",
+"085b5f": "Heltec V3 et V4 : d'où vient la position",
 "bbf27a": "La V3 n'a pas de GPS. Elle utilise la position du téléphone tant que sa page est ouverte. Les navigateurs ne donnent la position qu'aux pages sécurisées, et la page de la carte est en simple http ; sur Android, ouvrez donc <code>chrome://flags</code>, cherchez « Insecure origins treated as secure », ajoutez <code>http://192.168.4.1</code> et redémarrez Chrome. La fenêtre de connexion Wi-Fi d'Android ne peut pas télécharger de fichiers ; ouvrez la page dans Chrome lui-même pour les téléchargements et les mises à jour.",
 "f40aff": "5. Rester juste et dans la légalité",
 "e2cbba": "Ne l'utilisez que contre le trafic qui nuit au réseau. Ne l'utilisez jamais pour localiser des répéteurs ni pour suivre des utilisateurs ordinaires.",
@@ -133,7 +133,7 @@
 "chl": "Voir ce qui a changé dans chaque version",
 "lic": "Code ouvert sous licence MIT.",
 "fhh": "Une première recherche, pas à pas",
-"fhol": "<li><b>Commencez chez vous.</b> Laissez la carte écouter une nuit. L'écran des répéteurs montre lesquels transportent la plupart des messages suivis. Ils indiquent la zone à visiter, pas l'endroit.</li><li><b>Partez préparé.</b> Batterie chargée, position GPS sur la carte (ou la page ouverte sur le téléphone pour la Heltec V3) et un nouvel arrêt marqué avant de partir.</li><li><b>Faites d'abord une grande boucle.</b> La plupart des mesures seront relayées (carrés sur l'image, numéro 1). Elles montrent comment vous entendez un répéteur, pas l'émetteur : ne suivez pas leur force.</li><li><b>Attendez la première mesure directe.</b> Le grand écran du signal apparaît, avec un bip si vous avez activé le son (numéro 2). À partir de là, seules les mesures directes comptent.</li><li><b>Tournez autour, pas en ligne droite.</b> Prenez des mesures d'au moins trois côtés. Sur la carte en direct, les points passent du bleu au rouge quand le signal augmente, et la flèche de la boussole va des mesures faibles vers les fortes.</li><li><b>Resserrez.</b> Quand le signal ne monte plus et baisse quelle que soit la direction, l'émetteur est quelque part dans cette petite zone (numéro 3). Collines et bâtiments peuvent tromper : recommencez un autre jour avant de vous y fier.</li><li><b>Enregistrez et transmettez.</b> Téléchargez le journal et les fichiers KML ou GPX, notez les numéros d'arrêt et remettez-les aux coordinateurs de votre communauté. N'allez frapper à aucune porte.</li>",
+"fhol": "<li><b>Commencez chez vous.</b> Laissez la carte écouter une nuit. L'écran des répéteurs montre lesquels transportent la plupart des messages suivis. Ils indiquent la zone à visiter, pas l'endroit.</li><li><b>Partez préparé.</b> Batterie chargée, position GPS sur la carte (ou la page ouverte sur le téléphone pour la Heltec V3 ou une V4 sans module GPS) et un nouvel arrêt marqué avant de partir.</li><li><b>Faites d'abord une grande boucle.</b> La plupart des mesures seront relayées (carrés sur l'image, numéro 1). Elles montrent comment vous entendez un répéteur, pas l'émetteur : ne suivez pas leur force.</li><li><b>Attendez la première mesure directe.</b> Le grand écran du signal apparaît, avec un bip si vous avez activé le son (numéro 2). À partir de là, seules les mesures directes comptent.</li><li><b>Tournez autour, pas en ligne droite.</b> Prenez des mesures d'au moins trois côtés. Sur la carte en direct, les points passent du bleu au rouge quand le signal augmente, et la flèche de la boussole va des mesures faibles vers les fortes.</li><li><b>Resserrez.</b> Quand le signal ne monte plus et baisse quelle que soit la direction, l'émetteur est quelque part dans cette petite zone (numéro 3). Collines et bâtiments peuvent tromper : recommencez un autre jour avant de vous y fier.</li><li><b>Enregistrez et transmettez.</b> Téléchargez le journal et les fichiers KML ou GPX, notez les numéros d'arrêt et remettez-les aux coordinateurs de votre communauté. N'allez frapper à aucune porte.</li>",
 "fhc": "Exemple inventé. Les carrés sont des messages relayés, les cercles des messages directs et l'étoile la mesure la plus forte.",
 "gl1": "<b>Seeed Wio Tracker L1 :</b> ouvrez la <a href=\"l1/\">page L1</a> et connectez-vous par USB ou par Bluetooth.",
 "title_m": "Combiner les mesures · MeshSpamTracker",
@@ -212,5 +212,7 @@
 "shi": "Icône (512 × 512)",
 "shv": "Vidéo de démonstration (32 s)",
 "sht": "Texte à copier :",
-"shc": "MeshSpamTracker : firmware gratuit, open source et en réception seule, qui aide une communauté MeshCore à trouver d'où le spam est émis. https://meshspamtracker.org"
+"shc": "MeshSpamTracker : firmware gratuit, open source et en réception seule, qui aide une communauté MeshCore à trouver d'où le spam est émis. https://meshspamtracker.org",
+"v4gps": "Une Heltec V4 avec un module GPS sur son connecteur GNSS utilise sa propre position : la flèche, les arrêts et les fichiers de carte fonctionnent avec le téléphone dans la poche. Une V4 sans module fonctionne comme la V3, décrite ci-dessous.",
+"scnote4": "La Heltec V4 a les mêmes cinq écrans que la V3. Avec un module GPS, l'écran GPS et la boussole utilisent la position de la carte elle-même au lieu de celle du téléphone."
 }

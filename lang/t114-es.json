@@ -42,7 +42,7 @@
 "sbb770": "Guardar en la placa",
 "sbc9c5": "Exportar archivo de ajustes",
 "sc3496": "Importar archivo de ajustes",
-"se7bc1": "La importación también acepta el archivo de ajustes exportado por la versión Heltec V3. La placa se reinicia después de guardar.",
+"se7bc1": "La importación también acepta el archivo de ajustes exportado por la versión Heltec V3 o V4. La placa se reinicia después de guardar.",
 "sf6068": "Datos",
 "saf099": "Descargar registro de paquetes",
 "s5ca89": "Descargar tabla de paradas",

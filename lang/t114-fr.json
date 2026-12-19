@@ -42,7 +42,7 @@
 "sbb770": "Enregistrer sur la carte",
 "sbc9c5": "Exporter le fichier de réglages",
 "sc3496": "Importer un fichier de réglages",
-"se7bc1": "L'import accepte aussi le fichier de réglages exporté par la version Heltec V3. La carte redémarre après l'enregistrement.",
+"se7bc1": "L'import accepte aussi le fichier de réglages exporté par la version Heltec V3 ou V4. La carte redémarre après l'enregistrement.",
 "sf6068": "Données",
 "saf099": "Télécharger le journal des paquets",
 "s5ca89": "Télécharger le tableau des arrêts",

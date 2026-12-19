@@ -63,7 +63,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <button class="g" data-t="sbc9c5" onclick="expS()">Export settings file</button>
 <button class="g" data-t="sc3496" onclick="document.getElementById('imp').click()">Import settings file</button>
 <input accept=".json,application/json" id="imp" onchange="impS(this)" style="display:none" type="file"/>
-<div class="hint" data-t="se7bc1">Import also accepts the settings file exported by the Heltec V3 version. The board restarts after saving.</div></div>
+<div class="hint" data-t="se7bc1">Import also accepts the settings file exported by the Heltec V3 or V4 version. The board restarts after saving.</div></div>
 <div class="card"><h2 data-t="sf6068">Data</h2>
 <button class="dl" data-t="saf099" disabled="" onclick="grab('log','csv')">Download packet log</button>
 <button class="dl" data-t="s5ca89" disabled="" onclick="grab('stops','csv')">Download stops table</button>
@@ -79,7 +79,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="hint" data-t="sbc976">Firmware update: the board restarts as a USB drive. Copy the new .uf2 file onto that drive and it restarts by itself. Settings are kept.</div></div>
 <div class="card"><h2 data-t="s41de6">Messages</h2><div id="msg"></div></div>
 <div class="hint" data-t="gcnote" style="text-align:center;opacity:.6">This site counts visits and downloads without cookies and without storing personal data.</div>
-<div class="hint" style="text-align:center;opacity:.6">page build 19 Dec 13:55</div>
+<div class="hint" style="text-align:center;opacity:.6">page build 19 Dec 15:40</div>
 <div id="dlp" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#2563eb;color:#fff;padding:12px 16px;font-weight:600;text-align:center"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -302,7 +302,7 @@ function langApply(code){
 function langSet(code,keep){
  if(keep){try{localStorage.setItem('mst_lang',code)}catch(e){}}
  if(code=='en'){TR={};langApply('en');return}
- fetch('../lang/t114-'+code+'.json?v=9').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
+ fetch('../lang/t114-'+code+'.json?v=10').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
 (function(){const s=$('langsel');for(const c in LNAMES){const o=document.createElement('option');o.value=c;o.textContent=LNAMES[c];s.appendChild(o)}
  s.onchange=()=>langSet(s.value,true);let c='en';const q=/[?&]lang=([a-z]{2})/.exec(location.search);let sv=null;try{sv=localStorage.getItem('mst_lang')}catch(e){}
  if(q&&LNAMES[q[1]])c=q[1];else if(sv&&LNAMES[sv])c=sv;else for(const l of (navigator.languages||[navigator.language||'en'])){const x=String(l).slice(0,2).toLowerCase();if(LNAMES[x]){c=x;break}}

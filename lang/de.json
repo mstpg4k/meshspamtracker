@@ -76,7 +76,7 @@
 "a1603b": "Vom leeren Board bis zur ersten Suche. Lies sie einmal und halte dann den Teil „Im Feld“ griffbereit.",
 "b87828": "1. Funk einrichten",
 "90d834": "Das Board muss mit genau den Funkeinstellungen deines Mesh zuhören. Wähle deine Region in der Profilliste (dieselbe Liste wie in den offiziellen MeshCore-Apps) oder gib Frequenz, Bandbreite, Spreading Factor und Coding Rate von Hand ein. Der Funk bleibt aus, bis das gespeichert ist.",
-"c099f8": "<b>Heltec V3:</b> verbinde dich mit dem WLAN <code>MeshSpamTracker-XXXX</code> (Passwort <code>meshtrack</code>) und öffne <code>http://192.168.4.1</code>.",
+"c099f8": "<b>Heltec V3 und V4:</b> verbinde dich mit dem WLAN <code>MeshSpamTracker-XXXX</code> (Passwort <code>meshtrack</code>) und öffne <code>http://192.168.4.1</code>.",
 "8ce583": "<b>Heltec T114:</b> öffne die <a href=\"t114/\">T114-Seite</a> und verbinde dich per USB oder per Bluetooth. Wenn Bluetooth aus ist, schalte es am Board ein (Bildschirm BLUETOOTH, Taste 1 Sekunde halten).",
 "205d79": "2. Beschreiben, was verfolgt wird",
 "7a7f8b": "Eine Nachricht gilt als verfolgt, wenn sie zu irgendeiner Regel passt, die du ausfüllst. Lass ein Feld leer, um diese Regel zu ignorieren.",
@@ -105,7 +105,7 @@
 "987458": "<b>Kompass.</b> Der Pfeil zeigt von schwächeren zu stärkeren Messwerten. Er braucht Messwerte von Orten, die mindestens einige Dutzend Meter auseinanderliegen.",
 "867bdb": "<b>Karten.</b> Lade die Messwerte als KML für Google Earth oder Google My Maps herunter, oder als GPX für andere Apps. Die T114-Seite kann sie auch live anzeigen.",
 "9929a8": "<b>Antenne.</b> Die normale Stabantenne hört aus allen Richtungen, was gut für Karten ist. Eine Richtantenne (Yagi) und langsames Drehen ergeben eine Peilung, wenn du nah dran bist.",
-"085b5f": "Heltec V3 und die Position des Handys",
+"085b5f": "Heltec V3 und V4: woher die Position kommt",
 "bbf27a": "Das V3 hat kein GPS. Es nutzt die Position des Handys, solange dessen Seite geöffnet ist. Browser geben die Position nur an sichere Seiten, und die Seite des Boards ist einfaches http. Öffne deshalb unter Android <code>chrome://flags</code>, suche „Insecure origins treated as secure“, trage <code>http://192.168.4.1</code> ein und starte Chrome neu. Das WLAN-Anmeldefenster von Android kann keine Dateien herunterladen; öffne die Seite für Downloads und Updates in Chrome selbst.",
 "f40aff": "5. Fair bleiben und Gesetze einhalten",
 "e2cbba": "Nutze es nur gegen Verkehr, der dem Netz schadet. Nutze es nie, um Repeater zu orten oder gewöhnlichen Nutzern zu folgen.",
@@ -133,7 +133,7 @@
 "chl": "Was sich in jeder Version geändert hat",
 "lic": "Open Source unter der MIT-Lizenz.",
 "fhh": "Eine erste Suche, Schritt für Schritt",
-"fhol": "<li><b>Zu Hause anfangen.</b> Lass das Board eine Nacht lang zuhören. Der Repeater-Bildschirm zeigt, welche Repeater die meisten verfolgten Nachrichten weiterleiten. Sie nennen das Gebiet, nicht den Ort.</li><li><b>Vorbereitet losgehen.</b> Akku geladen, GPS-Position am Board (oder beim Heltec V3 die Seite auf dem Handy geöffnet) und vor dem Start einen neuen Stopp setzen.</li><li><b>Zuerst eine weite Runde.</b> Die meisten Messwerte sind weitergeleitet (Quadrate im Bild, Nummer 1). Sie zeigen, wie gut du einen Repeater hörst, nicht den Sender. Folge also nicht ihrer Stärke.</li><li><b>Auf den ersten direkten Messwert warten.</b> Der große Signalbildschirm erscheint, mit Piepton, wenn du den Ton eingeschaltet hast (Nummer 2). Ab hier zählen nur noch direkte Messwerte.</li><li><b>Drumherum bewegen, nicht in einer Linie.</b> Miss von mindestens drei Seiten. Auf der Live-Karte wechseln die Punkte von Blau zu Rot, wenn das Signal stärker wird, und der Kompasspfeil zeigt von schwächeren zu stärkeren Messwerten.</li><li><b>Eingrenzen.</b> Wenn das Signal nicht mehr steigt und in jede Richtung abfällt, ist der Sender irgendwo in diesem kleinen Gebiet (Nummer 3). Hügel und Gebäude können täuschen, wiederhole es also an einem anderen Tag, bevor du dich darauf verlässt.</li><li><b>Sichern und übergeben.</b> Lade das Protokoll und die KML- oder GPX-Dateien herunter, notiere die Stoppnummern und gib sie den Koordinatoren deiner Community. Klingle nirgends.</li>",
+"fhol": "<li><b>Zu Hause anfangen.</b> Lass das Board eine Nacht lang zuhören. Der Repeater-Bildschirm zeigt, welche Repeater die meisten verfolgten Nachrichten weiterleiten. Sie nennen das Gebiet, nicht den Ort.</li><li><b>Vorbereitet losgehen.</b> Akku geladen, GPS-Position am Board (oder beim Heltec V3 oder einem V4 ohne GPS-Modul die Seite auf dem Handy geöffnet) und vor dem Start einen neuen Stopp setzen.</li><li><b>Zuerst eine weite Runde.</b> Die meisten Messwerte sind weitergeleitet (Quadrate im Bild, Nummer 1). Sie zeigen, wie gut du einen Repeater hörst, nicht den Sender. Folge also nicht ihrer Stärke.</li><li><b>Auf den ersten direkten Messwert warten.</b> Der große Signalbildschirm erscheint, mit Piepton, wenn du den Ton eingeschaltet hast (Nummer 2). Ab hier zählen nur noch direkte Messwerte.</li><li><b>Drumherum bewegen, nicht in einer Linie.</b> Miss von mindestens drei Seiten. Auf der Live-Karte wechseln die Punkte von Blau zu Rot, wenn das Signal stärker wird, und der Kompasspfeil zeigt von schwächeren zu stärkeren Messwerten.</li><li><b>Eingrenzen.</b> Wenn das Signal nicht mehr steigt und in jede Richtung abfällt, ist der Sender irgendwo in diesem kleinen Gebiet (Nummer 3). Hügel und Gebäude können täuschen, wiederhole es also an einem anderen Tag, bevor du dich darauf verlässt.</li><li><b>Sichern und übergeben.</b> Lade das Protokoll und die KML- oder GPX-Dateien herunter, notiere die Stoppnummern und gib sie den Koordinatoren deiner Community. Klingle nirgends.</li>",
 "fhc": "Erfundenes Beispiel. Quadrate sind weitergeleitete Nachrichten, Kreise direkte, und der Stern ist der stärkste Messwert.",
 "gl1": "<b>Seeed Wio Tracker L1:</b> Öffne die <a href=\"l1/\">L1-Seite</a> und verbinde dich per USB oder Bluetooth.",
 "title_m": "Messwerte zusammenführen · MeshSpamTracker",
@@ -212,5 +212,7 @@
 "shi": "Icon (512 × 512)",
 "shv": "Demo-Video (32 s)",
 "sht": "Text zum Kopieren:",
-"shc": "MeshSpamTracker: kostenlose, quelloffene Firmware, die nur empfängt und einer MeshCore-Community hilft herauszufinden, von wo Spam gesendet wird. https://meshspamtracker.org"
+"shc": "MeshSpamTracker: kostenlose, quelloffene Firmware, die nur empfängt und einer MeshCore-Community hilft herauszufinden, von wo Spam gesendet wird. https://meshspamtracker.org",
+"v4gps": "Ein Heltec V4 mit GPS-Modul am GNSS-Anschluss nutzt seine eigene Position: Pfeil, Stopps und Kartendateien funktionieren mit dem Handy in der Tasche. Ein V4 ohne Modul arbeitet wie das V3, siehe unten.",
+"scnote4": "Das Heltec V4 hat dieselben fünf Bildschirme wie das V3. Mit GPS-Modul nutzen GPS-Bildschirm und Kompass die eigene Position des Boards statt der des Handys."
 }

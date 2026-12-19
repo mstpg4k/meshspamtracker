@@ -76,7 +76,7 @@
 "a1603b": "Da una scheda vuota alla tua prima sessione di tracciamento. Leggila una volta, poi tieni a portata di mano la parte \"Sul campo\".",
 "b87828": "1. Configurare la radio",
 "90d834": "La scheda deve ascoltare esattamente con le impostazioni radio della tua rete. Scegli la tua regione nell'elenco dei preset (lo stesso delle app ufficiali MeshCore), oppure inserisci a mano frequenza, larghezza di banda, spreading factor e coding rate. La radio resta spenta finché non salvi.",
-"c099f8": "<b>Heltec V3:</b> collegati al Wi-Fi <code>MeshSpamTracker-XXXX</code> (password <code>meshtrack</code>) e apri <code>http://192.168.4.1</code>.",
+"c099f8": "<b>Heltec V3 e V4:</b> collegati al Wi-Fi <code>MeshSpamTracker-XXXX</code> (password <code>meshtrack</code>) e apri <code>http://192.168.4.1</code>.",
 "8ce583": "<b>Heltec T114:</b> apri la <a href=\"t114/\">pagina T114</a> e collegati via USB o via Bluetooth. Se il Bluetooth è spento, attivalo sulla scheda (schermata BLUETOOTH, tieni premuto il pulsante 1 secondo).",
 "205d79": "2. Descrivere che cosa tracciare",
 "7a7f8b": "Un messaggio conta come tracciato quando corrisponde a una qualsiasi delle regole che compili. Lascia vuoto un campo per ignorare quella regola.",
@@ -105,7 +105,7 @@
 "987458": "<b>Bussola.</b> La freccia punta dalle letture più deboli a quelle più forti. Servono letture da luoghi distanti almeno alcune decine di metri.",
 "867bdb": "<b>Mappe.</b> Scarica le letture in KML per Google Earth o Google My Maps, oppure in GPX per altre app. La pagina T114 può anche mostrarle in tempo reale.",
 "9929a8": "<b>Antenna.</b> La normale antenna a stilo sente da tutti i lati, il che va bene per fare mappe. Un'antenna direttiva (Yagi) e rotazioni lente danno una direzione quando sei vicino.",
-"085b5f": "Heltec V3 e la posizione del telefono",
+"085b5f": "Heltec V3 e V4: da dove viene la posizione",
 "bbf27a": "La V3 non ha GPS. Usa la posizione del telefono finché la sua pagina è aperta. I browser danno la posizione solo alle pagine sicure, e la pagina della scheda è semplice http; quindi su Android apri <code>chrome://flags</code>, cerca \"Insecure origins treated as secure\", aggiungi <code>http://192.168.4.1</code> e riavvia Chrome. La finestra di accesso Wi-Fi di Android non può scaricare file; apri la pagina in Chrome stesso per download e aggiornamenti.",
 "f40aff": "5. Sii corretto e resta nella legalità",
 "e2cbba": "Usalo solo contro il traffico che danneggia la rete. Non usarlo mai per localizzare ripetitori o per seguire utenti comuni.",
@@ -133,7 +133,7 @@
 "chl": "Vedi cosa è cambiato in ogni versione",
 "lic": "Codice aperto con licenza MIT.",
 "fhh": "Una prima ricerca, passo per passo",
-"fhol": "<li><b>Inizia da casa.</b> Lascia la scheda in ascolto per una notte. La schermata dei ripetitori mostra quali trasportano la maggior parte dei messaggi tracciati. Indicano la zona da visitare, non il luogo.</li><li><b>Parti preparato.</b> Batteria carica, posizione GPS sulla scheda (o la pagina aperta sul telefono per la Heltec V3) e una nuova sosta segnata prima di partire.</li><li><b>Fai prima un giro largo.</b> La maggior parte delle letture sarà ritrasmessa (quadrati nell'immagine, numero 1). Mostrano come senti un ripetitore, non il mittente: non seguirne la forza.</li><li><b>Aspetta la prima lettura diretta.</b> Compare la schermata grande del segnale, con un bip se hai attivato il suono (numero 2). Da qui contano solo le letture dirette.</li><li><b>Muoviti intorno, non in linea retta.</b> Prendi letture da almeno tre lati. Sulla mappa live i punti passano dal blu al rosso quando il segnale aumenta, e la freccia della bussola va dalle letture deboli a quelle forti.</li><li><b>Stringi.</b> Quando il segnale smette di salire e cala in qualunque direzione, il mittente è da qualche parte in quella piccola area (numero 3). Colline ed edifici ingannano: ripeti in un altro giorno prima di fidarti.</li><li><b>Salva e consegna.</b> Scarica il registro e i file KML o GPX, annota i numeri delle soste e portali ai coordinatori della tua comunità. Non bussare a nessuna porta.</li>",
+"fhol": "<li><b>Inizia da casa.</b> Lascia la scheda in ascolto per una notte. La schermata dei ripetitori mostra quali trasportano la maggior parte dei messaggi tracciati. Indicano la zona da visitare, non il luogo.</li><li><b>Parti preparato.</b> Batteria carica, posizione GPS sulla scheda (o la pagina aperta sul telefono per la Heltec V3 o una V4 senza modulo GPS) e una nuova sosta segnata prima di partire.</li><li><b>Fai prima un giro largo.</b> La maggior parte delle letture sarà ritrasmessa (quadrati nell'immagine, numero 1). Mostrano come senti un ripetitore, non il mittente: non seguirne la forza.</li><li><b>Aspetta la prima lettura diretta.</b> Compare la schermata grande del segnale, con un bip se hai attivato il suono (numero 2). Da qui contano solo le letture dirette.</li><li><b>Muoviti intorno, non in linea retta.</b> Prendi letture da almeno tre lati. Sulla mappa live i punti passano dal blu al rosso quando il segnale aumenta, e la freccia della bussola va dalle letture deboli a quelle forti.</li><li><b>Stringi.</b> Quando il segnale smette di salire e cala in qualunque direzione, il mittente è da qualche parte in quella piccola area (numero 3). Colline ed edifici ingannano: ripeti in un altro giorno prima di fidarti.</li><li><b>Salva e consegna.</b> Scarica il registro e i file KML o GPX, annota i numeri delle soste e portali ai coordinatori della tua comunità. Non bussare a nessuna porta.</li>",
 "fhc": "Esempio inventato. I quadrati sono messaggi ritrasmessi, i cerchi sono diretti e la stella è la lettura più forte.",
 "gl1": "<b>Seeed Wio Tracker L1:</b> apri la <a href=\"l1/\">pagina L1</a> e collegati via USB o Bluetooth.",
 "title_m": "Unire le letture · MeshSpamTracker",
@@ -212,5 +212,7 @@
 "shi": "Icona (512 × 512)",
 "shv": "Video dimostrativo (32 s)",
 "sht": "Testo da copiare:",
-"shc": "MeshSpamTracker: firmware gratuito, open source e di sola ricezione, che aiuta una comunità MeshCore a trovare da dove viene trasmesso lo spam. https://meshspamtracker.org"
+"shc": "MeshSpamTracker: firmware gratuito, open source e di sola ricezione, che aiuta una comunità MeshCore a trovare da dove viene trasmesso lo spam. https://meshspamtracker.org",
+"v4gps": "Una Heltec V4 con un modulo GPS sul connettore GNSS usa la propria posizione: la freccia, le soste e i file di mappa funzionano con il telefono in tasca. Una V4 senza modulo funziona come la V3, descritta qui sotto.",
+"scnote4": "La Heltec V4 ha le stesse cinque schermate della V3. Con un modulo GPS, la schermata GPS e la bussola usano la posizione della scheda invece di quella del telefono."
 }
