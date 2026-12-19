@@ -25,7 +25,7 @@ This tool exists to locate spam, flooding and bot traffic that damages a shared 
 
 ## Status
 
-Early release. The Heltec V3 version has the most field use. On the T114, Bluetooth and the live map are new. Please report problems in the issue tracker.
+A young project. All three boards have been used on real field drives. Receiving, GPS, stops, Bluetooth, the live map, the downloads and the map page are confirmed on real hardware. The least proven part is the last step: readings taken close to a sender. Please report problems in the issue tracker.
 
 ## Licence
 
