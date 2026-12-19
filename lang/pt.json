@@ -204,5 +204,13 @@
 "v4pos": "Módulo GPS na placa, o telemóvel pode ficar no bolso",
 "v4mat": "A mais recente; primeiros testes numa placa real aprovados",
 "v4dl": "<a href=\"firmware/MeshSpamTracker-HeltecV4-v2.7.1.bin\">Heltec V4 v2.7.1, imagem completa</a>",
-"v4up": "<a href=\"firmware/MeshSpamTracker-HeltecV4-v2.7.1-update.bin\">Heltec V4 v2.7.1, atualização</a>"
+"v4up": "<a href=\"firmware/MeshSpamTracker-HeltecV4-v2.7.1-update.bin\">Heltec V4 v2.7.1, atualização</a>",
+"st4": "A Heltec V4 está confirmada numa placa real (receção, GPS, bateria, atualização pelo telemóvel); falta ainda o primeiro percurso no terreno.",
+"shh": "Partilhar",
+"shp": "Conhece uma comunidade com um problema de spam? Envie-lhe a ligação. Estes ficheiros podem ser usados livremente numa publicação, num grupo ou numa newsletter.",
+"shb": "Banner (1200 × 630)",
+"shi": "Ícone (512 × 512)",
+"shv": "Vídeo de demonstração (32 s)",
+"sht": "Texto para copiar:",
+"shc": "MeshSpamTracker: firmware gratuito, de código aberto e só de receção, que ajuda uma comunidade MeshCore a encontrar de onde o spam é transmitido. https://meshspamtracker.org"
 }
