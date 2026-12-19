@@ -214,5 +214,6 @@
 "sht": "Texto para copiar:",
 "shc": "MeshSpamTracker: firmware gratuito, de código aberto e só de receção, que ajuda uma comunidade MeshCore a encontrar de onde o spam é transmitido. https://meshspamtracker.org",
 "v4gps": "Uma Heltec V4 com um módulo GPS no conector GNSS usa a sua própria posição: a seta, as paragens e os ficheiros de mapa funcionam com o telemóvel no bolso. Uma V4 sem o módulo funciona como a V3, descrita a seguir.",
-"scnote4": "A Heltec V4 tem os mesmos cinco ecrãs da V3. Com um módulo GPS, o ecrã GPS e a bússola usam a posição da própria placa em vez da do telemóvel."
+"scnote4": "A Heltec V4 tem os mesmos cinco ecrãs da V3. Com um módulo GPS, o ecrã GPS e a bússola usam a posição da própria placa em vez da do telemóvel.",
+"title_c": "Alterações · MeshSpamTracker"
 }

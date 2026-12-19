@@ -214,5 +214,6 @@
 "sht": "Text zum Kopieren:",
 "shc": "MeshSpamTracker: kostenlose, quelloffene Firmware, die nur empfängt und einer MeshCore-Community hilft herauszufinden, von wo Spam gesendet wird. https://meshspamtracker.org",
 "v4gps": "Ein Heltec V4 mit GPS-Modul am GNSS-Anschluss nutzt seine eigene Position: Pfeil, Stopps und Kartendateien funktionieren mit dem Handy in der Tasche. Ein V4 ohne Modul arbeitet wie das V3, siehe unten.",
-"scnote4": "Das Heltec V4 hat dieselben fünf Bildschirme wie das V3. Mit GPS-Modul nutzen GPS-Bildschirm und Kompass die eigene Position des Boards statt der des Handys."
+"scnote4": "Das Heltec V4 hat dieselben fünf Bildschirme wie das V3. Mit GPS-Modul nutzen GPS-Bildschirm und Kompass die eigene Position des Boards statt der des Handys.",
+"title_c": "Änderungen · MeshSpamTracker"
 }
