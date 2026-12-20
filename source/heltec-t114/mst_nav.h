@@ -158,6 +158,13 @@ struct Solve {
   int q = 0;  // 1 weak, 2 fair, 3 good
   bool hasBest = false;
   float bestV = 0, bestDist = 0, bestBrg = 0;
+  // guide: where the strongest spot is, and the point to try next
+  bool hasPos = false;
+  double bestLat = 0, bestLon = 0, nextLat = 0, nextLon = 0;
+  int nextKind = 0;  // 1 = the strongest spot itself, 2 = a step beyond it, towards where the signal grows
+  float step = 0;
+  bool hasNext = false;  // nextDist / nextBrg valid (needs a current position)
+  float nextDist = 0, nextBrg = 0;
 };
 
 #define MST_SOLVE_MAX 300
@@ -172,7 +179,7 @@ static Solve solve(const Pt* P, int n, bool haveCur, double curLat, double curLo
     n = MST_SOLVE_MAX;
   }
   o.n = n;
-  if (n < 3) return o;  // strongest spot from 3 readings, direction from 6
+  if (n < 1) return o;  // strongest spot from the first reading, rough direction from 3, arrow from 6
   double lat0 = 0, lon0 = 0;
   for (int i = 0; i < n; i++) {
     lat0 += P[i].la * 1e-7;
@@ -234,15 +241,63 @@ static Solve solve(const Pt* P, int n, bool haveCur, double curLat, double curLo
       o.bestBrg = (float)fmod(atan2(dx, dy) * 180.0 / M_PI + 360.0, 360.0);
     }
   }
-  if (n < 6) return o;
+  // rough direction for the guide: from the middle of all readings towards the middle of the strong ones
+  double gux = 0, guy = 0;
+  bool hd = false;
+  if (n >= 3 && o.spread >= 40) {
+    float rmax = -1e9f;
+    for (int i = 0; i < n; i++)
+      if (sr_[i] > rmax) rmax = sr_[i];
+    double sw = 0, wx = 0, wy = 0;
+    for (int i = 0; i < n; i++) {
+      double w = pow(10.0, (sr_[i] - rmax) / 10.0);
+      sw += w;
+      wx += w * sx_[i];
+      wy += w * sy_[i];
+    }
+    double dx = wx / sw - mx, dy = wy / sw - my, len = sqrt(dx * dx + dy * dy);
+    if (len >= 15) {
+      gux = dx / len;
+      guy = dy / len;
+      hd = true;
+    }
+  }
+  auto fin = [&]() -> Solve {
+    if (bi < 0) return o;
+    double bx = sx_[bi], by = sy_[bi], nx = bx, ny = by;
+    o.hasPos = true;
+    o.bestLat = lat0 + by / ky;
+    o.bestLon = lon0 + bx / kx;
+    o.nextKind = 1;
+    if (hd) {  // weak signal: long step; strong signal: short step
+      double st = 400.0 - (o.bestV + 110.0) * 8.75;
+      if (st < 50) st = 50;
+      if (st > 400) st = 400;
+      nx += gux * st;
+      ny += guy * st;
+      o.step = (float)st;
+      o.nextKind = 2;
+    }
+    o.nextLat = lat0 + ny / ky;
+    o.nextLon = lon0 + nx / kx;
+    if (haveCur) {
+      double cx = (curLon - lon0) * kx, cy = (curLat - lat0) * ky;
+      double dx = nx - cx, dy = ny - cy;
+      o.hasNext = true;
+      o.nextDist = (float)sqrt(dx * dx + dy * dy);
+      o.nextBrg = (float)fmod(atan2(dx, dy) * 180.0 / M_PI + 360.0, 360.0);
+    }
+    return o;
+  };
+  if (n < 6) return fin();
   double lim = sxx * syy;
   if (lim < 1) lim = 1;
-  if (o.spread < 40 || det <= 1e-6 * lim) return o;
+  if (o.spread < 40 || det <= 1e-6 * lim) return fin();
   double b = (sxr * syy - syr * sxy) / det, c = (syr * sxx - sxr * sxy) / det;  // dB per metre east / north
   double ssr = b * sxr + c * syr;
   o.r2 = srr > 0 ? (float)(ssr / srr) : 0;
   double g = sqrt(b * b + c * c);
-  if (g <= 0) return o;
+  if (g <= 0) return fin();
   o.slope = (float)(g * 100);
   o.brg = (float)fmod(atan2(b, c) * 180.0 / M_PI + 360.0, 360.0);
   o.hasBrg = true;
@@ -254,7 +309,12 @@ static Solve solve(const Pt* P, int n, bool haveCur, double curLat, double curLo
   double e = atan2(sqrt(vPerp), g) * 180.0 / M_PI * 1.5;
   o.err = (float)(e > 90 ? 90 : e);
   o.q = (o.err <= 15 && n >= 8) ? 3 : o.err <= 30 ? 2 : 1;
-  return o;
+  if (o.q >= 2) {  // a trustworthy arrow replaces the rough direction
+    gux = ux;
+    guy = uy;
+    hd = true;
+  }
+  return fin();
 }
 
 }  // namespace mst

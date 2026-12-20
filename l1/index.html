@@ -22,8 +22,8 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="hint" data-t="l1intro"><b>USB (computer):</b> connect the Wio Tracker L1 with a USB data cable, press "Connect by USB" and pick the port named "MeshSpamTracker L1". Chrome or Edge on a computer.<br/>
 <b>Bluetooth (Android phone or computer):</b> press "Connect by Bluetooth" here and pick the device named L1-XXXX. With firmware 2.8.3 or newer, Bluetooth is on from power-up. If it is off (older firmware, or switched off in the settings below), press the board's button until the BLUETOOTH screen shows and hold the button 1 second.</div>
 <div class="hint" data-t="btold" style="margin-top:6px">If this board was paired with your phone before (for example as a MeshCore or Meshtastic node), first forget that old pairing in the phone's Bluetooth settings. Otherwise the board is listed under its old name and does not connect.</div>
-<div class="hint" data-t="l1joy" style="margin-top:6px"><b>Buttons:</b> the joystick changes the screen (right or down = next, left or up = back). Holding the joystick press or the side button for 1 second marks a new stop; on the BLUETOOTH screen it switches Bluetooth on or off. Works on the Wio Tracker L1 and L1 Pro.<br/><b>Firmware:</b> <a href="../firmware/MeshSpamTracker-WioTrackerL1-v2.9.0.uf2">download v2.9.0</a>, press reset twice quickly and copy the file onto the USB drive that appears.</div>
-<a href="../img/l1-screens.png"><img alt="" loading="lazy" src="../img/l1-screens.png" style="width:100%;border-radius:10px;margin-top:10px;display:block"/></a><div class="hint" data-t="scr6l" style="margin:4px 0 10px">The six screens. The joystick or a short press of the button moves between them. Simulated, with invented data.</div><div class="hint" style="margin:0 0 10px"><a data-t="scex" href="../screens/" style="color:#8ab4ff">What every line on the screens means</a></div>
+<div class="hint" data-t="l1joy" style="margin-top:6px"><b>Buttons:</b> the joystick changes the screen (right or down = next, left or up = back). Holding the joystick press or the side button for 1 second marks a new stop; on the BLUETOOTH screen it switches Bluetooth on or off. Works on the Wio Tracker L1 and L1 Pro.<br/><b>Firmware:</b> <a href="../firmware/MeshSpamTracker-WioTrackerL1-v3.0.0.uf2">download v3.0.0</a>, press reset twice quickly and copy the file onto the USB drive that appears.</div>
+<a href="../img/l1-screens.png"><img alt="" loading="lazy" src="../img/l1-screens.png" style="width:100%;border-radius:10px;margin-top:10px;display:block"/></a><div class="hint" data-t="scr6l" style="margin:4px 0 10px">The seven screens. The joystick or a short press of the button moves between them. Simulated, with invented data.</div><div class="hint" style="margin:0 0 10px"><a data-t="scex" href="../screens/" style="color:#8ab4ff">What every line on the screens means</a></div>
 <div class="card warn" data-t="s3afea" id="nows" style="display:none">This browser has neither Web Serial nor Web Bluetooth. Use Chrome or Edge on a computer, or Chrome on Android.</div>
 <div class="card warn" data-t="s5c69a" id="nobt" style="display:none">Bluetooth is not available on this page. Chrome only allows it on secure pages. Open it from https://meshspamtracker.org/t114/ in Chrome.</div>
 <div class="card"><button data-t="s23322" id="con" onclick="connect()">Connect by USB</button><button data-t="sbadd4" id="conb" onclick="connectBle()">Connect by Bluetooth</button><button class="g" data-t="s42ae2" disabled="" id="dis" onclick="disconnect()">Disconnect</button>
@@ -81,7 +81,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="hint" data-t="sbc976">Firmware update: the board restarts as a USB drive. Copy the new .uf2 file onto that drive and it restarts by itself. Settings are kept.</div></div>
 <div class="card"><h2 data-t="s41de6">Messages</h2><div id="msg"></div></div>
 <div class="hint" data-t="gcnote" style="text-align:center;opacity:.6">This site counts visits and downloads without cookies and without storing personal data.</div>
-<div class="hint" style="text-align:center;opacity:.6">page build 20 Dec 18:00</div>
+<div class="hint" style="text-align:center;opacity:.6">page build 20 Dec 20:45</div>
 <div id="dlp" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#2563eb;color:#fff;padding:12px 16px;font-weight:600;text-align:center"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -90,7 +90,7 @@ const PRESETS=[['Australia',915.8,250,10,5,2],['Australia (Narrow)',916.575,62.5
 (function(){const sel=$('pre');PRESETS.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=p[0]+' · '+p[1]+' MHz SF'+p[3]+' BW'+p[2]+' CR'+p[4];sel.appendChild(o)})})();
 function usePre(){const i=+$('pre').value;if(i>=0){const p=PRESETS[i];$('freq').value=p[1];$('bw').value=String(p[2]);$('sf').value=String(p[3]);$('cr').value=String(p[4])}}
 const KEYS=['freq','bw','sf','cr','chans','lens','hs','bot','kw','ign','xkey','auto','win','logall','flip','bton','beep','aim'];
-const LATEST='2.9.0';function verLt(a,b){const x=String(a).split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)<(y[i]||0))return true;if((x[i]||0)>(y[i]||0))return false}return false}
+const LATEST='3.0.0';function verLt(a,b){const x=String(a).split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)<(y[i]||0))return true;if((x[i]||0)>(y[i]||0))return false}return false}
 let capSeen=0,capFail=null,port=null,writer=null,reader=null,buf='',cap=null,capName='',capWait=null,lastStatus=null,filled=false,poll=null,dec=new TextDecoder();
 const NUS='6e400001-b5a3-f393-e0a9-e50e24dcca9e',NUS_RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e',NUS_TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 const HAS_SER='serial' in navigator,HAS_BT='bluetooth' in navigator;
@@ -325,7 +325,7 @@ function langApply(code){
 function langSet(code,keep){
  if(keep){try{localStorage.setItem('mst_lang',code)}catch(e){}}
  if(code=='en'){TR={};langApply('en');return}
- fetch('../lang/t114-'+code+'.json?v=12').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
+ fetch('../lang/t114-'+code+'.json?v=13').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
 (function(){const s=$('langsel');for(const c in LNAMES){const o=document.createElement('option');o.value=c;o.textContent=LNAMES[c];s.appendChild(o)}
  s.onchange=()=>langSet(s.value,true);let c='en';const q=/[?&]lang=([a-z]{2})/.exec(location.search);let sv=null;try{sv=localStorage.getItem('mst_lang')}catch(e){}
  if(q&&LNAMES[q[1]])c=q[1];else if(sv&&LNAMES[sv])c=sv;else for(const l of (navigator.languages||[navigator.language||'en'])){const x=String(l).slice(0,2).toLowerCase();if(LNAMES[x]){c=x;break}}

@@ -30,7 +30,7 @@
 
 using namespace Adafruit_LittleFS_Namespace;
 
-#define FW_VERSION "2.9.0"
+#define FW_VERSION "3.0.0"
 #define FW_NAME "MeshSpamTracker"
 
 #ifdef BOARD_WIO_L1
@@ -99,7 +99,7 @@ SX1262 radio = new Module(LORA_NSS, LORA_DIO1, LORA_RST, LORA_BUSY);
 #ifdef BOARD_WIO_L1
 // The screens are laid out for the T114's 240 x 135 colour display. On the L1's 128 x 64 one-colour
 // OLED the same drawing calls go through this wrapper, which scales every coordinate by 64/135 and
-// maps the text sizes (2 -> 1, 7 -> 3), so both boards show the same six screens.
+// maps the text sizes (2 -> 1, 7 -> 3), so both boards show the same seven screens.
 Adafruit_SH1106G oled(128, 64, &Wire, -1);
 struct Scr {
   static int k(int v) { return v >= 0 ? (v * 64 + 67) / 135 : -((-v * 64 + 67) / 135); }
@@ -271,7 +271,7 @@ bool bleOk = false, btOn = false, outBle = false;
 uint32_t btIdleSince = 0;
 char btName[16] = BOARD_NAME;
 
-#define N_SCREENS 6
+#define N_SCREENS 7
 uint8_t screen = 0;
 uint32_t flashUntil = 0;
 char flashMsg[22] = "";
@@ -895,6 +895,15 @@ void noteDirect(int16_t rssi, bool bot) {
   // "getting warmer" beep: the stronger the direct signal, the higher the note
   if (cfg.logAll & 2) tone(BUZZER_PIN, (unsigned)map(constrain(rssi, -120, -50), -120, -50, 500, 3200), 70);
 #endif
+  // a glance is enough while driving: the screen says so and the light stays on longer for a new best
+  bool newBest = rssi > dirBest;
+  snprintf(flashMsg, sizeof(flashMsg), "%s %d", newBest ? "BEST" : "DIRECT", rssi);
+  flashUntil = millis() + (newBest ? 2500 : 1500);
+  digitalWrite(LED_GRN, LED_ON);
+  ledOffAt = millis() + (newBest ? 3000 : 800);
+#ifdef BOARD_WIO_L1
+  if (newBest && dirCount && (cfg.logAll & 2)) tone(BUZZER_PIN, 3400, 350);
+#endif
   float d = dirCount ? (float)rssi - dirEma : 0;
   dirTrend = d >= 2 ? 1 : d <= -2 ? -1 : 0;
   dirEma = dirCount ? 0.6f * dirEma + 0.4f * rssi : rssi;
@@ -1389,6 +1398,18 @@ void navCompute() {
     if (selPts[i].flags & 1) selPts[k++] = selPts[i];
   n = k;
   sol = mst::solve(selPts, n, gpsFresh(), gps.lat, gps.lon);
+  // tell a listening phone when the point to try next moves (and again every 30 s)
+  static double nxLat = 0, nxLon = 0;
+  static int nxKind = -1;
+  static uint32_t nxAt = 0;
+  if (live && sol.hasPos && (sol.nextKind != nxKind || mst::distM(nxLat, nxLon, sol.nextLat, sol.nextLon) > 10 || now - nxAt > 30000UL)) {
+    nxLat = sol.nextLat;
+    nxLon = sol.nextLon;
+    nxKind = sol.nextKind;
+    nxAt = now;
+    liveOut(String("#NX ") + String(sol.nextLat, 6) + "," + String(sol.nextLon, 6) + "," + sol.nextKind + "," + (int)lroundf(sol.bestV) + "," + sol.n + "," +
+            String(sol.bestLat, 6) + "," + String(sol.bestLon, 6) + "\n");
+  }
 }
 
 // ---------------- Screen ----------------
@@ -1461,7 +1482,7 @@ void header(const char* title) {
 
 void drawBig(bool dirNow) {
   char l[32];
-  header("SIGNAL 2/6");
+  header("SIGNAL 2/7");
   if (!dirNow && !lastSpamMs) {
     L(3, "waiting for spam...", C_GREY);
     return;
@@ -1490,7 +1511,7 @@ void drawCompass() {
   char l[32];
   int crs = gpsCourse();
   bool rel = crs >= 0;
-  header(rel ? "UP=AHEAD 3/6" : "UP=NORTH 3/6");
+  header(rel ? "UP=AHEAD 3/7" : "UP=NORTH 3/7");
   const int cx = 60, cy = 77, r = 54;
   cv.drawCircle(cx, cy, r, C_GREY);
   cv.drawCircle(cx, cy, r - 1, C_GREY);
@@ -1527,7 +1548,7 @@ void drawCompass() {
     if (sol.n >= 6) T(tx0, ROW(2), "out more", C_GREY, 2);
     else if (solAll > sol.n && sol.n == 0) {  // only relayed signal so far: no arrow on purpose
       T(tx0, ROW(2), "relayed", C_ORANGE, 2);
-      T(tx0, ROW(3), "only:", C_ORANGE, 2);
+      if (!aimVal()) T(tx0, ROW(3), "only:", C_ORANGE, 2);
       T(tx0, ROW(4), "no arrow", C_ORANGE, 2);
       T(tx0, ROW(5), "keep on", C_GREY, 2);
     } else T(tx0, ROW(2), "keep on", C_GREY, 2);
@@ -1541,7 +1562,7 @@ void drawCompass() {
     else snprintf(l, sizeof(l), "%ldm %s", (long)sol.bestDist, dirName8((int)sol.bestBrg));
     T(tx0, ROW(5), l, C_CYAN, 2);
   }
-  if (aimVal() && (sol.hasBrg || sol.n > 0 || solAll == 0)) {
+  if (aimVal()) {
     if (aimVal() == 1) snprintf(l, sizeof(l), "aim bot");
     else if (aimVal() == 2) snprintf(l, sizeof(l), "aim spam");
     else snprintf(l, sizeof(l), "aim %d", aimVal());
@@ -1551,9 +1572,65 @@ void drawCompass() {
   T(tx0, ROW(6), l, C_GREY, 2);
 }
 
+// One instruction for the road: where to go next, worked out from the direct readings so far.
+void drawGuide() {
+  char l[32];
+  header("GUIDE 4/7");
+  if (!gpsAlive() || !gpsFresh()) {
+    L(1, gpsAlive() ? "waiting for GPS fix" : "no data from the GPS", C_ORANGE);
+    if (sol.hasPos) {
+      L(3, "strongest spot:", C_CYAN);
+      snprintf(l, sizeof(l), "%.5f %.5f", sol.bestLat, sol.bestLon);
+      L(4, l, C_WHITE);
+    }
+    return;
+  }
+  if (!sol.hasPos || !sol.hasNext) {
+    L(1, "NO DIRECT SIGNAL YET", C_ORANGE);
+    L(3, solAll ? "only relayed copies" : "nothing heard yet", C_WHITE);
+    L(4, "here: keep moving", C_WHITE);
+    snprintf(l, sizeof(l), "heard %d  direct 0", solAll);
+    L(6, l, C_GREY);
+    return;
+  }
+  bool here = sol.nextDist <= 40;
+  bool fresh = lastDirMs && millis() - lastDirMs < 90000UL;
+  if (here) L(1, sol.nextKind == 2 ? "AT THE POINT: wait" : "AT STRONGEST SPOT", C_GREEN);
+  else if (sol.nextKind == 2) L(1, fresh && dirTrend > 0 ? "STRONGER: GO ON TO" : "GO TO NEXT POINT", C_GREEN);
+  else L(1, fresh && dirTrend < 0 ? "WEAKER: GO BACK TO" : "GO TO STRONGEST", C_CYAN);
+  uint16_t col = sol.nextKind == 2 ? C_GREEN : C_CYAN;
+  if (sol.nextDist < 9950) snprintf(l, sizeof(l), "%ldm", (long)(lroundf(sol.nextDist / 10) * 10));
+  else snprintf(l, sizeof(l), "%ldkm", (long)lroundf(sol.nextDist / 1000));
+  T(0, 44, here ? "HERE" : l, col, 7);
+  // arrow: up = ahead when moving, else up = north
+  int crs = gpsCourse();
+  const int cx = 208, cy = 68, r = 24;
+  cv.drawCircle(cx, cy, r, C_GREY);
+  if (!here) {
+    float a = (sol.nextBrg - (crs >= 0 ? crs : 0)) * DEG_TO_RAD;
+    // a slim arrow: point on the rim, short barbs, and a tail through the centre
+    int tx = cx + (int)(sinf(a) * (r - 3)), ty = cy - (int)(cosf(a) * (r - 3));
+    int bx = cx - (int)(sinf(a) * (r - 6)), by = cy + (int)(cosf(a) * (r - 6));
+    float a1 = a + 0.9f, a2 = a - 0.9f;
+    cv.fillTriangle(tx, ty, cx + (int)(sinf(a1) * (r / 2)), cy - (int)(cosf(a1) * (r / 2)), cx + (int)(sinf(a2) * (r / 2)), cy - (int)(cosf(a2) * (r / 2)), col);
+    for (int d = -1; d <= 1; d++) {
+      cv.drawLine(bx + d, by, tx + d, ty, col);
+      cv.drawLine(bx, by + d, tx, ty + d, col);
+    }
+  } else cv.fillCircle(cx, cy, 6, col);
+  snprintf(l, sizeof(l), "%s %s", dirName8((int)sol.nextBrg), crs >= 0 ? "^=ahead" : "^=north");
+  T(120, ROW(5), here ? "" : l, C_GREY, 2);
+  snprintf(l, sizeof(l), "%.5f", sol.nextLat);
+  T(0, ROW(5), l, C_WHITE, 2);
+  snprintf(l, sizeof(l), "%.5f", sol.nextLon);
+  T(0, ROW(6), l, C_WHITE, 2);
+  snprintf(l, sizeof(l), "%ddB n%d", (int)lroundf(sol.bestV), sol.n);
+  T(120, ROW(6), l, C_GREY, 2);
+}
+
 void drawGps() {
   char l[32];
-  header("GPS 4/6");
+  header("GPS 5/7");
   if (!gpsAlive()) {
     bool any = gpsBytesA + gpsBytesB > 0;
     L(1, any ? "GPS data unreadable" : "no data from the GPS", C_RED);
@@ -1592,7 +1669,7 @@ void drawGps() {
 
 void drawHops() {
   char l[32];
-  header("REPEATERS 5/6");
+  header("REPEATERS 6/7");
   static bool used[256];
   memset(used, 0, sizeof(used));
   int row = 0;
@@ -1671,14 +1748,24 @@ void drawScreen() {
     L(2, l, C_RED);
     L(3, "check the settings", C_WHITE);
   } else if (flashUntil && millis() < flashUntil) {
-    T((240 - (int)strlen(flashMsg) * 18) / 2, 56, flashMsg, C_GREEN, 3);
+    // words on top, the number big underneath, so it reads at a glance
+    const char* sp = strrchr(flashMsg, ' ');
+    if (sp && strlen(sp + 1) <= 5) {
+      char w[22];
+      size_t wl = (size_t)(sp - flashMsg);
+      memcpy(w, flashMsg, wl);
+      w[wl] = 0;
+      T((240 - (int)wl * 18) / 2, 22, w, C_GREEN, 3);
+      T((240 - (int)strlen(sp + 1) * 42) / 2, 58, sp + 1, C_GREEN, 7);
+    } else T((240 - (int)strlen(flashMsg) * 18) / 2, 56, flashMsg, C_GREEN, 3);
   } else {
     bool dirNow = lastDirMs && millis() - lastDirMs < 90000UL;
     if (screen == 1 || (screen == 0 && dirNow)) drawBig(dirNow);
     else if (screen == 2) drawCompass();
-    else if (screen == 3) drawGps();
-    else if (screen == 4) drawHops();
-    else if (screen == 5) drawBt();
+    else if (screen == 3) drawGuide();
+    else if (screen == 4) drawGps();
+    else if (screen == 5) drawHops();
+    else if (screen == 6) drawBt();
     else drawMain();
   }
   pushScreen();
@@ -1724,7 +1811,7 @@ void btTick() {
 
 void drawBt() {
   char l[32];
-  header("BLUETOOTH 6/6");
+  header("BLUETOOTH 7/7");
   if (!bleOk) {
     L(2, "Bluetooth failed to", C_RED);
     L(3, "start on this board", C_RED);
@@ -2234,7 +2321,7 @@ void loop() {
     btnDownAt = millis();
     btnFired = false;
   }
-  if (down && !btnFired && millis() - btnDownAt > 1000 && screen == 5) {
+  if (down && !btnFired && millis() - btnDownAt > 1000 && screen == 6) {
     btnFired = true;
     btSet(!btOn);
     lastDraw = 0;

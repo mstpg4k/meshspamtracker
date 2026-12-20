@@ -14,4 +14,4 @@ The variant files and the linker script come from the MeshCore project (MIT lice
 
 Pins used: LoRa CS 4, DIO1 1, reset 2, busy 3, receive switch 5; OLED SH1106 at I2C address 0x3D; GPS on Serial1 (receive pin 7), wake pin 0; battery ADC pin 16 with enable pin 30; user button 13; joystick 25 to 29; LED 11.
 
-First run on a real L1 Pro (18 Dec 2026): screen, radio reception on 869 MHz, GPS fix, battery reading, button and the six screens work. Bluetooth and downloads not yet confirmed on this board.
+First run on a real L1 Pro (18 Dec 2026): screen, radio reception on 869 MHz, GPS fix, battery reading, button, joystick, the screens, Bluetooth, the live map and downloads work.
