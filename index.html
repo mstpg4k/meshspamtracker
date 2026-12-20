@@ -67,7 +67,7 @@
 <tr><td data-t="cade2c">Position for the map</td><td data-t="2c6611">From the phone while its page is open</td><td data-t="v4pos">GPS module on the board, phone can stay in the pocket</td><td data-t="3c2ed2">Built-in GPS, phone can stay in the pocket</td><td data-t="3c2ed2">Built-in GPS, phone can stay in the pocket</td></tr>
 <tr><td data-t="fc1e11">Packet log</td><td data-t="fdb4d7">Large, kept in flash</td><td data-t="fdb4d7">Large, kept in flash</td><td data-t="ed9cdb">Smaller, tracked messages only by default</td><td data-t="ed9cdb">Smaller, tracked messages only by default</td></tr>
 <tr><td data-t="41ec5c">Battery life</td><td data-t="2d4afd">Shorter (Wi-Fi)</td><td data-t="2d4afd">Shorter (Wi-Fi)</td><td data-t="48c73a">Longer</td><td data-t="48c73a">Longer</td></tr>
-<tr><td data-t="641877">Maturity</td><td data-t="c8bc77">More field use</td><td data-t="v4mat">Newest; first tests on a real board passed</td><td data-t="a885c8">Newer; Bluetooth and live map are fresh</td><td data-t="l1mat">Newest; first tests on a real board passed. 868/915 MHz only</td></tr></table></div>
+<tr><td data-t="641877">Maturity</td><td data-t="c8bc77">More field use</td><td data-t="v4mat">Newest; used on real field drives</td><td data-t="a885c8">Many hours of field use</td><td data-t="l1mat">Many hours of field use. 868/915 MHz only</td></tr></table></div>
 <p data-t="15d8b1" style="color:var(--dim);font-size:15px">Boards for 433 MHz and for 868/915 MHz are different hardware. Buy the one for your network's band, with an antenna for that band.</p>
 <h2 data-t="c20c35" id="downloads">Downloads</h2>
 <table><tr><th data-t="0b2791">File</th><th data-t="ad8783">Use</th></tr>
@@ -76,13 +76,13 @@
 <tr><td data-t="v4dl"><a href="firmware/MeshSpamTracker-HeltecV4-v3.0.0.bin">Heltec V4 v3.0.0, full image</a></td><td data-t="9687ac">First install by USB at address 0x0, for any ESP flashing tool</td></tr>
 <tr><td data-t="v4up"><a href="firmware/MeshSpamTracker-HeltecV4-v3.0.0-update.bin">Heltec V4 v3.0.0, update</a></td><td data-t="c93206">Update from the board's own page at <code>/update</code>, keeps settings</td></tr>
 <tr><td data-t="4b7b82"><a href="firmware/MeshSpamTracker-HeltecT114-v3.0.0.uf2">Heltec T114 v3.0.0</a></td><td data-t="000a86">Copy onto the board's USB drive</td></tr>
-<tr><td data-t="l1dl"><a href="firmware/MeshSpamTracker-WioTrackerL1-v3.0.0.uf2">Seeed Wio Tracker L1 / L1 Pro v3.0.0</a></td><td data-t="l1use">Copy onto the board's USB drive (press reset twice quickly). New: first tests on a real board passed (screen, radio, GPS, buttons). Set it up on the <a href="l1/">L1 page</a>.</td></tr>
+<tr><td data-t="l1dl"><a href="firmware/MeshSpamTracker-WioTrackerL1-v3.0.0.uf2">Seeed Wio Tracker L1 / L1 Pro v3.0.0</a></td><td data-t="l1use">Copy onto the board's USB drive (press reset twice quickly). Set it up on the <a href="l1/">L1 page</a>.</td></tr>
 <tr><td data-t="1c17cb"><a href="https://github.com/mstpg4k/meshspamtracker/tree/main/source">Source code</a></td><td data-t="b5af08">Read it, build it, improve it</td></tr></table>
 <p style="font-size:15px"><a data-t="mplink" href="map/">Combine the files from several boards or drives on one map</a></p>
 <p style="font-size:15px"><a data-t="chl" href="changelog.html">See what changed in each version</a></p>
 <h2 data-t="ec53a8">Status</h2>
-<p data-t="46de20">This is a young project, built and tested while tracking real spam on a live network. All three boards have been used on real field drives: the Heltec V3, the Heltec T114 and the Seeed Wio Tracker L1. Receiving, GPS, stops, Bluetooth, the live map, the downloads and the map page are confirmed on real hardware. What still needs more hours is the last step: readings taken close to a sender. Reports of what works and what does not are welcome through the <a href="https://github.com/mstpg4k/meshspamtracker/issues">issue tracker</a>.</p>
-<p data-t="st4">The Heltec V4 is confirmed on a real board (receiving, GPS, battery, update from the phone); its first field drive is still to come.</p>
+<p data-t="46de20">This is a young project, built and tested while tracking real spam on a live network. All four boards have many hours of real field drives behind them: the Heltec V3, the Heltec V4, the Heltec T114 and the Seeed Wio Tracker L1. Receiving, GPS, stops, Bluetooth, the live map, the downloads and the map page are confirmed on real hardware. What still needs more hours is the last step: readings taken close to a sender, and the guide that points to the next place to listen. Reports of what works and what does not are welcome through the <a href="https://github.com/mstpg4k/meshspamtracker/issues">issue tracker</a>.</p>
+<p data-t="st4">The Heltec V4 is the newest board. Receiving, GPS, battery and the update from the phone are confirmed, and it has been used on long field drives.</p>
 <h2 data-t="shh">Share</h2>
 <p data-t="shp">Know a community with a spam problem? Send them the link. These files are free to use in a post, a group or a newsletter.</p>
 <video controls preload="none" poster="img/og.png" src="img/meshspamtracker-demo.mp4" style="width:100%;max-width:640px;border-radius:8px;border:1px solid #2a313c;display:block"></video>
@@ -92,6 +92,6 @@
 </div>
 <footer><div class="wrap" data-t="6149d7">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project or with Heltec. It only receives; use it within the radio and privacy rules of your country.</div><div class="wrap" style="margin-top:6px"><span data-t="lic">Open source under the MIT licence.</span> <a href="https://github.com/mstpg4k/meshspamtracker">GitHub</a></div><div class="wrap" data-t="gcnote" style="margin-top:6px">This site counts visits and downloads without cookies and without storing personal data.</div></footer>
 <script src="install/install-button.js" type="module"></script>
-<script src="lang.js?v=30"></script>
+<script src="lang.js?v=32"></script>
 <script src="stats.js?v=2"></script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
