@@ -152,5 +152,21 @@
 "mpnav": "Karte",
 "c20c35": "Downloads",
 "saim": "Kompass und direkte Messwerte folgen (Firmware 2.9.0 oder neuer)",
-"saimh": "0 = alle verfolgten Nachrichten. 1 = nur Bot-Nachrichten. 2 = nur Spam. Oder eine Nachrichtenlänge aus Ihrer Liste oben (zum Beispiel 64): dann zählt nur Spam mit dieser Länge. Nützlich, wenn zwei Sender unterschiedliche Längen senden, damit der Pfeil einem von ihnen folgt."
+"saimh": "0 = alle verfolgten Nachrichten. 1 = nur Bot-Nachrichten. 2 = nur Spam. Oder eine Nachrichtenlänge aus Ihrer Liste oben (zum Beispiel 64): dann zählt nur Spam mit dieser Länge. Nützlich, wenn zwei Sender unterschiedliche Längen senden, damit der Pfeil einem von ihnen folgt.",
+"You are at the point": "Sie sind am Punkt",
+"Next point: {0} m {1}": "Nächster Punkt: {0} m {1}",
+"Go to the strongest spot: {0} m {1}": "Zur stärksten Stelle: {0} m {1}",
+"Go there (Google Maps)": "Dorthin (Google Maps)",
+"Direct signal, minus {0}": "Direktes Signal, minus {0}",
+", strongest so far": ", bisher das stärkste",
+"Next point, {0} metres, direction {1}": "Nächster Punkt, {0} Meter, Richtung {1}",
+"Go back to the strongest spot, {0} metres, direction {1}": "Zurück zur stärksten Stelle, {0} Meter, Richtung {1}",
+"north": "Norden",
+"north-east": "Nordosten",
+"east": "Osten",
+"south-east": "Südosten",
+"south": "Süden",
+"south-west": "Südwesten",
+"west": "Westen",
+"north-west": "Nordwesten"
 }

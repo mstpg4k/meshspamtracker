@@ -152,5 +152,21 @@
 "mpnav": "Mapa",
 "c20c35": "Descargas",
 "saim": "A bússola e as leituras diretas seguem (firmware 2.9.0 ou mais recente)",
-"saimh": "0 = todas as mensagens seguidas. 1 = só as publicações do bot. 2 = só spam. Ou um comprimento de mensagem da sua lista acima (por exemplo 64): nesse caso só conta o spam com esse comprimento. Use quando dois emissores enviam comprimentos diferentes, para a seta seguir um deles."
+"saimh": "0 = todas as mensagens seguidas. 1 = só as publicações do bot. 2 = só spam. Ou um comprimento de mensagem da sua lista acima (por exemplo 64): nesse caso só conta o spam com esse comprimento. Use quando dois emissores enviam comprimentos diferentes, para a seta seguir um deles.",
+"You are at the point": "Está no ponto",
+"Next point: {0} m {1}": "Ponto seguinte: {0} m {1}",
+"Go to the strongest spot: {0} m {1}": "Vá ao local mais forte: {0} m {1}",
+"Go there (Google Maps)": "Ir para lá (Google Maps)",
+"Direct signal, minus {0}": "Sinal direto, menos {0}",
+", strongest so far": ", o mais forte até agora",
+"Next point, {0} metres, direction {1}": "Ponto seguinte, {0} metros, direção {1}",
+"Go back to the strongest spot, {0} metres, direction {1}": "Volte ao local mais forte, {0} metros, direção {1}",
+"north": "norte",
+"north-east": "nordeste",
+"east": "este",
+"south-east": "sudeste",
+"south": "sul",
+"south-west": "sudoeste",
+"west": "oeste",
+"north-west": "noroeste"
 }

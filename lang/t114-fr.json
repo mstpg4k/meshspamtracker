@@ -152,5 +152,21 @@
 "mpnav": "Carte",
 "c20c35": "Téléchargements",
 "saim": "La boussole et les lectures directes suivent (firmware 2.9.0 ou plus récent)",
-"saimh": "0 = tous les messages suivis. 1 = seulement les messages du bot. 2 = seulement le spam. Ou une longueur de message de votre liste ci-dessus (par exemple 64) : seul le spam de cette longueur compte alors. À utiliser quand deux émetteurs envoient des longueurs différentes, pour que la flèche suive l'un d'eux."
+"saimh": "0 = tous les messages suivis. 1 = seulement les messages du bot. 2 = seulement le spam. Ou une longueur de message de votre liste ci-dessus (par exemple 64) : seul le spam de cette longueur compte alors. À utiliser quand deux émetteurs envoient des longueurs différentes, pour que la flèche suive l'un d'eux.",
+"You are at the point": "Vous êtes au point",
+"Next point: {0} m {1}": "Point suivant : {0} m {1}",
+"Go to the strongest spot: {0} m {1}": "Allez au point le plus fort : {0} m {1}",
+"Go there (Google Maps)": "Y aller (Google Maps)",
+"Direct signal, minus {0}": "Signal direct, moins {0}",
+", strongest so far": ", le plus fort jusqu'ici",
+"Next point, {0} metres, direction {1}": "Point suivant, {0} mètres, direction {1}",
+"Go back to the strongest spot, {0} metres, direction {1}": "Retournez au point le plus fort, {0} mètres, direction {1}",
+"north": "nord",
+"north-east": "nord-est",
+"east": "est",
+"south-east": "sud-est",
+"south": "sud",
+"south-west": "sud-ouest",
+"west": "ouest",
+"north-west": "nord-ouest"
 }

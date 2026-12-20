@@ -34,6 +34,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <button class="g" id="fol" onclick="mapFollow()">Following me</button>
 <button class="g" id="snd" onclick="sndToggle()">Sound: off</button>
 <div class="hint" data-t="sb1bad" id="lvi">Needs firmware 2.8.0. Each new spam or bot message appears as a dot where the board received it.</div>
+<div id="nxb" style="display:none;margin-top:8px;padding:10px;border-radius:8px;background:#0d2a12;border:1px solid #2c6b36"><div id="nxt" style="font-size:20px;font-weight:700"></div><div class="hint" id="nxc"></div><a id="nxl" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;padding:8px 12px;border-radius:6px;background:#e8710a;color:#000;font-weight:700;text-decoration:none">Go there (Google Maps)</a></div>
 <canvas id="map" style="width:100%;height:60vh;margin-top:8px;border-radius:8px;background:#0b0f14;touch-action:none;display:block"></canvas>
 <div class="hint" data-t="sc49ff"><span style="color:#39f">●</span> below −110  <span style="color:#3dd">●</span> −110  <span style="color:#ee3">●</span> −100  <span style="color:#f93">●</span> −90  <span style="color:#f33">●</span> −80 dBm or better. Big dot with a white ring = heard directly. Square = bot. White line = your path. Star = strongest reading.<br/>Background map © OpenStreetMap contributors (needs mobile data; the dots work without it). The dots show where you were, not where the sender is.</div></div>
 <div class="card"><h2 data-t="s1f32d">Radio</h2>
@@ -79,7 +80,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="hint" data-t="sbc976">Firmware update: the board restarts as a USB drive. Copy the new .uf2 file onto that drive and it restarts by itself. Settings are kept.</div></div>
 <div class="card"><h2 data-t="s41de6">Messages</h2><div id="msg"></div></div>
 <div class="hint" data-t="gcnote" style="text-align:center;opacity:.6">This site counts visits and downloads without cookies and without storing personal data.</div>
-<div class="hint" style="text-align:center;opacity:.6">page build 20 Dec 15:40</div>
+<div class="hint" style="text-align:center;opacity:.6">page build 20 Dec 18:00</div>
 <div id="dlp" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#2563eb;color:#fff;padding:12px 16px;font-weight:600;text-align:center"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -151,6 +152,7 @@ async function readLoop(){
 function onLine(l){
  if(l.startsWith('#RD ')){onRd(l.slice(4));return}
  if(l.startsWith('#POS ')){onPos(l.slice(5));return}
+ if(l.startsWith('#NX ')){onNx(l.slice(4));return}
  if(l.startsWith('#UD ')){const hh=l.slice(4).trim();for(const p of LV.P)if(p.h===hh)p.d=false;liveInfo();mapDraw();return}
  if(cap!==null){capSeen=Date.now();if(l==='#END '+capName){const c=cap;cap=null;if(capWait)capWait(c);capWait=null}else cap.push(l);return}
  if(l.startsWith('#BEGIN ')){capName=l.slice(7);cap=[];return}
@@ -225,12 +227,28 @@ function liveBest(){let b=null;for(const p of LV.P)if(!b||p.r>b.r||(p.r==b.r&&p.
 let SND=false,ACX=null;
 function sndToggle(){SND=!SND;$('snd').textContent=T(SND?'Sound: on':'Sound: off');if(SND){try{ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();ACX.resume()}catch(e){}log(T('Sound on: each message heard directly beeps and vibrates. A higher note means a stronger signal.'));sndBeep(-80)}}
 function sndBeep(r){if(!SND)return;try{if(navigator.vibrate)navigator.vibrate(60)}catch(e){}if(!ACX)return;try{const f=400+Math.max(0,Math.min(1,(r+120)/70))*1800,o=ACX.createOscillator(),g=ACX.createGain(),t=ACX.currentTime;o.frequency.value=f;g.gain.setValueAtTime(0.25,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.18);o.connect(g);g.connect(ACX.destination);o.start(t);o.stop(t+0.2)}catch(e){}}
-function onRd(t){const c=t.split(',');if(c.length<8)return;const r=+c[1];if(!isFinite(r))return;if(c[4]=='1')sndBeep(r);LV.lastAt=Date.now();LV.last={r,b:c[3]=='1',d:c[4]=='1'};
+// guide (firmware 3.0.0): the board sends the point to try next; with Sound on the phone also says it
+let NX=null,NXS=null,NXT=0,NXB=-999;
+const DN8=['N','NE','E','SE','S','SW','W','NW'],DW8=['north','north-east','east','south-east','south','south-west','west','north-west'];
+function say(t,now){if(!SND||!window.speechSynthesis)return;try{const u=new SpeechSynthesisUtterance(t);u.lang=document.documentElement.lang||'en';if(now)speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function onNx(t){const c=t.split(',');const la=+c[0],lo=+c[1];if(c.length<5||c[0]===''||!isFinite(la)||!isFinite(lo))return;NX={la,lo,k:+c[2],best:+c[3],n:+c[4]};nxDraw()}
+function nxDraw(){if(!NX)return;$('nxb').style.display='';const me=LV.me,d=me?distM(me.la,me.lo,NX.la,NX.lo):null;
+ let i=0;if(me){const p=Math.PI/180,x=(NX.lo-me.lo)*Math.cos((me.la+NX.la)/2*p),y=NX.la-me.la;i=Math.round(((Math.atan2(x,y)/p+360)%360)/45)%8}
+ const rd=d==null?0:d<1000?Math.round(d/10)*10:Math.round(d/100)*100;
+ $('nxt').textContent=d==null?NX.la.toFixed(5)+', '+NX.lo.toFixed(5):d<40?T('You are at the point'):T(NX.k==2?'Next point: {0} m {1}':'Go to the strongest spot: {0} m {1}',rd,DN8[i]);
+ $('nxc').textContent=NX.la.toFixed(5)+', '+NX.lo.toFixed(5)+' · '+T('Strongest: {0} dBm',NX.best)+' · '+NX.n;
+ $('nxl').textContent=T('Go there (Google Maps)');$('nxl').href='https://www.google.com/maps/dir/?api=1&destination='+NX.la.toFixed(6)+','+NX.lo.toFixed(6)+'&travelmode=driving';
+ if(d==null)return;
+ const moved=!NXS||NXS.k!=NX.k||distM(NXS.la,NXS.lo,NX.la,NX.lo)>30,away=NXS&&d>NXS.d+200;
+ if((moved||away)&&Date.now()-NXT>15000){NXS={la:NX.la,lo:NX.lo,k:NX.k,d};NXT=Date.now();
+  if(d>=40)say(T(NX.k==2?'Next point, {0} metres, direction {1}':'Go back to the strongest spot, {0} metres, direction {1}',rd,T(DW8[i])))}
+ else if(NXS&&d<NXS.d)NXS.d=d}
+function onRd(t){const c=t.split(',');if(c.length<8)return;const r=+c[1];if(!isFinite(r))return;if(c[4]=='1'){sndBeep(r);const nb=r>NXB;if(nb)NXB=r;say(T('Direct signal, minus {0}',Math.abs(r))+(nb?T(', strongest so far'):''),1)}LV.lastAt=Date.now();LV.last={r,b:c[3]=='1',d:c[4]=='1'};
  if(c[6]===''||c[7]===''){LV.noGps++}else{const la=+c[6],lo=+c[7];if(isFinite(la)&&isFinite(lo)){LV.P.push({la,lo,r,b:c[3]=='1',d:c[4]=='1',t:c[0],h:c[8]||''});if(LV.P.length>5000)LV.P.shift();if(!LV.me)LV.me={la,lo,c:-1}}}
  liveInfo();mapDraw()}
 function onPos(t){const c=t.split(',');const la=+c[0],lo=+c[1];if(c.length<2||!isFinite(la)||!isFinite(lo)||c[0]==='')return;LV.me={la,lo,c:c.length>3?+c[3]:-1};
  const q=LV.trk[LV.trk.length-1];if(!q||distM(q[0],q[1],la,lo)>5){LV.trk.push([la,lo]);if(LV.trk.length>5000)LV.trk.shift()}
- liveInfo();mapDraw()}
+ liveInfo();mapDraw();nxDraw()}
 function liveInfo(){const b=liveBest(),e=[];
  if(!LV.on&&!LV.P.length){return}
  if(LV.last)e.push(T('Last: {0} dBm',LV.last.r)+' '+(LV.last.b?'bot ':'')+(LV.last.d?T('direct'):T('relayed'))+(LV.lastAt?', '+T('{0} s ago',Math.round((Date.now()-LV.lastAt)/1000)):''));
@@ -306,7 +324,7 @@ function langApply(code){
 function langSet(code,keep){
  if(keep){try{localStorage.setItem('mst_lang',code)}catch(e){}}
  if(code=='en'){TR={};langApply('en');return}
- fetch('../lang/t114-'+code+'.json?v=11').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
+ fetch('../lang/t114-'+code+'.json?v=12').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
 (function(){const s=$('langsel');for(const c in LNAMES){const o=document.createElement('option');o.value=c;o.textContent=LNAMES[c];s.appendChild(o)}
  s.onchange=()=>langSet(s.value,true);let c='en';const q=/[?&]lang=([a-z]{2})/.exec(location.search);let sv=null;try{sv=localStorage.getItem('mst_lang')}catch(e){}
  if(q&&LNAMES[q[1]])c=q[1];else if(sv&&LNAMES[sv])c=sv;else for(const l of (navigator.languages||[navigator.language||'en'])){const x=String(l).slice(0,2).toLowerCase();if(LNAMES[x]){c=x;break}}

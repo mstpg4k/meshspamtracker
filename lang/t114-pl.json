@@ -152,5 +152,21 @@
 "mpnav": "Mapa",
 "c20c35": "Pliki",
 "saim": "Kompas i odczyty bezpośrednie śledzą (firmware 2.9.0 lub nowszy)",
-"saimh": "0 = wszystkie śledzone wiadomości. 1 = tylko wpisy bota. 2 = tylko spam. Albo jedna długość wiadomości z listy powyżej (na przykład 64): wtedy liczy się tylko spam o tej długości. Przydatne, gdy dwa nadajniki wysyłają różne długości, aby strzałka podążała za jednym z nich."
+"saimh": "0 = wszystkie śledzone wiadomości. 1 = tylko wpisy bota. 2 = tylko spam. Albo jedna długość wiadomości z listy powyżej (na przykład 64): wtedy liczy się tylko spam o tej długości. Przydatne, gdy dwa nadajniki wysyłają różne długości, aby strzałka podążała za jednym z nich.",
+"You are at the point": "Jesteś w punkcie",
+"Next point: {0} m {1}": "Następny punkt: {0} m {1}",
+"Go to the strongest spot: {0} m {1}": "Jedź do najsilniejszego miejsca: {0} m {1}",
+"Go there (Google Maps)": "Jedź tam (Google Maps)",
+"Direct signal, minus {0}": "Sygnał bezpośredni, minus {0}",
+", strongest so far": ", najsilniejszy do tej pory",
+"Next point, {0} metres, direction {1}": "Następny punkt, {0} metrów, kierunek {1}",
+"Go back to the strongest spot, {0} metres, direction {1}": "Wróć do najsilniejszego miejsca, {0} metrów, kierunek {1}",
+"north": "północ",
+"north-east": "północny wschód",
+"east": "wschód",
+"south-east": "południowy wschód",
+"south": "południe",
+"south-west": "południowy zachód",
+"west": "zachód",
+"north-west": "północny zachód"
 }

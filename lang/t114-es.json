@@ -152,5 +152,21 @@
 "mpnav": "Mapa",
 "c20c35": "Descargas",
 "saim": "La brújula y las lecturas directas siguen (firmware 2.9.0 o más reciente)",
-"saimh": "0 = todos los mensajes seguidos. 1 = solo las publicaciones del bot. 2 = solo spam. O una longitud de mensaje de su lista de arriba (por ejemplo 64): entonces solo cuenta el spam de esa longitud. Úselo cuando dos emisores envían longitudes distintas, para que la flecha siga a uno de ellos."
+"saimh": "0 = todos los mensajes seguidos. 1 = solo las publicaciones del bot. 2 = solo spam. O una longitud de mensaje de su lista de arriba (por ejemplo 64): entonces solo cuenta el spam de esa longitud. Úselo cuando dos emisores envían longitudes distintas, para que la flecha siga a uno de ellos.",
+"You are at the point": "Estás en el punto",
+"Next point: {0} m {1}": "Punto siguiente: {0} m {1}",
+"Go to the strongest spot: {0} m {1}": "Ve al lugar más fuerte: {0} m {1}",
+"Go there (Google Maps)": "Ir allí (Google Maps)",
+"Direct signal, minus {0}": "Señal directa, menos {0}",
+", strongest so far": ", la más fuerte hasta ahora",
+"Next point, {0} metres, direction {1}": "Punto siguiente, {0} metros, dirección {1}",
+"Go back to the strongest spot, {0} metres, direction {1}": "Vuelve al lugar más fuerte, {0} metros, dirección {1}",
+"north": "norte",
+"north-east": "noreste",
+"east": "este",
+"south-east": "sureste",
+"south": "sur",
+"south-west": "suroeste",
+"west": "oeste",
+"north-west": "noroeste"
 }
