@@ -80,7 +80,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="hint" data-t="sbc976">Firmware update: the board restarts as a USB drive. Copy the new .uf2 file onto that drive and it restarts by itself. Settings are kept.</div></div>
 <div class="card"><h2 data-t="s41de6">Messages</h2><div id="msg"></div></div>
 <div class="hint" data-t="gcnote" style="text-align:center;opacity:.6">This site counts visits and downloads without cookies and without storing personal data.</div>
-<div class="hint" style="text-align:center;opacity:.6">page build 20 Dec 20:45</div>
+<div class="hint" style="text-align:center;opacity:.6">page build 20 Dec 21:45</div>
 <div id="dlp" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#2563eb;color:#fff;padding:12px 16px;font-weight:600;text-align:center"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -184,14 +184,16 @@ function fetchLines(what){return new Promise((res,rej)=>{if(cap||capWait){log(T(
  capTick=setInterval(()=>{dlp(T('Downloading... {0} lines',cap?cap.length:0));if(cap&&brx)$('st').textContent=T('Downloading by Bluetooth... {0} lines',cap.length);
   if(Date.now()-capSeen>30000){clearInterval(capTick);capWait=null;cap=null;dlp('');log(T('No answer from the board.'));rej(new Error('timeout'))}},1000);
  capWait=lines=>{clearInterval(capTick);dlp('');res(lines.map(x=>x.replace(/ +$/,'')))};send(what)})}
-function fpre(){return 'meshspamtracker_'+(lastStatus&&lastStatus.board?String(lastStatus.board).toLowerCase().replace(/[^a-z0-9]/g,''):'t114')+'_'}
+function utag(){const b=lastStatus&&lastStatus.board?String(lastStatus.board).replace(/[^A-Za-z0-9]/g,''):'T114';const id=lastStatus&&lastStatus.id?String(lastStatus.id).replace(/[^A-Za-z0-9]/g,''):'';return b+(id?'-'+id:'')}
+function fpre(){return 'mst_'+utag()+'_'}
+function ulabel(){return utag()+' '+band()}
 function band(){return lastStatus?Math.floor(lastStatus.freq):0}
 const LOGHDR='epoch_ms,uptime_ms,stop,band,rssi,snr,len,route,ptype,hash_size,hops,path,transport1,channel,ct_len,spam,first_copy,copies,key,sender,bot,direct,lat,lon';
-async function grab(what,ext){try{const lines=await fetchLines(what);if(what=='log'&&lines.length&&!lines[0].startsWith('epoch_ms'))lines.unshift(LOGHDR);dl(fpre()+what+'_'+band()+'.'+ext,lines.join('\n')+'\n',ext=='kml'?'application/vnd.google-earth.kml+xml':'text/csv');log(T('Downloaded {0} ({1} lines).',what,lines.length))}catch(e){}}
+async function grab(what,ext){try{const lines=await fetchLines(what);if(what=='log'){while(lines.length&&lines[0].startsWith('# BOARD,'))lines.shift();if(lines.length&&!lines[0].startsWith('epoch_ms'))lines.unshift(LOGHDR);lines.unshift('# BOARD,'+utag().replace('-',',')+(utag().indexOf('-')<0?',':'')+','+(lastStatus&&lastStatus.fw||'')+','+band())}dl(fpre()+what+'_'+band()+'.'+ext,lines.join('\n')+'\n',ext=='kml'?'application/vnd.google-earth.kml+xml':'text/csv');log(T('Downloaded {0} ({1} lines).',what,lines.length))}catch(e){}}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
 function iso(ms){const n=Number(ms);return n>0?new Date(n).toISOString():''}
 const GPXH='<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="MeshSpamTracker" xmlns="http://www.topografix.com/GPX/1/1">';
-function stopsGpxText(lines){let g=GPXH+'<metadata><name>MeshSpamTracker stops</name></metadata>',n=0;
+function stopsGpxText(lines){let g=GPXH+'<metadata><name>MeshSpamTracker stops '+ulabel()+'</name></metadata>',n=0;
  for(const l of lines.slice(1)){const c=l.split(',');if(c.length<20||!c[18]||!c[19])continue;n++;
   g+='<wpt lat="'+c[18]+'" lon="'+c[19]+'">'+(iso(c[2])?'<time>'+iso(c[2])+'</time>':'')+'<name>#'+c[0]+' '+esc(c[1])+(+c[12]?' '+c[13]+' dBm':'')+'</name><desc>spam '+c[3]+', direct '+c[12]+(+c[12]?' (best '+c[13]+' dBm)':'')+(+c[3]?', best of all '+c[5]+' dBm':'')+', bot '+c[9]+', bot direct '+c[16]+'</desc></wpt>'}
  return{text:g+'</gpx>',n}}
@@ -202,12 +204,12 @@ function readings(lines){const P=[];const DK=new Set(),UH=new Set();for(const l 
   if(c[15]!='1'&&c[20]!='1')continue;P.push({la:c[22],lo:c[23],r:+c[4],t:c[0],b:c[20]=='1',d:isD(c)})}return P}
 function readingsKmlText(P){let lo=1e9,hi=-1e9;for(const p of P){lo=Math.min(lo,p.r);hi=Math.max(hi,p.r)}
  const col=['ffff0000','ffffaa00','ff00ffff','ff00aaff','ff0000ff'];
- let k='<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>MeshSpamTracker readings</name>';
+ let k='<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>MeshSpamTracker readings '+ulabel()+'</name>';
  col.forEach((c,i)=>{k+='<Style id="s'+i+'"><IconStyle><color>'+c+'</color><scale>0.7</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/shaded_dot.png</href></Icon></IconStyle><LabelStyle><scale>0.6</scale></LabelStyle></Style>'});
  for(const p of P){const i=hi>lo?Math.min(4,Math.floor((p.r-lo)/(hi-lo)*5)):4;
   k+='<Placemark><name>'+p.r+'</name><description>'+(p.b?'bot':'spam')+(p.d?', direct':', relayed')+(iso(p.t)?', '+iso(p.t):'')+'</description><styleUrl>#s'+i+'</styleUrl><Point><coordinates>'+p.lo+','+p.la+',0</coordinates></Point></Placemark>'}
  return k+'</Document></kml>'}
-function readingsGpxText(P){let g=GPXH+'<metadata><name>MeshSpamTracker readings</name></metadata>';
+function readingsGpxText(P){let g=GPXH+'<metadata><name>MeshSpamTracker readings '+ulabel()+'</name></metadata>';
  for(const p of P)g+='<wpt lat="'+p.la+'" lon="'+p.lo+'">'+(iso(p.t)?'<time>'+iso(p.t)+'</time>':'')+'<name>'+p.r+'</name><desc>'+(p.b?'bot':'spam')+(p.d?', direct':', relayed')+', '+p.r+' dBm</desc></wpt>';
  g+='<trk><name>Path of the readings</name><trkseg>';for(const p of P)g+='<trkpt lat="'+p.la+'" lon="'+p.lo+'">'+(iso(p.t)?'<time>'+iso(p.t)+'</time>':'')+'</trkpt>';
  return g+'</trkseg></trk></gpx>'}

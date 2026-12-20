@@ -36,7 +36,12 @@ function parseXml(t){const P=[];let m;
  const k=/<Placemark\b[^>]*>([\s\S]*?)<\/Placemark>/g;
  while((m=k.exec(t))){const n=/<name>([^<]*)<\/name>/.exec(m[1]),d=/<description>([^<]*)<\/description>/.exec(m[1]),c=/<coordinates>\s*([-0-9.]+),([-0-9.]+)/.exec(m[1]);if(!n||!c)continue;const la=+c[2],lo=+c[1],r=+n[1];if(!ok(la,lo,r))continue;const ds=d?d[1]:'';if(!/spam|bot/.test(ds))continue;P.push({la,lo,r,d:/direct/.test(ds),b:/^bot/.test(ds)})}
  return P}
-function addText(name,t){const P=/<gpx|<kml/.test(t.slice(0,600))?parseXml(t):parseCsv(t);M.F.push({name,P,bad:!P.length});refresh(true)}
+function boardTag(name,t){const h=t.slice(0,900);let m=/^# BOARD,([A-Za-z0-9]*),([A-Za-z0-9]*)/m.exec(h);if(m&&m[1])return m[1]+(m[2]?'-'+m[2]:'');
+ m=/<name>MeshSpamTracker (?:stops|readings) ([A-Za-z0-9]+(?:-[A-Za-z0-9]+)?) /.exec(h);if(m)return m[1];
+ m=/^mst_([A-Za-z0-9]+(?:-[A-Za-z0-9]+)?)_/.exec(name);if(m)return m[1];
+ m=/# BOOT,fw [0-9.]+ ([A-Za-z0-9]+(?:-[A-Za-z0-9]+)?),/.exec(t.slice(0,200000));if(m)return m[1];
+ if(/_t114_/i.test(name))return 'T114';if(/_l1_/i.test(name))return 'L1';return ''}
+function addText(name,t){const P=/<gpx|<kml/.test(t.slice(0,600))?parseXml(t):parseCsv(t);M.F.push({name,P,bad:!P.length,tag:boardTag(name,t)});refresh(true)}
 function all(){const o=[],don=$('donly').checked;M.F.forEach((f,i)=>{for(const p of f.P)if(!p.dup&&(!don||p.d))o.push({la:p.la,lo:p.lo,r:p.r,d:p.d,b:p.b,f:i})});return o}
 function dedupe(){const used=new Map();for(const f of M.F){const own=new Map();f.dup=0;for(const p of f.P){const k=p.la.toFixed(5)+'|'+p.lo.toFixed(5)+'|'+p.r+'|'+(p.d?1:0);const n=(own.get(k)||0)+1;own.set(k,n);p.dup=n<=(used.get(k)||0);if(p.dup)f.dup++}own.forEach((n,k)=>{if(n>(used.get(k)||0))used.set(k,n)})}}
 function estimate(){const D=[];M.F.forEach(f=>{for(const p of f.P)if(p.d&&!p.dup)D.push(p)});M.est=null;
@@ -52,7 +57,7 @@ function estimate(){const D=[];M.F.forEach(f=>{for(const p of f.P)if(p.d&&!p.dup
 function refresh(fit){const el=$('files');dedupe();
  if(!M.F.length){el.innerHTML='';const s=document.createElement('span');s.textContent=document.querySelector('[data-t=mpnone]')?document.querySelector('[data-t=mpnone]').textContent:'';el.appendChild(NONE);}
  else{el.innerHTML='';M.F.forEach((f,i)=>{const d=document.createElement('div');const c=document.createElement('span');c.style.cssText='display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:8px;border:3px solid '+RING[i%RING.length];d.appendChild(c);
-   d.appendChild(document.createTextNode(f.bad?T('mpbad',f.name):T('mpfile',f.name,f.P.length,f.P.filter(p=>p.d).length)+(f.dup?' '+T('mpdup',f.dup):'')));el.appendChild(d)})}
+   if(f.tag){const g=document.createElement('b');g.textContent=f.tag+' ';g.style.color='var(--fg,#e6edf3)';d.appendChild(g)}d.appendChild(document.createTextNode(f.bad?T('mpbad',f.name):T('mpfile',f.name,f.P.length,f.P.filter(p=>p.d).length)+(f.dup?' '+T('mpdup',f.dup):'')));el.appendChild(d)})}
  estimate();if(fit)mapFit();draw()}
 const NONE=$('files').firstElementChild;
 function mapFit(){const P=all();if(!P.length){M.cx=null;return}let a=90,b=-90,c=180,d=-180;for(const p of P){a=Math.min(a,p.la);b=Math.max(b,p.la);c=Math.min(c,p.lo);d=Math.max(d,p.lo)}
