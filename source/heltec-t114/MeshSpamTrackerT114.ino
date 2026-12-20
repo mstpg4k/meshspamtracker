@@ -30,7 +30,7 @@
 
 using namespace Adafruit_LittleFS_Namespace;
 
-#define FW_VERSION "3.0.0"
+#define FW_VERSION "3.0.1"
 #define FW_NAME "MeshSpamTracker"
 
 #ifdef BOARD_WIO_L1
@@ -670,6 +670,18 @@ void lrDump() {
 
 void logLine(const String& line) { lrWrite(line.c_str(), line.length()); }
 
+// Unit id: the same four hex digits as in the Bluetooth name, so files from two boards of the same kind can be told apart
+static const char* unitId() {
+  static char id[6] = "";
+  if (!id[0]) {
+#ifdef NRF_FICR
+    snprintf(id, sizeof(id), "%04X", (unsigned)(NRF_FICR->DEVICEADDR[0] & 0xFFFF));
+#else
+    strcpy(id, "0000");
+#endif
+  }
+  return id;
+}
 #define LOG_HEADER "epoch_ms,uptime_ms,stop,band,rssi,snr,len,route,ptype,hash_size,hops,path,transport1,channel,ct_len,spam,first_copy,copies,key,sender,bot,direct,lat,lon\n"
 
 // ---------------- Stops ----------------
@@ -1853,6 +1865,7 @@ void sendStatus() {
   o += "#STATUS {";
   jsonStr(o, "fw", FW_VERSION);
   jsonStr(o, "board", BOARD_NAME);
+  jsonStr(o, "id", unitId());
   o += "\"freq\":" + String(cfg.freq, 4) + ",\"bw\":" + String(cfg.bw, 2) + ",\"sf\":" + cfg.sf + ",\"cr\":" + cfg.cr + ",\"hs\":" + cfg.hs + ",";
   jsonStr(o, "chans", cfg.chans);
   jsonStr(o, "lens", cfg.lens);
@@ -1900,7 +1913,7 @@ void sendStopsCsv() {
 }
 
 void sendStopsKml() {
-  String c = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><kml xmlns=\"http://www.opengis.net/kml/2.2\"><Document><name>MeshSpamTracker stops</name>";
+  String c = String("<?xml version=\"1.0\" encoding=\"UTF-8\"?><kml xmlns=\"http://www.opengis.net/kml/2.2\"><Document><name>MeshSpamTracker stops " BOARD_NAME "-") + unitId() + " " + bandMhz + "</name>";
   const char* cols[3] = {"ffffffff", "ff00ffff", "ff0000ff"};
   for (int i = 0; i < 3; i++) {
     c += "<Style id=\"s";
@@ -2019,6 +2032,7 @@ void runCommand(char* l) {
   }
   if (!strcmp(l, "log")) {
     usbPrint("#BEGIN log\n");
+    usbPrint((String("# BOARD," BOARD_NAME ",") + unitId() + "," FW_VERSION "," + bandMhz + "\n").c_str());
     lrDump();
     usbPrint("#END log\n");
     return;
@@ -2248,7 +2262,7 @@ void setup() {
     initStop(stops[0], "start", 0);
   }
   if (lrPage == 0 && lrOff == 8 && lrSeq == 1) logLine(LOG_HEADER);
-  logLine(String("# BOOT,fw ") + FW_VERSION + " " BOARD_NAME "," + bandMhz + "," + millis() + "\n");
+  logLine(String("# BOOT,fw ") + FW_VERSION + " " BOARD_NAME "-" + unitId() + "," + bandMhz + "," + millis() + "\n");
   if (resumed) logLine(String("# RESUME,") + curStop + "\n");
 
   radioErr = RADIOLIB_ERR_UNKNOWN;

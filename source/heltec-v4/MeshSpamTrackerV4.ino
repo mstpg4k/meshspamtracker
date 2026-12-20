@@ -19,6 +19,12 @@
 #include <Preferences.h>
 #include <RadioLib.h>
 #include <U8g2lib.h>
+// Unit id: the same four hex digits as in the Wi-Fi name, so files from two boards of the same kind can be told apart
+static const char* unitId() {
+  static char id[6] = "";
+  if (!id[0]) snprintf(id, sizeof(id), "%04X", (unsigned)((ESP.getEfuseMac() >> 32) & 0xFFFF));
+  return id;
+}
 #ifdef BOARD_HELTEC_V4
 #include "mst_nav.h"  // signal compass maths, shared with the T114 version
 #endif
@@ -40,6 +46,7 @@
 // Pin numbers are the ones the MeshCore project uses for this board.
 #ifdef BOARD_HELTEC_V4
 #define BOARD_NAME "V4"
+#define V4_RSSI_GAIN 30
 #define FEM_POWER 7      // FEM supply enable, HIGH = on
 #define FEM_CSD 2        // chip enable, HIGH = on (also tells the two FEM types apart)
 #define FEM_GC1109_CPS 46 // GC1109 (V4.0-4.2): LOW in receive
@@ -57,7 +64,7 @@
 #define LED_PIN 35
 #define BTN_PIN 0
 
-#define FW_VERSION "3.0.0"
+#define FW_VERSION "3.0.1"
 #define STOPS_PATH "/stops.bin"
 #define STOPS_MAGIC 0x4D535432UL
 #define FW_NAME "MeshSpamTracker"
@@ -1752,7 +1759,7 @@ function matchPre(){const f=+$('fq').value,b=+$('bw').value,sf=+$('sf').value,cr
 let first=true;
 async function load(){
  try{
- const s=await (await fetch('/api/status')).json();
+ const s=await (await fetch('/api/status')).json();ST=s;
  cIngest(s);
  $('band').textContent=(s.configured?s.freq+' MHz SF'+s.sf+' BW'+s.bw:TR('not set up'))+' · fw '+s.fw+(s.batMv?TR(' · battery ')+s.batPct+'% ('+(s.batMv/1000).toFixed(2)+' V)':'');$('pban').style.display=s.portal?'block':'none';$('setup').style.display=s.configured?'none':'block';
  if(first){if(s.configured)$('fq').value=s.freq;$('bw').value=String(s.bw);$('sf').value=String(s.sf);$('cr').value=String(s.cr);$('ch').value=s.chans;$('ln').value=s.lens;$('bt').value=s.botName;$('kw').value=s.kw;$('ig').value=s.ign;$('hs').value=String(s.hs);$('cp').checked=s.cp;matchPre();$('xk').value=s.xkey;$('xki').textContent=s.xchan?TR('Extra channel hash: ')+s.xchan:(s.xkey?TR('Key not valid (needs 16 bytes)'):'');first=false}
@@ -1950,27 +1957,28 @@ function cSweepBtn(){
 }
 function cClear(){if(!confirm(TR('Delete the GPS readings stored on this phone?')))return;cPts=[];localStorage.removeItem('pts');cDraw()}
 // ---- downloads, settings file, firmware update, automatic stops ----
+let ST={};function fbase(){return 'mst_'+(ST.board||'V3')+(ST.id?'-'+ST.id:'')+'_'}function ulabel(){return (ST.board||'V3')+(ST.id?'-'+ST.id:'')+' '+(ST.band||'')}
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
 function ptsKml(){
  if(!cPts.length){alert(TR('No GPS readings stored on this phone yet'));return}
  let lo=1e9,hi=-1e9;for(const p of cPts){lo=Math.min(lo,p.r);hi=Math.max(hi,p.r)}
  const col=['ffff0000','ffffaa00','ff00ffff','ff00aaff','ff0000ff'];
- let k='<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>MeshSpamTracker readings</name>';
+ let k='<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>MeshSpamTracker readings '+ulabel()+'</name>';
  col.forEach((c,i)=>{k+='<Style id="s'+i+'"><IconStyle><color>'+c+'</color><scale>0.7</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/shaded_dot.png</href></Icon></IconStyle><LabelStyle><scale>0.6</scale></LabelStyle></Style>'});
  for(const p of cPts){const i=hi>lo?Math.min(4,Math.floor((p.r-lo)/(hi-lo)*5)):4;
   k+='<Placemark><name>'+p.r+'</name><description>'+(p.b?'bot':'spam')+(p.d?', direct':', relayed')+', '+new Date(p.t).toISOString()+'</description><styleUrl>#s'+i+'</styleUrl><Point><coordinates>'+p.lo+','+p.la+',0</coordinates></Point></Placemark>'}
- dl('meshspamtracker-readings.kml',k+'</Document></kml>','application/vnd.google-earth.kml+xml');
+ dl(fbase()+'readings_'+(ST.band||'')+'.kml',k+'</Document></kml>','application/vnd.google-earth.kml+xml');
 }
 function ptsGpx(){
  if(!cPts.length){alert(TR('No GPS readings stored on this phone yet'));return}
- let g='<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="MeshSpamTracker" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>MeshSpamTracker readings</name></metadata>';
+ let g='<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="MeshSpamTracker" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>MeshSpamTracker readings '+ulabel()+'</name></metadata>';
  for(const p of cPts)g+='<wpt lat="'+p.la+'" lon="'+p.lo+'"><time>'+new Date(p.t).toISOString()+'</time><name>'+p.r+'</name><desc>'+(p.b?'bot':'spam')+(p.d?', direct':', relayed')+', '+p.r+' dBm</desc></wpt>';
  g+='<trk><name>Path of the readings</name><trkseg>';
  for(const p of cPts)g+='<trkpt lat="'+p.la+'" lon="'+p.lo+'"><time>'+new Date(p.t).toISOString()+'</time></trkpt>';
- dl('meshspamtracker-readings.gpx',g+'</trkseg></trk></gpx>','application/gpx+xml');
+ dl(fbase()+'readings_'+(ST.band||'')+'.gpx',g+'</trkseg></trk></gpx>','application/gpx+xml');
 }
 const SKEYS={fq:'freq',bw:'bw',sf:'sf',cr:'cr',ch:'chans',ln:'lens',hs:'hashSize',bt:'botNames',kw:'keywords',ig:'ignore'};
-function expS(){const o={app:'MeshSpamTracker',v:1};for(const k in SKEYS)o[SKEYS[k]]=$(k).value;dl('meshspamtracker-settings.json',JSON.stringify(o,null,1),'application/json')}
+function expS(){const o={app:'MeshSpamTracker',v:1};for(const k in SKEYS)o[SKEYS[k]]=$(k).value;dl(fbase()+'settings.json',JSON.stringify(o,null,1),'application/json')}
 function impS(el){const f=el.files[0];if(!f)return;const r=new FileReader();
  r.onload=()=>{try{const o=JSON.parse(r.result);if(o.app!='MeshSpamTracker')throw 0;for(const k in SKEYS)if(o[SKEYS[k]]!=null)$(k).value=String(o[SKEYS[k]]);matchPre();alert(TR('Settings loaded into the form. Check them, then press Save & restart.'))}catch(e){alert(TR('This is not a MeshSpamTracker settings file'))}el.value=''};
  r.readAsText(f)}
@@ -2061,10 +2069,14 @@ String jsonStop(int i) {
   return j;
 }
 
+// "mst_V4-D0E4_" : start of every download name
+static String fileBase() { return String("mst_" BOARD_NAME "-") + unitId() + "_"; }
+static String unitLabel() { return String(BOARD_NAME "-") + unitId() + " " + band.mhz; }
+
 void handleStatus() {
   String j;
   j.reserve(6000);
-  j += "{\"fw\":\"" FW_VERSION "\",\"board\":\"" BOARD_NAME "\",\"aim\":";
+  j += "{\"fw\":\"" FW_VERSION "\",\"board\":\"" BOARD_NAME "\",\"id\":\"" + String(unitId()) + "\",\"aim\":";
   j += aimSet;
   j += ",\"und\":\"";
   for (uint32_t i = 0; i < 8 && i < undCount; i++) {
@@ -2310,9 +2322,9 @@ void handleStop() {
 // Stops that have a position, as a KML file for Google Earth / Google My Maps
 void handleStopsKml() {
   server.setContentLength(CONTENT_LENGTH_UNKNOWN);
-  server.sendHeader("Content-Disposition", String("attachment; filename=stops_") + band.mhz + ".kml");
+  server.sendHeader("Content-Disposition", String("attachment; filename=") + fileBase() + "stops_" + band.mhz + ".kml");
   server.send(200, "application/vnd.google-earth.kml+xml", "");
-  String c = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><kml xmlns=\"http://www.opengis.net/kml/2.2\"><Document><name>MeshSpamTracker stops</name>";
+  String c = "<?xml version=\"1.0\" encoding=\"UTF-8\"?><kml xmlns=\"http://www.opengis.net/kml/2.2\"><Document><name>MeshSpamTracker stops " + unitLabel() + "</name>";
   const char* cols[3] = {"ffffffff", "ff00ffff", "ff0000ff"};  // white: nothing, yellow: relayed only, red: heard directly
   for (int i = 0; i < 3; i++) {
     c += "<Style id=\"s";
@@ -2356,9 +2368,9 @@ void handleStopsKml() {
 // Stops as GPX waypoints (for mapping apps that do not read KML)
 void handleStopsGpx() {
   server.setContentLength(CONTENT_LENGTH_UNKNOWN);
-  server.sendHeader("Content-Disposition", String("attachment; filename=stops_") + band.mhz + ".gpx");
+  server.sendHeader("Content-Disposition", String("attachment; filename=") + fileBase() + "stops_" + band.mhz + ".gpx");
   server.send(200, "application/gpx+xml", "");
-  server.sendContent("<?xml version=\"1.0\" encoding=\"UTF-8\"?><gpx version=\"1.1\" creator=\"MeshSpamTracker\" xmlns=\"http://www.topografix.com/GPX/1/1\"><metadata><name>MeshSpamTracker stops</name></metadata>");
+  server.sendContent(String("<?xml version=\"1.0\" encoding=\"UTF-8\"?><gpx version=\"1.1\" creator=\"MeshSpamTracker\" xmlns=\"http://www.topografix.com/GPX/1/1\"><metadata><name>MeshSpamTracker stops ") + unitLabel() + "</name></metadata>");
   for (int i = 0; i <= curStop; i++) {
     Stop& s = stops[i];
     if (s.lat == 0 && s.lon == 0) continue;
@@ -2507,7 +2519,7 @@ void handleStopsCsv() {
     if (s.botDirect) c += s.botRssiMaxDirect;
     c += '\n';
   }
-  server.sendHeader("Content-Disposition", String("attachment; filename=stops_") + band.mhz + ".csv");
+  server.sendHeader("Content-Disposition", String("attachment; filename=") + fileBase() + "stops_" + band.mhz + ".csv");
   server.send(200, "text/csv", c);
 }
 
@@ -2519,9 +2531,11 @@ void handleLog() {
     server.send(404, "text/plain", "no log");
     return;
   }
-  server.setContentLength((fo ? fo.size() : 0) + (f ? f.size() : 0));
-  server.sendHeader("Content-Disposition", String("attachment; filename=meshspamtracker_") + band.mhz + ".csv");
+  String hd = String("# BOARD," BOARD_NAME ",") + unitId() + "," FW_VERSION "," + band.mhz + "\n";
+  server.setContentLength(hd.length() + (fo ? fo.size() : 0) + (f ? f.size() : 0));
+  server.sendHeader("Content-Disposition", String("attachment; filename=") + fileBase() + "log_" + band.mhz + ".csv");
   server.send(200, "text/csv", "");
+  server.sendContent(hd);
   static char cb[1460];
   for (File* x : {&fo, &f}) {
     if (!*x) continue;
@@ -2657,7 +2671,7 @@ void setup() {
     curStop = 0;
     initStop(stops[0], "start", 0);
   }
-  logLine(String("# BOOT,fw ") + FW_VERSION + "," + band.mhz + "," + millis() + "\n");
+  logLine(String("# BOOT,fw ") + FW_VERSION + " " BOARD_NAME "-" + unitId() + "," + band.mhz + "," + millis() + "\n");
   if (resumed) logLine(String("# RESUME,") + curStop + "\n");
 
 #ifdef BOARD_HELTEC_V4
@@ -2700,10 +2714,7 @@ void setup() {
   radioOk = (st == RADIOLIB_ERR_NONE);
   Serial.printf("radio init %d on %.5f MHz\n", st, band.freq);
 
-  uint64_t mac = ESP.getEfuseMac();
-  char sfx[6];
-  snprintf(sfx, sizeof(sfx), "%04X", (unsigned)((mac >> 32) & 0xFFFF));
-  String ssid = String("MeshSpamTracker-") + sfx;
+  String ssid = String("MeshSpamTracker-") + unitId();
   WiFi.mode(WIFI_AP);
   WiFi.softAP(ssid.c_str(), apPass.c_str());
   if (portalOn) dns.start(53, "*", WiFi.softAPIP());
@@ -2761,6 +2772,9 @@ void loop() {
     if (len > 0 && len <= (int)sizeof(rxBuf)) {
       int st = radio.readData(rxBuf, len);
       int16_t rssi = (int16_t)radio.getRSSI();
+#ifdef BOARD_HELTEC_V4
+      rssi -= V4_RSSI_GAIN;  // measured against a board without amplifier: about 30 dB
+#endif
       float snr = radio.getSNR();
       if (st == RADIOLIB_ERR_NONE) {
         handlePacket(rxBuf, len, rssi, snr);
