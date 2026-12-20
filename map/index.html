@@ -24,11 +24,11 @@ function mx(lon,z){return (lon+180)/360*256*Math.pow(2,z)}
 function my(lat,z){const s=Math.sin(lat*Math.PI/180);return (0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256*Math.pow(2,z)}
 function distM(a,b,c,d){const R=6371000,p=Math.PI/180,x=(d-b)*p*Math.cos((a+c)/2*p),y=(c-a)*p;return Math.sqrt(x*x+y*y)*R}
 function ok(la,lo,r){return isFinite(la)&&isFinite(lo)&&isFinite(r)&&Math.abs(la)<=90&&Math.abs(lo)<=180&&!(la==0&&lo==0)&&r<0&&r>-160}
-function parseCsv(t){const P=[];const L=t.split(/\r?\n/);let h=null;
+function parseCsv(t){const P=[];const L=t.split(/\r?\n/);let h=null;const DK=new Set(),UH=new Set();for(const l of L){if(l.startsWith('# DIRECT,'))DK.add(l.split(',')[2]);else if(l.startsWith('# UNDIRECT,'))UH.add(l.split(',')[1])}
  for(const l of L){if(!l||l[0]=='#')continue;const c=l.split(',');if(c[0]=='epoch_ms'){h={};c.forEach((n,i)=>h[n]=i);continue}
   const ix=h||{rssi:4,spam:15,first_copy:16,bot:20,direct:21,lat:22,lon:23};if(ix.lat==null||ix.lon==null||c.length<=Math.max(ix.lat,ix.lon))continue;
   if(ix.first_copy!=null&&c[ix.first_copy]!='1')continue;if(c[ix.lat]===''||c[ix.lon]==='')continue;
-  const la=+c[ix.lat],lo=+c[ix.lon],r=+c[ix.rssi];if(!ok(la,lo,r))continue;P.push({la,lo,r,d:c[ix.direct]=='1',b:ix.bot!=null&&c[ix.bot]!==''&&c[ix.bot]!='0'})}
+  const la=+c[ix.lat],lo=+c[ix.lon],r=+c[ix.rssi];if(!ok(la,lo,r))continue;const dv=c[ix.direct],kx=ix.key!=null?ix.key:18,px=ix.path!=null?ix.path:11;P.push({la,lo,r,d:dv=='1'||(dv=='2'&&DK.has(c[kx])&&!UH.has(String(c[px]).split('.').pop().slice(0,2))),b:ix.bot!=null&&c[ix.bot]!==''&&c[ix.bot]!='0'})}
  return P}
 function parseXml(t){const P=[];let m;
  const w=/<wpt\s+lat="([^"]+)"\s+lon="([^"]+)"[^>]*>([\s\S]*?)<\/wpt>/g;
@@ -86,6 +86,6 @@ $('clr').onclick=()=>{M.F=[];M.cx=null;refresh(false)};$('donly').onchange=()=>{
 draw();
 </script>
 <footer><div class="wrap" data-t="6149d7">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project or with Heltec. It only receives; use it within the radio and privacy rules of your country.</div><div class="wrap" style="margin-top:6px"><span data-t="lic">Open source under the MIT licence.</span> <a href="https://github.com/mstpg4k/meshspamtracker">GitHub</a></div><div class="wrap" data-t="gcnote" style="margin-top:6px">This site counts visits and downloads without cookies and without storing personal data.</div></footer>
-<script src="../lang.js?v=22"></script>
+<script src="../lang.js?v=23"></script>
 <script src="../stats.js?v=2"></script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>

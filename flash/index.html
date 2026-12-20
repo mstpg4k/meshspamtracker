@@ -20,7 +20,7 @@
 <script>
 const $=i=>document.getElementById(i);
 function T(k){let s=$('t_'+k).textContent;for(let i=1;i<arguments.length;i++)s=s.split('{'+(i-1)+'}').join(arguments[i]);return s}
-const VER='2.8.6';
+const VER='2.9.0';
 const BOARDS={t114:{file:'MeshSpamTracker-HeltecT114-v'+VER+'.uf2',start:0x26000,name:'Heltec T114'},l1:{file:'MeshSpamTracker-WioTrackerL1-v'+VER+'.uf2',start:0x27000,name:'Wio Tracker L1'}};
 const q=/[?&]b=(t114)/.exec(location.search);if(q)$('bd').value=q[1];
 $('ver').textContent='v'+VER;
@@ -45,6 +45,6 @@ $('b2').onclick=async()=>{if(busy)return;const p=await pick();if(!p)return;busy=
  busy=false};
 </script>
 <footer><div class="wrap" data-t="6149d7">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project or with Heltec. It only receives; use it within the radio and privacy rules of your country.</div><div class="wrap" style="margin-top:6px"><span data-t="lic">Open source under the MIT licence.</span> <a href="https://github.com/mstpg4k/meshspamtracker">GitHub</a></div><div class="wrap" data-t="gcnote" style="margin-top:6px">This site counts visits and downloads without cookies and without storing personal data.</div></footer>
-<script src="../lang.js?v=22"></script>
+<script src="../lang.js?v=23"></script>
 <script src="../stats.js?v=2"></script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>

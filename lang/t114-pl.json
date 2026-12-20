@@ -133,7 +133,7 @@
 "sl1": "<b>Seeed Wio Tracker L1 / L1 Pro:</b> ta strona działa także dla tej płytki. Jej nazwa Bluetooth to L1-XXXX. Joystick zmienia ekran (w prawo lub w dół = następny, w lewo lub w górę = poprzedni); przytrzymanie wciśniętego joysticka lub bocznego przycisku działa tak jak przycisk T114.",
 "l1h": "Konfiguracja MeshSpamTracker Wio Tracker L1",
 "l1intro": "<b>USB (komputer):</b> podłącz Wio Tracker L1 kablem USB do transmisji danych, naciśnij „Połącz przez USB” i wybierz port o nazwie „MeshSpamTracker L1”. Chrome lub Edge na komputerze.<br/>\n<b>Bluetooth (telefon z Androidem lub komputer):</b> naciśnij tutaj „Połącz przez Bluetooth” i wybierz urządzenie o nazwie L1-XXXX. W oprogramowaniu 2.8.3 lub nowszym Bluetooth jest włączony od włączenia zasilania. Jeśli jest wyłączony (starsze oprogramowanie albo wyłączony w ustawieniach poniżej), naciskaj przycisk na płytce, aż pojawi się ekran BLUETOOTH, i przytrzymaj przycisk 1 sekundę.",
-"l1joy": "<b>Przyciski:</b> joystick zmienia ekran (w prawo lub w dół = następny, w lewo lub w górę = poprzedni). Przytrzymanie wciśniętego joysticka lub bocznego przycisku przez 1 sekundę zaznacza nowy postój; na ekranie BLUETOOTH włącza lub wyłącza Bluetooth. Działa na Wio Tracker L1 i L1 Pro.<br/><b>Oprogramowanie:</b> <a href=\"../firmware/MeshSpamTracker-WioTrackerL1-v2.8.6.uf2\">pobierz v2.8.6</a>, naciśnij dwa razy szybko reset i skopiuj plik na dysk USB, który się pojawi.",
+"l1joy": "<b>Przyciski:</b> joystick zmienia ekran (w prawo lub w dół = następny, w lewo lub w górę = poprzedni). Przytrzymanie wciśniętego joysticka lub bocznego przycisku przez 1 sekundę zaznacza nowy postój; na ekranie BLUETOOTH włącza lub wyłącza Bluetooth. Działa na Wio Tracker L1 i L1 Pro.<br/><b>Oprogramowanie:</b> <a href=\"../firmware/MeshSpamTracker-WioTrackerL1-v2.9.0.uf2\">pobierz v2.9.0</a>, naciśnij dwa razy szybko reset i skopiuj plik na dysk USB, który się pojawi.",
 "l1band": "Użyj tych samych wartości co sieć, której chcesz słuchać. Płytka tylko odbiera, nigdy nie nadaje. Wio Tracker L1 to płytka na 868/915 MHz; nie może słuchać na 433 MHz.",
 "MeshSpamTracker Wio Tracker L1 setup": "Konfiguracja MeshSpamTracker Wio Tracker L1",
 "scr6": "Sześć ekranów. Krótkie naciśnięcie przycisku przechodzi do następnego. Symulacja, wymyślone dane.",
@@ -150,5 +150,7 @@
 "349838": "Instalacja",
 "6602bb": "Poradnik",
 "mpnav": "Mapa",
-"c20c35": "Pliki"
+"c20c35": "Pliki",
+"saim": "Kompas i odczyty bezpośrednie śledzą (firmware 2.9.0 lub nowszy)",
+"saimh": "0 = wszystkie śledzone wiadomości. 1 = tylko wpisy bota. 2 = tylko spam. Albo jedna długość wiadomości z listy powyżej (na przykład 64): wtedy liczy się tylko spam o tej długości. Przydatne, gdy dwa nadajniki wysyłają różne długości, aby strzałka podążała za jednym z nich."
 }

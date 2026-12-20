@@ -145,7 +145,8 @@ static double distM(double lat1, double lon1, double lat2, double lon2) {
 struct Pt {
   int32_t la, lo;  // degrees * 1e7
   int16_t r;       // RSSI dBm
-  uint8_t flags;   // bit0 direct, bit1 bot
+  uint8_t flags;   // bit0 direct, bit1 bot, bit2 direct decided from the path
+  uint8_t hop;     // last hop of the first copy (when bit2)
   uint32_t ms;
 };
 
@@ -171,7 +172,7 @@ static Solve solve(const Pt* P, int n, bool haveCur, double curLat, double curLo
     n = MST_SOLVE_MAX;
   }
   o.n = n;
-  if (n < 6) return o;
+  if (n < 3) return o;  // strongest spot from 3 readings, direction from 6
   double lat0 = 0, lon0 = 0;
   for (int i = 0; i < n; i++) {
     lat0 += P[i].la * 1e-7;
@@ -233,6 +234,7 @@ static Solve solve(const Pt* P, int n, bool haveCur, double curLat, double curLo
       o.bestBrg = (float)fmod(atan2(dx, dy) * 180.0 / M_PI + 360.0, 360.0);
     }
   }
+  if (n < 6) return o;
   double lim = sxx * syy;
   if (lim < 1) lim = 1;
   if (o.spread < 40 || det <= 1e-6 * lim) return o;

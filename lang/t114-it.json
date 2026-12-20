@@ -133,7 +133,7 @@
 "sl1": "<b>Seeed Wio Tracker L1 / L1 Pro:</b> questa pagina funziona anche per quella scheda. Il suo nome Bluetooth è L1-XXXX. Il joystick cambia schermata (destra o giù = successiva, sinistra o su = precedente); tenere premuto il joystick o il pulsante laterale fa lo stesso del pulsante della T114.",
 "l1h": "Configurazione di MeshSpamTracker Wio Tracker L1",
 "l1intro": "<b>USB (computer):</b> collega la Wio Tracker L1 con un cavo USB dati, premi \"Collega via USB\" e scegli la porta chiamata \"MeshSpamTracker L1\". Chrome o Edge su un computer.<br/>\n<b>Bluetooth (telefono Android o computer):</b> premi qui \"Collega via Bluetooth\" e scegli il dispositivo chiamato L1-XXXX. Con il firmware 2.8.3 o successivo, il Bluetooth è acceso dall'accensione. Se è spento (firmware più vecchio, o spento nelle impostazioni qui sotto), premi il pulsante della scheda finché compare la schermata BLUETOOTH e tieni premuto il pulsante 1 secondo.",
-"l1joy": "<b>Pulsanti:</b> il joystick cambia schermata (destra o giù = successiva, sinistra o su = precedente). Tenere premuto il joystick o il pulsante laterale per 1 secondo segna una nuova sosta; nella schermata BLUETOOTH accende o spegne il Bluetooth. Funziona sulla Wio Tracker L1 e sulla L1 Pro.<br/><b>Firmware:</b> <a href=\"../firmware/MeshSpamTracker-WioTrackerL1-v2.8.6.uf2\">scarica la v2.8.6</a>, premi due volte di seguito reset e copia il file nell'unità USB che compare.",
+"l1joy": "<b>Pulsanti:</b> il joystick cambia schermata (destra o giù = successiva, sinistra o su = precedente). Tenere premuto il joystick o il pulsante laterale per 1 secondo segna una nuova sosta; nella schermata BLUETOOTH accende o spegne il Bluetooth. Funziona sulla Wio Tracker L1 e sulla L1 Pro.<br/><b>Firmware:</b> <a href=\"../firmware/MeshSpamTracker-WioTrackerL1-v2.9.0.uf2\">scarica la v2.9.0</a>, premi due volte di seguito reset e copia il file nell'unità USB che compare.",
 "l1band": "Usa gli stessi valori della rete che vuoi ascoltare. La scheda riceve soltanto, non trasmette mai. La Wio Tracker L1 è una scheda a 868/915 MHz; non può ascoltare a 433 MHz.",
 "MeshSpamTracker Wio Tracker L1 setup": "Configurazione di MeshSpamTracker Wio Tracker L1",
 "scr6": "Le sei schermate. Una pressione breve del pulsante passa alla successiva. Simulato, con dati inventati.",
@@ -150,5 +150,7 @@
 "349838": "Installa",
 "6602bb": "Guida",
 "mpnav": "Mappa",
-"c20c35": "Download"
+"c20c35": "Download",
+"saim": "La bussola e le letture dirette seguono (firmware 2.9.0 o più recente)",
+"saimh": "0 = tutti i messaggi seguiti. 1 = solo i messaggi del bot. 2 = solo spam. Oppure una lunghezza di messaggio dalla lista qui sopra (per esempio 64): allora conta solo lo spam di quella lunghezza. Utile quando due trasmettitori inviano lunghezze diverse, così la freccia ne segue uno."
 }

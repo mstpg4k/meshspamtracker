@@ -30,7 +30,7 @@
 
 using namespace Adafruit_LittleFS_Namespace;
 
-#define FW_VERSION "2.8.6"
+#define FW_VERSION "2.9.0"
 #define FW_NAME "MeshSpamTracker"
 
 #ifdef BOARD_WIO_L1
@@ -223,8 +223,23 @@ uint8_t legitCount[256];
 int16_t legitSeenIdx[256];
 // Last hop of earlier tracked messages: a hash that delivers a second tracked message within
 // 15 minutes is a repeater, because a packet heard straight from the sender ends in a made-up hop.
-uint32_t trkHopMs[256];
-#define TRK_HOP_WINDOW_MS 900000UL
+uint8_t trkLast[256];  // tracked messages whose first copy came in through this last hop (since power-on)
+// A first copy that looks direct waits here a few seconds. It counts as direct only when a
+// repeater's copy of the same message follows that is the same path plus one hop, and no copy
+// shows that the last hop of the first path was itself a repeater.
+struct Pend {
+  bool used, bot, hasPos, ext, contra;
+  uint8_t si, stop, hop, hops;
+  uint8_t key[12];
+  uint32_t ms;
+  int64_t epoch;
+  int16_t rssi;
+  float snr;
+  double lat, lon;
+};
+#define PEND_N 6
+#define PEND_MS 8000UL
+Pend pend[PEND_N];
 #define DIRECT_WARMUP_MS 600000UL
 
 int16_t lastRssi = 0;
@@ -416,6 +431,21 @@ void cfgDefaults() {
   cfg.sf = 7;
   cfg.cr = 5;
   cfg.winMin = 30;
+}
+
+// Which tracked messages the direct figures, the compass and the map readings follow:
+// 0 = all, 1 = bot posts only, 2 = spam only, other = spam messages of exactly this length. Kept in the upper
+// bits of cfg.flip so settings saved by older firmware stay valid.
+int aimVal() {
+  int c = cfg.flip >> 1;
+  return c <= 2 ? c : c * 2;
+}
+bool aimOk(int ctLen, bool bot) {
+  int a = aimVal();
+  if (!a) return true;
+  if (a == 1) return bot;
+  if (a == 2) return !bot;
+  return !bot && ctLen == a;
 }
 
 bool loadCfg() {
@@ -875,25 +905,91 @@ void noteDirect(int16_t rssi, bool bot) {
   lastDirBot = bot;
 }
 
-void addPoint(int16_t rssi, bool direct, bool bot) {
-  if (!gpsGood()) return;
+// flags: bit0 direct, bit1 bot, bit2 direct was decided from the path (hop = last hop of the first copy)
+void addPointAt(double lat, double lon, uint32_t ms, int16_t rssi, bool direct, bool bot, uint8_t hop, bool fromPath) {
   if (nPts >= PTS_MAX) {
     memmove(pts, pts + 50, sizeof(mst::Pt) * (PTS_MAX - 50));
     nPts -= 50;
   }
   mst::Pt& p = pts[nPts++];
-  p.la = (int32_t)lround(gps.lat * 1e7);
-  p.lo = (int32_t)lround(gps.lon * 1e7);
+  p.la = (int32_t)lround(lat * 1e7);
+  p.lo = (int32_t)lround(lon * 1e7);
   p.r = rssi;
-  p.flags = (direct ? 1 : 0) | (bot ? 2 : 0);
-  p.ms = millis();
+  p.flags = (direct ? 1 : 0) | (bot ? 2 : 0) | (fromPath ? 4 : 0);
+  p.hop = hop;
+  p.ms = ms;
   solAt = 0;  // recompute soon
+}
+void addPoint(int16_t rssi, bool direct, bool bot) {
+  if (gpsGood()) addPointAt(gps.lat, gps.lon, millis(), rssi, direct, bot, 0, false);
+}
+
+// This hop turned out to be a repeater: readings that were taken as direct through it are not.
+void demoteHop(uint8_t b) {
+  int n = 0;
+  for (int i = 0; i < nPts; i++)
+    if ((pts[i].flags & 5) == 5 && pts[i].hop == b) {
+      pts[i].flags &= ~1;
+      n++;
+    }
+  for (int i = 0; i < PEND_N; i++)
+    if (pend[i].used && pend[i].hop == b) pend[i].contra = true;
+  if (n) {
+    char hx[4];
+    hexOf(&b, 1, hx);
+    logLine(String("# UNDIRECT,") + hx + "," + n + "\n");
+    if (live) liveOut(String("#UD ") + hx + "\n");
+    solAt = 0;
+  }
+}
+
+void pendFinish(Pend& q) {
+  bool ok = q.ext && !q.contra;
+  Stop& st = stops[q.stop];
+  if (ok) {
+    if (q.bot) {
+      st.botDirect++;
+      if (q.rssi > st.botRssiMaxDirect) st.botRssiMaxDirect = q.rssi;
+    } else {
+      st.spamDirect++;
+      st.rssiSumDirect += q.rssi;
+      if (q.rssi > st.rssiMaxDirect) st.rssiMaxDirect = q.rssi;
+      if (q.snr > st.snrMaxDirect) st.snrMaxDirect = q.snr;
+    }
+    noteDirect(q.rssi, q.bot);
+    stopsDirty = true;
+    char keyHex[25];
+    hexOf(q.key, 12, keyHex);
+    String d = String("# DIRECT,") + fmtEpoch(q.epoch) + "," + keyHex + "," + q.rssi + "," + String(q.snr, 1) + ",";
+    if (q.hasPos) d += String(q.lat, 6) + "," + String(q.lon, 6);
+    else d += ",";
+    logLine(d + "\n");
+  }
+  if (q.hasPos) addPointAt(q.lat, q.lon, q.ms, q.rssi, ok, q.bot, q.hop, true);
+  if (live) {
+    String r = String("#RD ") + fmtEpoch(q.epoch) + "," + q.rssi + "," + String(q.snr, 1) + "," + (q.bot ? 1 : 0) + "," + (ok ? 1 : 0) + "," + q.hops + ",";
+    if (q.hasPos) r += String(q.lat, 6) + "," + String(q.lon, 6);
+    else r += ",";
+    if (ok) {  // which last hop the direct reading rests on, so a later "#UD" can take it back
+      char hx[4];
+      hexOf(&q.hop, 1, hx);
+      r += String(",") + hx;
+    }
+    liveOut(r + "\n");
+  }
+  q.used = false;
+}
+void pendTick() {
+  for (int i = 0; i < PEND_N; i++)
+    if (pend[i].used && millis() - pend[i].ms > PEND_MS) pendFinish(pend[i]);
 }
 
 void blinkLed(uint32_t ms) {
   digitalWrite(LED_GRN, LED_ON);
   ledOffAt = millis() + ms;
 }
+
+uint8_t lastHopOf(const Parsed& p) { return p.hops ? p.path[(p.hops - 1) * p.hashSize] : 0; }
 
 void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
   pktTotal++;
@@ -941,8 +1037,25 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
     s.firstHashSize = p.hashSize;
   } else if (p.hashSize == s.firstHashSize && p.pathBytes > s.firstPathLen && s.firstPathLen <= pb &&
              memcmp(p.path, s.firstPath, s.firstPathLen) == 0) {
-    for (int h = s.firstPathLen; h + p.hashSize <= pb; h += p.hashSize) relayHash[p.path[h]] = true;
+    for (int h = s.firstPathLen; h + p.hashSize <= pb; h += p.hashSize)
+      if (!relayHash[p.path[h]]) {
+        relayHash[p.path[h]] = true;
+        demoteHop(p.path[h]);
+      }
   }
+  if (!isNew)
+    for (int i = 0; i < PEND_N; i++) {
+      Pend& q = pend[i];
+      if (!q.used || q.si != si || memcmp(q.key, key, 12) != 0 || p.hashSize != s.firstHashSize) continue;
+      int fl = s.firstPathLen, hsz = p.hashSize;
+      if (p.pathBytes == fl + hsz && fl + hsz <= 32 && memcmp(p.path, s.firstPath, fl) == 0) q.ext = true;
+      else if (fl >= hsz && p.pathBytes >= fl && pb >= fl && memcmp(p.path, s.firstPath, fl - hsz) == 0 &&
+               memcmp(p.path + fl - hsz, s.firstPath + fl - hsz, hsz) != 0) {
+        // another repeater's copy shares the path up to our last hop: that last hop is a repeater too
+        q.contra = true;
+        relayHash[s.firstPath[fl - hsz]] = true;
+      }
+    }
   if (p.hops > 0 && !spam && !bot) {
     uint8_t lh = p.path[(p.hops - 1) * p.hashSize];
     if (legitSeenIdx[lh] != si && legitCount[lh] < 255) {
@@ -950,17 +1063,51 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
       legitSeenIdx[lh] = si;
     }
   }
-  bool direct = false;
+  bool direct = false;  // settled now
+  bool cand = false;    // looks direct, waits for a repeater's copy to confirm it
+  bool aimed = (spam || bot) && aimOk(ctLen, bot);
   if (isNew) {
-    if (p.hops == 0) direct = true;
+    if (p.hops == 0) direct = (spam || bot) ? aimed : true;
     else {
       uint8_t lastHop = p.path[(p.hops - 1) * p.hashSize];
-      direct = millis() > DIRECT_WARMUP_MS && !relayHash[lastHop] && !ignoreHash[lastHop] && legitCount[lastHop] < 2;
+      bool unk = millis() > DIRECT_WARMUP_MS && !relayHash[lastHop] && !ignoreHash[lastHop] && legitCount[lastHop] < 2;
       if (spam || bot) {
-        uint32_t nowMs = millis() | 1;
-        if (trkHopMs[lastHop] && nowMs - trkHopMs[lastHop] < TRK_HOP_WINDOW_MS) direct = false;
-        trkHopMs[lastHop] = nowMs;
+        // a real sender's fake path ends in a random byte; a byte that brings in a second
+        // tracked message is a repeater
+        if (trkLast[lastHop]) {
+          demoteHop(lastHop);
+          unk = false;
+        }
+        if (trkLast[lastHop] < 255) trkLast[lastHop]++;
+        cand = unk && aimed && p.pathBytes <= 32;
+      } else direct = unk;
+    }
+    if (cand) {
+      int qi = -1;
+      for (int i = 0; i < PEND_N; i++)
+        if (!pend[i].used) { qi = i; break; }
+      if (qi < 0) {
+        qi = 0;
+        for (int i = 1; i < PEND_N; i++)
+          if (millis() - pend[i].ms > millis() - pend[qi].ms) qi = i;
+        pendFinish(pend[qi]);
       }
+      Pend& q = pend[qi];
+      memset(&q, 0, sizeof(q));
+      q.used = true;
+      q.bot = bot;
+      q.si = (uint8_t)si;
+      q.stop = (uint8_t)curStop;
+      q.hop = lastHopOf(p);
+      q.hops = p.hops;
+      memcpy(q.key, key, 12);
+      q.ms = millis();
+      q.epoch = nowEpochMs();
+      q.rssi = rssi;
+      q.snr = snr;
+      q.hasPos = gpsGood();
+      q.lat = gps.lat;
+      q.lon = gps.lon;
     }
   }
   if (isNew && readable) addTimeSample(decTs);
@@ -1029,7 +1176,7 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
     line += ',';
     line += bot ? 1 : 0;
     line += ',';
-    line += direct ? 1 : 0;
+    line += direct ? 1 : cand ? 2 : 0;  // 2 = waits for confirmation, see the "# DIRECT" lines
     line += ',';
     if ((spam || bot) && gpsGood()) {
       line += String(gps.lat, 6);
@@ -1042,7 +1189,7 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
     if ((cfg.logAll & 1) || spam || bot) logLine(line);
     if (monitor) usbPrint(String("#PKT ") + line);
   }
-  if (live && isNew && (spam || bot)) {
+  if (live && isNew && (spam || bot) && !cand && aimed) {
     String r;
     r.reserve(90);
     r += "#RD ";
@@ -1085,7 +1232,7 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
         if (rssi > st.botRssiMaxDirect) st.botRssiMaxDirect = rssi;
         noteDirect(rssi, true);
       }
-      addPoint(rssi, direct, true);
+      if (!cand && aimed) addPoint(rssi, direct, true);
       stopsDirty = true;
     }
     blinkLed(1500);
@@ -1124,7 +1271,7 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
         if (hopSpamLast[lh] < 65535) hopSpamLast[lh]++;
         hopPkts++;
       }
-      addPoint(rssi, direct, false);
+      if (!cand && aimed) addPoint(rssi, direct, false);
     }
     stopsDirty = true;
     blinkLed(150);
@@ -1378,7 +1525,7 @@ void drawCompass() {
       T(tx0, ROW(1), l, C_WHITE, 2);
     } else T(tx0, ROW(1), "spread", C_WHITE, 2);
     if (sol.n >= 6) T(tx0, ROW(2), "out more", C_GREY, 2);
-    else if (solAll > sol.n) {  // only relayed signal so far: no arrow on purpose
+    else if (solAll > sol.n && sol.n == 0) {  // only relayed signal so far: no arrow on purpose
       T(tx0, ROW(2), "relayed", C_ORANGE, 2);
       T(tx0, ROW(3), "only:", C_ORANGE, 2);
       T(tx0, ROW(4), "no arrow", C_ORANGE, 2);
@@ -1393,6 +1540,12 @@ void drawCompass() {
     if (sol.bestDist <= 25) snprintf(l, sizeof(l), "is here");
     else snprintf(l, sizeof(l), "%ldm %s", (long)sol.bestDist, dirName8((int)sol.bestBrg));
     T(tx0, ROW(5), l, C_CYAN, 2);
+  }
+  if (aimVal() && (sol.hasBrg || sol.n > 0 || solAll == 0)) {
+    if (aimVal() == 1) snprintf(l, sizeof(l), "aim bot");
+    else if (aimVal() == 2) snprintf(l, sizeof(l), "aim spam");
+    else snprintf(l, sizeof(l), "aim %d", aimVal());
+    T(tx0, ROW(3), l, C_YELLOW, 2);
   }
   snprintf(l, sizeof(l), "n %d/%d", sol.n, solAll);
   T(tx0, ROW(6), l, C_GREY, 2);
@@ -1620,7 +1773,7 @@ void sendStatus() {
   jsonStr(o, "kw", cfg.kw);
   jsonStr(o, "ign", cfg.ign);
   jsonStr(o, "xkey", cfg.xkey);
-  o += String("\"auto\":") + cfg.autoM + ",\"win\":" + cfg.winMin + ",\"logall\":" + (cfg.logAll & 1) + ",\"beep\":" + ((cfg.logAll & 2) ? 1 : 0) + ",\"flip\":" + cfg.flip + ",\"bton\":" + (cfg.btAuto == 1 ? 1 : 0) + ",";
+  o += String("\"auto\":") + cfg.autoM + ",\"win\":" + cfg.winMin + ",\"logall\":" + (cfg.logAll & 1) + ",\"beep\":" + ((cfg.logAll & 2) ? 1 : 0) + ",\"flip\":" + (cfg.flip & 1) + ",\"aim\":" + aimVal() + ",\"bton\":" + (cfg.btAuto == 1 ? 1 : 0) + ",";
   o += String("\"radio\":") + (radioOk ? 1 : 0) + ",\"radioErr\":" + radioErr + ",\"fs\":" + (fsOk ? 1 : 0) + ",";
   o += String("\"pk\":") + pktTotal + ",\"crc\":" + pktCrc + ",\"spam\":" + spamFirstTotal + ",\"copies\":" + spamAllTotal + ",\"bots\":" + botTotal + ",";
   o += String("\"stop\":") + curStop + ",\"bat\":" + batMv + ",\"batPct\":" + batPct + ",\"logPct\":" + lrUsedPct() + ",";
@@ -1707,7 +1860,13 @@ bool setKV(const char* k, const char* v) {
   if (!strcmp(k, "win")) { cfg.winMin = constrain(atoi(v), 2, 600); return true; }
   if (!strcmp(k, "logall")) { cfg.logAll = (cfg.logAll & 2) | (atoi(v) ? 1 : 0); return true; }
   if (!strcmp(k, "beep")) { cfg.logAll = (cfg.logAll & 1) | (atoi(v) ? 2 : 0); return true; }
-  if (!strcmp(k, "flip")) { cfg.flip = atoi(v) ? 1 : 0; return true; }
+  if (!strcmp(k, "flip")) { cfg.flip = (cfg.flip & 0xFE) | (atoi(v) ? 1 : 0); return true; }
+  if (!strcmp(k, "aim")) {
+    int a = atoi(v);
+    int c = a <= 2 ? (a < 0 ? 0 : a) : constrain(a, 16, 254) / 2;
+    cfg.flip = (cfg.flip & 1) | (uint8_t)(c << 1);
+    return true;
+  }
   if (!strcmp(k, "bton")) { cfg.btAuto = atoi(v) ? 1 : 0; return true; }
   if (!strcmp(k, "chans")) { listOnly(v, true, cfg.chans, sizeof(cfg.chans)); return true; }
   if (!strcmp(k, "lens")) { listOnly(v, false, cfg.lens, sizeof(cfg.lens)); return true; }
@@ -1738,6 +1897,8 @@ void clearAll() {
   dirBest = -200;
   memset(hopSpam, 0, sizeof(hopSpam));
   memset(hopSpamLast, 0, sizeof(hopSpamLast));
+  memset(trkLast, 0, sizeof(trkLast));
+  memset(pend, 0, sizeof(pend));
   hopPkts = 0;
   nPts = 0;
   sol = mst::Solve();
@@ -1816,7 +1977,8 @@ void runCommand(char* l) {
   if (!strcmp(l, "help")) {
     usbPrint("#HELP " FW_NAME " " BOARD_NAME " " FW_VERSION "\n"
              "# get                  show settings and status\n"
-             "# set name=value       names: freq bw sf cr chans lens hs bot kw ign xkey auto win logall flip bton beep\n"
+             "# set name=value       names: freq bw sf cr chans lens hs bot kw ign xkey auto win logall flip bton beep aim\n"
+             "#   aim=0 follow every tracked message, 1 bot posts only, 2 spam only, 96 only spam of that length\n"
              "# save                 store the settings and restart\n"
              "# log | stops | kml    print the packet log, the stops table (CSV) or the stops map (KML)\n"
              "# stop [label]         start a new stop\n"
@@ -1947,7 +2109,7 @@ void setup() {
   if (digitalRead(BTN_PIN) == LOW) {
     delay(60);
     if (digitalRead(BTN_PIN) == LOW) {
-      cfg.flip = !cfg.flip;
+      cfg.flip ^= 1;
       if (fsOk) saveCfg();
     }
   }
@@ -1958,11 +2120,11 @@ void setup() {
   Wire.begin();
   Wire.setClock(400000);
   oled.begin(OLED_ADDR, true);
-  oled.setRotation(cfg.flip ? 2 : 0);
+  oled.setRotation((cfg.flip & 1) ? 2 : 0);
 #else
   tft.init(135, 240);
   tft.setSPISpeed(8000000);
-  tft.setRotation(cfg.flip ? 1 : 3);
+  tft.setRotation((cfg.flip & 1) ? 1 : 3);
 #endif
   cv.setTextWrap(false);
   cv.fillScreen(C_BLACK);
@@ -1989,7 +2151,8 @@ void setup() {
   readBattery();
 
   memset(legitCount, 0, sizeof(legitCount));
-  memset(trkHopMs, 0, sizeof(trkHopMs));
+  memset(trkLast, 0, sizeof(trkLast));
+  memset(pend, 0, sizeof(pend));
   memset(legitSeenIdx, 0xFF, sizeof(legitSeenIdx));
   memset(stops, 0, sizeof(stops));
   bool resumed = loadStops();
@@ -2094,6 +2257,7 @@ void loop() {
     ledOffAt = 0;
   }
   if (stopsDirty && millis() - stopsSavedAt > 300000UL) saveStops();
+  pendTick();
   if (millis() - solAt > 2000UL) {
     solAt = millis();
     navCompute();

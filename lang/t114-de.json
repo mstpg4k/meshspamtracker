@@ -133,7 +133,7 @@
 "sl1": "<b>Seeed Wio Tracker L1 / L1 Pro:</b> Diese Seite funktioniert auch für dieses Board. Sein Bluetooth-Name ist L1-XXXX. Der Joystick wechselt den Bildschirm (rechts oder unten = weiter, links oder oben = zurück); Joystick gedrückt halten oder die seitliche Taste halten macht dasselbe wie die Taste des T114.",
 "l1h": "MeshSpamTracker Wio Tracker L1 einrichten",
 "l1intro": "<b>USB (Computer):</b> Schließe den Wio Tracker L1 mit einem USB-Datenkabel an, drücke „Per USB verbinden“ und wähle den Anschluss namens „MeshSpamTracker L1“. Chrome oder Edge auf einem Computer.<br/>\n<b>Bluetooth (Android-Handy oder Computer):</b> Drücke hier „Per Bluetooth verbinden“ und wähle das Gerät namens L1-XXXX. Mit Firmware 2.8.3 oder neuer ist Bluetooth ab dem Einschalten an. Wenn es aus ist (ältere Firmware oder in den Einstellungen unten ausgeschaltet), drücke am Board die Taste, bis der Bildschirm BLUETOOTH erscheint, und halte die Taste 1 Sekunde.",
-"l1joy": "<b>Tasten:</b> Der Joystick wechselt den Bildschirm (rechts oder unten = weiter, links oder oben = zurück). Joystick oder seitliche Taste 1 Sekunde gedrückt halten setzt einen neuen Stopp; auf dem Bildschirm BLUETOOTH schaltet es Bluetooth ein oder aus. Funktioniert auf dem Wio Tracker L1 und L1 Pro.<br/><b>Firmware:</b> <a href=\"../firmware/MeshSpamTracker-WioTrackerL1-v2.8.6.uf2\">v2.8.6 herunterladen</a>, zweimal schnell Reset drücken und die Datei auf das erscheinende USB-Laufwerk kopieren.",
+"l1joy": "<b>Tasten:</b> Der Joystick wechselt den Bildschirm (rechts oder unten = weiter, links oder oben = zurück). Joystick oder seitliche Taste 1 Sekunde gedrückt halten setzt einen neuen Stopp; auf dem Bildschirm BLUETOOTH schaltet es Bluetooth ein oder aus. Funktioniert auf dem Wio Tracker L1 und L1 Pro.<br/><b>Firmware:</b> <a href=\"../firmware/MeshSpamTracker-WioTrackerL1-v2.9.0.uf2\">v2.9.0 herunterladen</a>, zweimal schnell Reset drücken und die Datei auf das erscheinende USB-Laufwerk kopieren.",
 "l1band": "Nutze dieselben Werte wie das Mesh, dem du zuhören willst. Das Board empfängt nur, es sendet nie. Der Wio Tracker L1 ist ein 868/915-MHz-Board; auf 433 MHz kann er nicht hören.",
 "MeshSpamTracker Wio Tracker L1 setup": "MeshSpamTracker Wio Tracker L1 einrichten",
 "scr6": "Die sechs Bildschirme. Ein kurzer Tastendruck wechselt zum nächsten. Simuliert, mit erfundenen Daten.",
@@ -150,5 +150,7 @@
 "349838": "Installieren",
 "6602bb": "Anleitung",
 "mpnav": "Karte",
-"c20c35": "Downloads"
+"c20c35": "Downloads",
+"saim": "Kompass und direkte Messwerte folgen (Firmware 2.9.0 oder neuer)",
+"saimh": "0 = alle verfolgten Nachrichten. 1 = nur Bot-Nachrichten. 2 = nur Spam. Oder eine Nachrichtenlänge aus Ihrer Liste oben (zum Beispiel 64): dann zählt nur Spam mit dieser Länge. Nützlich, wenn zwei Sender unterschiedliche Längen senden, damit der Pfeil einem von ihnen folgt."
 }
