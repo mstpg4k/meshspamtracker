@@ -81,7 +81,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="hint" data-t="sbc976">Firmware update: the board restarts as a USB drive. Copy the new .uf2 file onto that drive and it restarts by itself. Settings are kept.</div></div>
 <div class="card"><h2 data-t="s41de6">Messages</h2><div id="msg"></div></div>
 <div class="hint" data-t="gcnote" style="text-align:center;opacity:.6">This site counts visits and downloads without cookies and without storing personal data.</div>
-<div class="hint" style="text-align:center;opacity:.6">page build 20 Dec 22:20</div>
+<div class="hint" style="text-align:center;opacity:.6">page build 20 Dec 23:10</div>
 <div id="dlp" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#2563eb;color:#fff;padding:12px 16px;font-weight:600;text-align:center"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -234,12 +234,12 @@ function sndBeep(r){if(!SND)return;try{if(navigator.vibrate)navigator.vibrate(60
 let NX=null,NXS=null,NXT=0,NXB=-999;
 const DN8=['N','NE','E','SE','S','SW','W','NW'],DW8=['north','north-east','east','south-east','south','south-west','west','north-west'];
 function say(t,now){if(!SND||!window.speechSynthesis)return;try{const u=new SpeechSynthesisUtterance(t);u.lang=document.documentElement.lang||'en';if(now)speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
-function onNx(t){const c=t.split(',');const la=+c[0],lo=+c[1];if(c.length<5||c[0]===''||!isFinite(la)||!isFinite(lo))return;NX={la,lo,k:+c[2],best:+c[3],n:+c[4]};nxDraw()}
+function onNx(t){const c=t.split(',');const la=+c[0],lo=+c[1];if(c.length<5||c[0]===''||!isFinite(la)||!isFinite(lo))return;NX={la,lo,k:+c[2],best:+c[3],n:+c[4],ta:+c[7]||0,tc:+c[8]||0};nxDraw()}
 function nxDraw(){if(!NX)return;$('nxb').style.display='';const me=LV.me,d=me?distM(me.la,me.lo,NX.la,NX.lo):null;
  let i=0;if(me){const p=Math.PI/180,x=(NX.lo-me.lo)*Math.cos((me.la+NX.la)/2*p),y=NX.la-me.la;i=Math.round(((Math.atan2(x,y)/p+360)%360)/45)%8}
  const rd=d==null?0:d<1000?Math.round(d/10)*10:Math.round(d/100)*100;
  $('nxt').textContent=d==null?NX.la.toFixed(5)+', '+NX.lo.toFixed(5):d<40?T('You are at the point'):T(NX.k==2?'Next point: {0} m {1}':'Go to the strongest spot: {0} m {1}',rd,DN8[i]);
- $('nxc').textContent=NX.la.toFixed(5)+', '+NX.lo.toFixed(5)+' · '+T('Strongest: {0} dBm',NX.best)+' · '+NX.n;
+ $('nxc').textContent=NX.la.toFixed(5)+', '+NX.lo.toFixed(5)+' · '+T('Strongest: {0} dBm',NX.best)+' · '+NX.n+(NX.tc>1?' · '+NX.ta+'/'+NX.tc:'');
  $('nxl').textContent=T('Go there (Google Maps)');$('nxl').href='https://www.google.com/maps/dir/?api=1&destination='+NX.la.toFixed(6)+','+NX.lo.toFixed(6)+'&travelmode=driving';
  if(d==null)return;
  const moved=!NXS||NXS.k!=NX.k||distM(NXS.la,NXS.lo,NX.la,NX.lo)>30,away=NXS&&d>NXS.d+200;
