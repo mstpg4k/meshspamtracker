@@ -80,7 +80,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="hint" data-t="sbc976">Firmware update: the board restarts as a USB drive. Copy the new .uf2 file onto that drive and it restarts by itself. Settings are kept.</div></div>
 <div class="card"><h2 data-t="s41de6">Messages</h2><div id="msg"></div></div>
 <div class="hint" data-t="gcnote" style="text-align:center;opacity:.6">This site counts visits and downloads without cookies and without storing personal data.</div>
-<div class="hint" style="text-align:center;opacity:.6">page build 20 Dec 23:10</div>
+<div class="hint" style="text-align:center;opacity:.6">page build 21 Dec 18:00</div>
 <div id="dlp" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#2563eb;color:#fff;padding:12px 16px;font-weight:600;text-align:center"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -160,12 +160,15 @@ function onLine(l){
  if(l.startsWith('#PKT '))return;
  if(l.length)log(l);
 }
+function flAdd(len,ch){const a=$('chans').value.split(',').map(x=>x.trim().toLowerCase()).filter(x=>x),had=a.length;ch.split(',').forEach(c=>{if(a.indexOf(c)<0)a.push(c)});$('chans').value=a.join(',');const b=$('lens').value.split(',').map(x=>x.trim()).filter(x=>x);if((b.length||!had)&&b.indexOf(String(len))<0)b.push(String(len));$('lens').value=b.join(',');alert(T('Added to the settings. Check them, then save them to the board.'))}
 function onStatus(s){lastStatus=s;$('aimrow').style.display=s.aim!==undefined?'':'none';$('beeprow').style.display=s.board=='L1'&&s.beep!==undefined?'':'none';
  if(!filled){for(const k of KEYS)if(s[k]!==undefined&&$(k))$(k).value=String(k=='freq'?(s.freq?+s.freq.toFixed(4):''):k=='bw'?+s.bw:s[k]);filled=true;matchPre()}
  const gps=s.gpsAlive?(s.gps==2?T('fix, {0} satellites ({1}, {2})',s.sats,s.lat,s.lon):s.gps==1?T('weak fix'):T('no fix yet ({0} satellites)',s.sats)):T('no data from the GPS module (bytes on pin A {0}, pin B {1}, speed {2})',s.gpsA,s.gpsB,s.gpsBaud);
  const tm=s.t&&s.t!='0'?new Date(Number(s.t)).toLocaleString()+' ('+T(['','mesh clock','computer clock','GPS clock'][s.src])+')':T('no clock yet');
  $('st').innerHTML='';const add=t=>{const d=document.createElement('div');d.textContent=t;$('st').appendChild(d)};
  add('Firmware '+s.fw+' · '+(s.freq?(s.radio?T('radio listening on {0} MHz',s.freq):T('RADIO FAILED (error {0})',s.radioErr)):T('radio not set up yet'))+(s.fs?'':' · '+T('SETTINGS STORAGE FAILED')));
+ if(s.ant)add(T('CHECK THE ANTENNA: reception dropped suddenly.'));
+ (s.fl||[]).forEach(g=>{const d=document.createElement('div');d.textContent=T('Possible flood: messages of length {0}, about {1} per hour, channels {2}',g.len,g.rate,g.ch)+' ';const b=document.createElement('button');b.textContent=T('Add to tracking');b.onclick=()=>flAdd(g.len,g.ch);d.appendChild(b);$('st').appendChild(d)});
  if(s.fw&&verLt(s.fw,LATEST))add(T('Newer firmware {0} is available in the downloads on meshspamtracker.org.',LATEST));
  add(T('Packets {0} · CRC errors {1} · spam {2} ({3} copies) · bot {4} · stop {5}',s.pk,s.crc,s.spam,s.copies,s.bots,s.stop));
  add('GPS: '+gps);add(T('Clock: {0} · battery {1}',tm,s.bat?s.batPct+'% ('+(s.bat/1000).toFixed(2)+' V)':T('not read'))+' · '+(s.logPct>=100?T('log full, oldest entries are replaced'):T('log {0}% full',s.logPct)));
@@ -326,7 +329,7 @@ function langApply(code){
 function langSet(code,keep){
  if(keep){try{localStorage.setItem('mst_lang',code)}catch(e){}}
  if(code=='en'){TR={};langApply('en');return}
- fetch('../lang/t114-'+code+'.json?v=14').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
+ fetch('../lang/t114-'+code+'.json?v=15').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
 (function(){const s=$('langsel');for(const c in LNAMES){const o=document.createElement('option');o.value=c;o.textContent=LNAMES[c];s.appendChild(o)}
  s.onchange=()=>langSet(s.value,true);let c='en';const q=/[?&]lang=([a-z]{2})/.exec(location.search);let sv=null;try{sv=localStorage.getItem('mst_lang')}catch(e){}
  if(q&&LNAMES[q[1]])c=q[1];else if(sv&&LNAMES[sv])c=sv;else for(const l of (navigator.languages||[navigator.language||'en'])){const x=String(l).slice(0,2).toLowerCase();if(LNAMES[x]){c=x;break}}

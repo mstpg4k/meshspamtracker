@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html data-page="h" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Field method · MeshSpamTracker</title>
+<link href="logo.svg" rel="icon" type="image/svg+xml"/><link href="logo-192.png" rel="apple-touch-icon"/><link href="style.css?v=3" rel="stylesheet"/></head><body>
+<header class="top"><div class="wrap"><a class="brand" href="./"><img alt="" height="26" src="logo.svg" style="vertical-align:-6px;margin-right:8px" width="26"/>Mesh<span>Spam</span>Tracker</a><nav><a data-t="349838" href="./#install">Install</a><a data-t="6602bb" href="guide.html">Guide</a><a href="t114/">T114</a><a href="l1/">L1</a><a data-t="mpnav" href="map/">Map</a><a data-t="c20c35" href="./#downloads">Downloads</a></nav></div></header>
+<div class="wrap">
+<section class="hero" style="padding-bottom:10px"><h1 data-t="fmh">Field method</h1><p data-t="fmi">How to get from "it is somewhere in this area" to one place, with readings you can trust.</p></section>
+<h2 data-t="fm1h">1. Only direct readings count</h2>
+<p data-t="fm1p">A relayed message tells you how well you hear a repeater, not the sender. A direct one came straight from the sender's antenna to yours, and only those say something about where it is. The board marks a reading as direct when the same message arrives again a few seconds later through a repeater, with one more hop. Expect few of them: one direct reading in ten messages is a good place.</p>
+<h2 data-t="fm2h">2. What to do at each stop</h2>
+<ol data-t="fm2ol" style="padding-left:22px"><li>Stop on open or high ground, away from tall walls.</li><li>Mark a new stop (hold the button 1 second) and stay about 5 minutes. One message proves little.</li><li>Note two things: how many messages were direct, and the best direct signal.</li><li>Move 200 to 500 metres and repeat. Places with no direct reading are results too: they show where the sender is not heard.</li></ol>
+<h2 data-t="fm3h">3. Read the ground, not only the numbers</h2>
+<p data-t="fm3p">Radio at these frequencies travels almost in straight lines. A hilltop hears far, a valley or the back of a ridge hears little, and a row of buildings can cost more signal than a kilometre of open air. So a stronger reading does not always mean closer. If direct readings are about equally weak over a wide area and never get strong, the sender is probably high up, or further away than you think: go to high ground on different sides and compare from there.</p>
+<h2 data-t="fm4h">4. Antennas and direction</h2>
+<p data-t="fm4p">The antenna must be made for your band. A 433 MHz antenna on an 868 MHz board, or a Wi-Fi antenna on either, hears almost nothing. The stick antenna hears from all sides, which is right for mapping. For a bearing when you are close, use a directional antenna (Yagi) for your band: 430 to 440 MHz with 3 to 5 elements, or 860 to 870 MHz. Check that its plug fits (SMA, or N with a short adapter cable).</p>
+<p data-t="fm4b"><b>No Yagi? Your body is one.</b> Hold the board against your chest and turn slowly through a full circle, waiting for a few messages in each quarter. Your body blocks part of the signal from behind, so the weakest quarter is the one where your back is to the sender.</p>
+<img alt="" class="shot" loading="lazy" src="img/body-turn.svg" style="width:100%;max-width:640px;display:block"/><p data-t="fm4c" style="color:var(--dim);font-size:13px;margin-top:6px">Turn in four steps. The reading is strongest when you face the sender (1) and weakest with your back to it (3).</p>
+<h2 data-t="fm5h">5. More than one sender</h2>
+<p data-t="fm5p">If the arrow keeps sending you to different places, there may be several senders. From firmware 3.1 the board puts direct readings that lie more than about 500 metres apart into separate targets and shows which one it is guiding you to, for example T1/2. Work on one target at a time.</p>
+<h2 data-t="fm6h">6. Check your own gear first</h2>
+<p data-t="fm6p">A loose antenna looks exactly like "no sender here". Before a drive, check at home that the board hears the usual repeaters at the usual strength. If you carry two boards on the same band, they should agree; when one hears far less, look at its antenna and cable.</p>
+<h2 data-t="fm7h">7. When you have a place</h2>
+<div class="note" data-t="fm7p">Readings that agree from at least three sides are the minimum. Then stop. Do not knock on doors, do not touch or unplug equipment you find, and do not publish an address or a name. Give your readings to your community's coordinators or to the radio regulator and let them act.</div>
+</div>
+<footer><div class="wrap" data-t="6149d7">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project or with Heltec. It only receives; use it within the radio and privacy rules of your country.</div><div class="wrap" style="margin-top:6px"><span data-t="lic">Open source under the MIT licence.</span> <a href="https://github.com/mstpg4k/meshspamtracker">GitHub</a></div><div class="wrap" data-t="gcnote" style="margin-top:6px">This site counts visits and downloads without cookies and without storing personal data.</div></footer>
+<script src="lang.js?v=34"></script>
+<script src="stats.js?v=2"></script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body></html>
