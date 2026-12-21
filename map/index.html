@@ -10,7 +10,7 @@
 <div style="position:relative;margin-top:10px"><canvas id="map" style="width:100%;height:520px;border:1px solid var(--line);border-radius:12px;touch-action:none;display:block"></canvas>
 <div style="position:absolute;top:10px;right:10px"><button class="btn ghost" style="padding:6px 12px;background:#000a" id="zi">+</button><button class="btn ghost" style="padding:6px 12px;background:#000a" id="zo">−</button><button class="btn ghost" style="padding:6px 12px;background:#000a" id="fit" data-t="mpfit">Fit</button></div></div>
 <p id="est" style="font-size:16px"></p>
-<p data-t="mpleg" style="color:var(--dim);font-size:14px">Fill colour = signal (blue weakest, red strongest). Big dot with a coloured ring = heard directly; the ring colour shows the file. Small dot = relayed. Dashed circle = where the strongest direct readings are.</p>
+<p data-t="mpleg" style="color:var(--dim);font-size:14px">Fill colour = signal (blue weakest, red strongest). Big dot with a coloured ring = heard directly; the ring colour shows the file. Small dot = relayed. Dashed circle = where the strongest direct readings are. Number beside a big dot = the strongest direct reading there in dBm (×3 = three direct readings at that place).</p>
 <div class="note" data-t="mpwarn">A strong reading near a house is a hint, not proof. Do not confront people; take what you found to your community's coordinators.</div>
 <div hidden><span id="t_mpfile" data-t="mpfile">{0}: {1} readings, {2} direct</span><span id="t_mpbad" data-t="mpbad">{0}: no readings found in this file</span><span id="t_mpfew" data-t="mpfew">Not enough direct readings for an estimate (have {0}, need at least 5). Relayed readings only show how well you hear a repeater.</span><span id="t_mpsame" data-t="mpsame">All direct readings come from about the same place. Take readings from other sides before trusting an estimate.</span><span id="t_mpest" data-t="mpest">{0} direct readings are within 6 dB of the best one ({1} dBm). They centre on the dashed circle, radius about {2} m. If you took readings on all sides of it, the sender is likely near or inside. This is a hint, not proof.</span><span id="t_mpdup" data-t="mpdup">({0} already in another file, counted once)</span><span id="t_mpwide" data-t="mpwide">The strongest direct readings are weak or far apart (best {0} dBm, spread over about {1} m), so no area is drawn. Readings like these usually come from distant repeaters, not from the sender. Get closer and take more readings.</span></div></div>
 <script>
@@ -76,6 +76,8 @@ function paint(){const cv=$('map'),dpr=window.devicePixelRatio||1,w=cv.clientWid
  g.globalAlpha=1;const P=all();
  for(const pass of [0,1])for(const p of P){if((p.d?1:0)!=pass)continue;const X=mx(p.lo,z)-x0,Y=my(p.la,z)-y0;if(X<-20||Y<-20||X>w+20||Y>h+20)continue;const r=p.d?9:5;
   g.fillStyle=rcol(p.r);g.strokeStyle=p.d?RING[p.f%RING.length]:'rgba(0,0,0,.7)';g.lineWidth=p.d?2.5:1;g.beginPath();if(p.b)g.rect(X-r,Y-r,2*r,2*r);else g.arc(X,Y,r,0,6.2832);g.fill();g.stroke()}
+ {const L=[];for(const p of P){if(!p.d)continue;const X=mx(p.lo,z)-x0,Y=my(p.la,z)-y0;if(X<-20||Y<-20||X>w+20||Y>h+20)continue;const q=L.find(q=>Math.abs(q.X-X)<30&&Math.abs(q.Y-Y)<16);if(q){q.n++;if(p.r>q.r)q.r=p.r}else L.push({X,Y,r:p.r,n:1})}
+  g.font='bold 12px system-ui,sans-serif';g.lineWidth=3;g.strokeStyle='#000';g.fillStyle='#fff';for(const q of L){const t=q.r+(q.n>1?' \u00d7'+q.n:'');g.strokeText(t,q.X+11,q.Y+4);g.fillText(t,q.X+11,q.Y+4)}}
  const mpp=156543.03392*Math.cos((M.est?M.est.la:(P[0]?P[0].la:0))*Math.PI/180)/Math.pow(2,z);
  if(M.est){const X=mx(M.est.lo,z)-x0,Y=my(M.est.la,z)-y0;g.setLineDash([8,6]);g.strokeStyle='#f85149';g.lineWidth=3;g.beginPath();g.arc(X,Y,Math.max(6,M.est.rad/mpp),0,6.2832);g.stroke();g.setLineDash([]);
   g.fillStyle='#fff';g.strokeStyle='#000';g.lineWidth=3;g.font='bold 15px system-ui,sans-serif';const t='\u2605 '+M.est.best;g.strokeText(t,X+8,Y-8);g.fillText(t,X+8,Y-8)}
@@ -91,6 +93,6 @@ $('clr').onclick=()=>{M.F=[];M.cx=null;refresh(false)};$('donly').onchange=()=>{
 draw();
 </script>
 <footer><div class="wrap" data-t="6149d7">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project or with Heltec. It only receives; use it within the radio and privacy rules of your country.</div><div class="wrap" style="margin-top:6px"><span data-t="lic">Open source under the MIT licence.</span> <a href="https://github.com/mstpg4k/meshspamtracker">GitHub</a></div><div class="wrap" data-t="gcnote" style="margin-top:6px">This site counts visits and downloads without cookies and without storing personal data.</div></footer>
-<script src="../lang.js?v=34"></script>
+<script src="../lang.js?v=35"></script>
 <script src="../stats.js?v=2"></script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
