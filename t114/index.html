@@ -55,6 +55,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="card"><h2 data-t="saf55f">Field options</h2>
 <div class="row2"><div><label data-t="sbef62">Automatic new stop every (metres, 0 = off)</label><input id="auto" inputmode="numeric" value="0"/></div>
 <div><label data-t="sbe191">Compass uses readings of the last (minutes)</label><input id="win" inputmode="numeric" value="30"/></div></div>
+<div id="dayrow" style="display:none"><label data-t="sday">Screen colours (firmware 3.3.0 or newer)</label><select id="day"><option data-t="sday0" value="0">dark (white on black)</option><option data-t="sday1" value="1">daylight (black on white, easier to read in the sun)</option></select></div>
 <div id="aimrow" style="display:none"><label data-t="saim">Compass and direct readings follow (firmware 2.9.0 or newer)</label><input id="aim" inputmode="numeric" value="0"/><div class="hint" data-t="saimh">0 = every tracked message. 1 = bot posts only. 2 = spam only. Or one message length from your list above (for example 64): then only spam of that length counts. Use it when two senders send different lengths, so the arrow follows one of them.</div></div>
 <div class="row2"><div><label data-t="s6544d">Packet log keeps</label><select id="logall"><option data-t="s5f083" value="0">tracked packets only (spam and bot)</option><option data-t="s31028" value="1">every packet, without signal or position for untracked ones (fills up fast)</option></select></div>
 <div><label data-t="s2fc33">Screen</label><select id="flip"><option data-t="sfea08" value="0">normal</option><option data-t="se3f62" value="1">upside down</option></select></div></div>
@@ -80,7 +81,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="hint" data-t="sbc976">Firmware update: the board restarts as a USB drive. Copy the new .uf2 file onto that drive and it restarts by itself. Settings are kept.</div></div>
 <div class="card"><h2 data-t="s41de6">Messages</h2><div id="msg"></div></div>
 <div class="hint" data-t="gcnote" style="text-align:center;opacity:.6">This site counts visits and downloads without cookies and without storing personal data.</div>
-<div class="hint" style="text-align:center;opacity:.6">page build 21 Dec 18:00</div>
+<div class="hint" style="text-align:center;opacity:.6">page build 22 Dec 00:30</div>
 <div id="dlp" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#2563eb;color:#fff;padding:12px 16px;font-weight:600;text-align:center"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -88,7 +89,7 @@ let TR={};function T(s,...a){let t=TR[s]||s;a.forEach((v,i)=>{t=t.split('{'+i+'}
 const PRESETS=[['Australia',915.8,250,10,5,2],['Australia (Narrow)',916.575,62.5,7,7,2],['Australia (Mid)',915.075,125,9,5,2],['Australia: SA, WA',923.125,62.5,8,8,2],['Australia: QLD',923.125,62.5,8,5,2],['Brazil',923.125,62.5,8,8,0],['Canada',910.525,62.5,7,5,3],['Costa Rica',910.525,125,11,5,0],['EU/UK (Narrow)',869.618,62.5,8,8,0],['EU/UK (Deprecated)',869.525,250,11,5,0],['Czech Republic (Narrow)',869.432,62.5,7,5,2],['EU 433MHz (Long Range)',433.65,250,11,5,0],['EU 433MHz (Narrow)',433.65,62.5,8,8,0],['Hungary',869.618,62.5,7,5,2],['Netherlands',869.618,62.5,7,5,0],['Netherlands (Limburg)',869.618,62.5,8,8,2],['New Zealand (Narrow)',917.375,62.5,7,5,2],['New Zealand (Gisborne)',917.375,250,11,5,1],['Portugal 433',433.375,62.5,9,6,2],['Portugal 868',869.618,62.5,7,6,2],['Slovakia',869.618,62.5,7,5,2],['Switzerland',869.618,62.5,8,8,0],['Thailand',921.0,62.5,7,5,0],['USA',910.525,62.5,7,5,0],['USA - Southern California',927.875,62.5,7,5,3],['Vietnam (Narrow)',920.25,62.5,8,5,0],['Vietnam (Deprecated)',920.25,250,11,5,0]];
 (function(){const sel=$('pre');PRESETS.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=p[0]+' · '+p[1]+' MHz SF'+p[3]+' BW'+p[2]+' CR'+p[4];sel.appendChild(o)})})();
 function usePre(){const i=+$('pre').value;if(i>=0){const p=PRESETS[i];$('freq').value=p[1];$('bw').value=String(p[2]);$('sf').value=String(p[3]);$('cr').value=String(p[4])}}
-const KEYS=['freq','bw','sf','cr','chans','lens','hs','bot','kw','ign','xkey','auto','win','logall','flip','bton','beep','aim'];
+const KEYS=['freq','bw','sf','cr','chans','lens','hs','bot','kw','ign','xkey','auto','win','logall','flip','bton','beep','aim','day'];
 const LATEST='3.0.1';function verLt(a,b){const x=String(a).split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)<(y[i]||0))return true;if((x[i]||0)>(y[i]||0))return false}return false}
 let capSeen=0,capFail=null,port=null,writer=null,reader=null,buf='',cap=null,capName='',capWait=null,lastStatus=null,filled=false,poll=null,dec=new TextDecoder();
 const NUS='6e400001-b5a3-f393-e0a9-e50e24dcca9e',NUS_RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e',NUS_TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
@@ -161,7 +162,7 @@ function onLine(l){
  if(l.length)log(l);
 }
 function flAdd(len,ch){const a=$('chans').value.split(',').map(x=>x.trim().toLowerCase()).filter(x=>x),had=a.length;ch.split(',').forEach(c=>{if(a.indexOf(c)<0)a.push(c)});$('chans').value=a.join(',');const b=$('lens').value.split(',').map(x=>x.trim()).filter(x=>x);if((b.length||!had)&&b.indexOf(String(len))<0)b.push(String(len));$('lens').value=b.join(',');alert(T('Added to the settings. Check them, then save them to the board.'))}
-function onStatus(s){lastStatus=s;$('aimrow').style.display=s.aim!==undefined?'':'none';$('beeprow').style.display=s.board=='L1'&&s.beep!==undefined?'':'none';
+function onStatus(s){lastStatus=s;$('dayrow').style.display=s.day!==undefined&&s.board!='L1'?'':'none';$('aimrow').style.display=s.aim!==undefined?'':'none';$('beeprow').style.display=s.board=='L1'&&s.beep!==undefined?'':'none';
  if(!filled){for(const k of KEYS)if(s[k]!==undefined&&$(k))$(k).value=String(k=='freq'?(s.freq?+s.freq.toFixed(4):''):k=='bw'?+s.bw:s[k]);filled=true;matchPre()}
  const gps=s.gpsAlive?(s.gps==2?T('fix, {0} satellites ({1}, {2})',s.sats,s.lat,s.lon):s.gps==1?T('weak fix'):T('no fix yet ({0} satellites)',s.sats)):T('no data from the GPS module (bytes on pin A {0}, pin B {1}, speed {2})',s.gpsA,s.gpsB,s.gpsBaud);
  const tm=s.t&&s.t!='0'?new Date(Number(s.t)).toLocaleString()+' ('+T(['','mesh clock','computer clock','GPS clock'][s.src])+')':T('no clock yet');
@@ -177,7 +178,7 @@ function matchPre(){const f=+$('freq').value,b=+$('bw').value,sf=+$('sf').value,
 function clean(v){return String(v).replace(/[\r\n]/g,' ').trim()}
 async function save(){
  const f=+$('freq').value;if(!(f>=150&&f<=960)){alert(T('Enter the frequency in MHz (150 to 960).'));return}
- for(const k of KEYS){if((k=='beep'||k=='aim')&&(!lastStatus||lastStatus[k]===undefined))continue;await send('set '+k+'='+clean($(k).value));await new Promise(r=>setTimeout(r,brx?120:40))}
+ for(const k of KEYS){if((k=='beep'||k=='aim'||k=='day')&&(!lastStatus||lastStatus[k]===undefined))continue;await send('set '+k+'='+clean($(k).value));await new Promise(r=>setTimeout(r,brx?120:40))}
  const bt=!!brx;await send('save');log(bt?($('bton').value=='1'?T('Settings sent. The board restarts and this page reconnects by itself.'):T('Settings sent. The board restarts with Bluetooth off; switch it on again at the board to reconnect.')):T('Settings sent. The board restarts; press Connect again in a few seconds.'));
 }
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
@@ -329,7 +330,7 @@ function langApply(code){
 function langSet(code,keep){
  if(keep){try{localStorage.setItem('mst_lang',code)}catch(e){}}
  if(code=='en'){TR={};langApply('en');return}
- fetch('../lang/t114-'+code+'.json?v=15').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
+ fetch('../lang/t114-'+code+'.json?v=16').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
 (function(){const s=$('langsel');for(const c in LNAMES){const o=document.createElement('option');o.value=c;o.textContent=LNAMES[c];s.appendChild(o)}
  s.onchange=()=>langSet(s.value,true);let c='en';const q=/[?&]lang=([a-z]{2})/.exec(location.search);let sv=null;try{sv=localStorage.getItem('mst_lang')}catch(e){}
  if(q&&LNAMES[q[1]])c=q[1];else if(sv&&LNAMES[sv])c=sv;else for(const l of (navigator.languages||[navigator.language||'en'])){const x=String(l).slice(0,2).toLowerCase();if(LNAMES[x]){c=x;break}}
