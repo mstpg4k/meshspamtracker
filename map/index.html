@@ -1,14 +1,21 @@
 <!DOCTYPE html>
 <html data-page="m" data-page="g" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>Combine readings · MeshSpamTracker</title>
-<link href="../logo.svg" rel="icon" type="image/svg+xml"/><link href="../logo-192.png" rel="apple-touch-icon"/><link href="../style.css?v=3" rel="stylesheet"/></head><body style="overflow-x:hidden">
+<link href="../logo.svg" rel="icon" type="image/svg+xml"/><link href="../logo-192.png" rel="apple-touch-icon"/><link href="../style.css?v=3" rel="stylesheet"/>
+<style>
+#mapbox{position:relative;margin-top:10px;background:#0b0f14}
+#map{width:100%;height:520px;border:1px solid var(--line);border-radius:12px;touch-action:none;display:block;box-sizing:border-box}
+#mapbox.full{margin:0;width:100%;height:100%}
+#mapbox.full #map{height:100%;border:0;border-radius:0}
+#mapbox.cover{position:fixed;inset:0;z-index:1000}
+</style></head><body style="overflow-x:hidden">
 <header class="top"><div class="wrap"><a class="brand" href="../"><img alt="" height="26" src="../logo.svg" style="vertical-align:-6px;margin-right:8px" width="26"/>Mesh<span>Spam</span>Tracker</a><nav><a data-t="349838" href="../#install">Install</a><a data-t="6602bb" href="../guide.html">Guide</a><a href="../t114/">T114</a><a href="../l1/">L1</a><a data-t="mpnav" href="../map/">Map</a><a data-t="c20c35" href="../#downloads">Downloads</a></nav></div></header><div class="wrap"><section class="hero" style="padding-bottom:6px"><h1 data-t="mph">Combine readings on one map</h1><p data-t="mpp" style="max-width:none">Load the files downloaded from one or several boards, or from several drives: packet logs (.csv) from the T114 or the Wio Tracker L1, and readings files (.gpx or .kml) from any board. All readings appear together, and the page marks where the strongest direct readings are. The files are read in your browser only. Nothing is uploaded.</p></section>
 <p><label class="btn" style="cursor:pointer"><span data-t="mpadd">Choose files</span><input id="fi" type="file" multiple accept=".csv,.txt,.gpx,.kml" style="display:none"></label>
 <button class="btn ghost" id="clr" data-t="mpclr">Clear</button>
 <label style="margin-left:8px;color:var(--dim)"><input type="checkbox" id="donly"> <span data-t="mpdir">Direct readings only</span></label></p>
 <div id="files" style="color:var(--dim);font-size:15px"><span data-t="mpnone">No file loaded yet.</span></div>
-<div style="position:relative;margin-top:10px"><canvas id="map" style="width:100%;height:520px;border:1px solid var(--line);border-radius:12px;touch-action:none;display:block"></canvas>
-<div style="position:absolute;top:10px;right:10px"><button class="btn ghost" style="padding:6px 12px;background:#000a" id="zi">+</button><button class="btn ghost" style="padding:6px 12px;background:#000a" id="zo">−</button><button class="btn ghost" style="padding:6px 12px;background:#000a" id="fit" data-t="mpfit">Fit</button></div></div>
+<div id="mapbox"><canvas id="map"></canvas>
+<div style="position:absolute;top:10px;right:10px;text-align:right;line-height:2.7"><button class="btn ghost" style="padding:6px 12px;background:#000a" id="zi">+</button><button class="btn ghost" style="padding:6px 12px;background:#000a" id="zo">−</button><button class="btn ghost" style="padding:6px 12px;background:#000a" id="fit" data-t="mpfit">Fit</button> <button class="btn ghost" style="padding:6px 12px;background:#000a" id="full"><span data-t="mpfull">Full screen</span><span data-t="mpexit" hidden>Exit full screen</span></button></div></div>
 <p id="est" style="font-size:16px"></p>
 <p data-t="mpleg" style="color:var(--dim);font-size:14px">Fill colour = signal (blue weakest, red strongest). Big dot with a coloured ring = heard directly; the ring colour shows the file. Small dot = relayed. Dashed circle = where the strongest direct readings are. Number beside a big dot = the strongest direct reading there in dBm (×3 = three direct readings at that place).</p>
 <div class="note" data-t="mpwarn">A strong reading near a house is a hint, not proof. Do not confront people; take what you found to your community's coordinators.</div>
@@ -66,8 +73,8 @@ function refresh(fit){const el=$('files');dedupe();
 const NONE=$('files').firstElementChild;
 function mapFit(){const P=all();if(!P.length){M.cx=null;return}let a=90,b=-90,c=180,d=-180;for(const p of P){a=Math.min(a,p.la);b=Math.max(b,p.la);c=Math.min(c,p.lo);d=Math.max(d,p.lo)}
  const cv=$('map'),w=cv.clientWidth||320,h=cv.clientHeight||320;for(M.z=18;M.z>3;M.z--){if(mx(d,M.z)-mx(c,M.z)<w*0.8&&my(a,M.z)-my(b,M.z)<h*0.8)break}
- M.cx=(mx(c,M.z)+mx(d,M.z))/2;M.cy=(my(a,M.z)+my(b,M.z))/2}
-function zoom(d){const nz=Math.max(3,Math.min(19,M.z+d));if(nz==M.z||M.cx==null)return;const f=Math.pow(2,nz-M.z);M.cx*=f;M.cy*=f;M.z=nz;draw()}
+ M.cx=(mx(c,M.z)+mx(d,M.z))/2;M.cy=(my(a,M.z)+my(b,M.z))/2;M.fit=true}
+function zoom(d){const nz=Math.max(3,Math.min(19,M.z+d));if(nz==M.z||M.cx==null)return;const f=Math.pow(2,nz-M.z);M.cx*=f;M.cy*=f;M.z=nz;M.fit=false;draw()}
 function tile(z,x,y){const n=Math.pow(2,z);if(y<0||y>=n)return null;x=((x%n)+n)%n;const k=z+'/'+x+'/'+y;let t=M.tiles.get(k);
  if(!t){t=new Image();t.ok=false;t.onload=()=>{t.ok=true;draw()};t.src='https://tile.openstreetmap.org/'+k+'.png';M.tiles.set(k,t);if(M.tiles.size>400)M.tiles.delete(M.tiles.keys().next().value)}
  return t.ok?t:null}
@@ -91,12 +98,20 @@ function paint(){const cv=$('map'),dpr=window.devicePixelRatio||1,w=cv.clientWid
 $('fi').addEventListener('change',e=>{for(const f of e.target.files){const r=new FileReader();r.onload=()=>addText(f.name,String(r.result));r.readAsText(f)}e.target.value=''});
 $('clr').onclick=()=>{M.F=[];M.cx=null;refresh(false)};$('donly').onchange=()=>{draw()};$('zi').onclick=()=>zoom(1);$('zo').onclick=()=>zoom(-1);$('fit').onclick=()=>{mapFit();draw()};
 (function(){const cv=$('map');let d=null;cv.addEventListener('pointerdown',e=>{d=[e.clientX,e.clientY];try{cv.setPointerCapture(e.pointerId)}catch(x){}});
- cv.addEventListener('pointermove',e=>{if(!d||M.cx==null)return;M.cx-=e.clientX-d[0];M.cy-=e.clientY-d[1];d=[e.clientX,e.clientY];draw()});
+ cv.addEventListener('pointermove',e=>{if(!d||M.cx==null)return;M.cx-=e.clientX-d[0];M.cy-=e.clientY-d[1];M.fit=false;d=[e.clientX,e.clientY];draw()});
  cv.addEventListener('pointerup',()=>{d=null});cv.addEventListener('pointercancel',()=>{d=null});
  cv.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1:-1)},{passive:false});window.addEventListener('resize',draw)})();
+// Full screen: the browser's own where it exists, otherwise (iPhone) the map covers the page. Esc or the button leaves it.
+(function(){const box=$('mapbox'),b=$('full'),own=()=>(document.fullscreenElement||document.webkitFullscreenElement)===box;
+ function show(on,cover){box.classList.toggle('full',on);box.classList.toggle('cover',on&&!!cover);document.body.style.overflowY=on&&cover?'hidden':'';b.children[0].hidden=on;b.children[1].hidden=!on;if(M.fit)mapFit();draw()}
+ const cover=()=>show(true,true),change=()=>show(own());
+ b.onclick=()=>{if(own())return(document.exitFullscreen||document.webkitExitFullscreen).call(document);if(box.classList.contains('cover'))return show(false);
+  const f=box.requestFullscreen||box.webkitRequestFullscreen;if(!f)return cover();try{const r=f.call(box);if(r&&r.catch)r.catch(cover)}catch(e){cover()}};
+ document.addEventListener('fullscreenchange',change);document.addEventListener('webkitfullscreenchange',change);
+ document.addEventListener('keydown',e=>{if(e.key=='Escape'&&box.classList.contains('cover'))show(false)})})();
 draw();
 </script>
 <footer><div class="wrap" data-t="6149d7">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project or with Heltec. It only receives; use it within the radio and privacy rules of your country.</div><div class="wrap" style="margin-top:6px"><span data-t="lic">Open source under the MIT licence.</span> <a href="https://github.com/mstpg4k/meshspamtracker">GitHub</a></div><div class="wrap" data-t="gcnote" style="margin-top:6px">This site counts visits and downloads without cookies and without storing personal data.</div></footer>
-<script src="../lang.js?v=36"></script>
+<script src="../lang.js?v=37"></script>
 <script src="../stats.js?v=2"></script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
