@@ -7,6 +7,7 @@ Website, browser installer and guide: **https://meshspamtracker.org**
 - Runs on the Heltec WiFi LoRa 32 V3 and V4, the Heltec T114 with GPS and the Seeed Wio Tracker L1 / L1 Pro.
 - Only listens. It never transmits on LoRa, does not join the mesh and does not relay.
 - You describe what to track: radio preset, channel hashes, message lengths, bot names, keywords.
+- Finds a flood of messages by itself and offers to track it.
 - Shows signal strength, tells direct from relayed messages, logs everything, and exports KML and GPX maps.
 
 ## Intended use
@@ -17,7 +18,8 @@ This tool exists to locate spam, flooding and bot traffic that damages a shared 
 
 | Folder | Content |
 | --- | --- |
-| `index.html`, `guide.html`, `style.css` | The website |
+| `index.html`, `guide.html`, `method.html`, `changelog.html`, `style.css` | The website |
+| `map/`, `screens/` | Map of downloaded logs, and what the screens mean |
 | `t114/`, `l1/` | Setup, download and live-map pages for the T114 and the Wio Tracker L1 (Web Serial and Web Bluetooth) |
 | `firmware/` | Ready-to-flash files |
 | `install/` | ESP Web Tools 10.5.2 (Apache-2.0), used by the browser installer for the Heltec V3 and V4 |
@@ -25,7 +27,7 @@ This tool exists to locate spam, flooding and bot traffic that damages a shared 
 
 ## Status
 
-A young project. The Heltec V3, the Heltec T114 and the Seeed Wio Tracker L1 have been used on real field drives; the Heltec V4 is confirmed on a real board and its first field drive is still to come. Receiving, GPS, stops, Bluetooth, the live map, the downloads and the map page are confirmed on real hardware. The least proven part is the last step: readings taken close to a sender. Please report problems in the issue tracker.
+A young project. All four boards have been used on real field drives. Receiving, GPS, stops, Bluetooth, the live map, the downloads and the map page are confirmed on real hardware. The least proven part is the last step: readings taken close to a sender. Please report problems in the issue tracker.
 
 ## Licence
 

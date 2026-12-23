@@ -27,10 +27,11 @@
 #include <time.h>
 #include "mst_crypto.h"
 #include "mst_nav.h"
+#include "mst_watch.h"
 
 using namespace Adafruit_LittleFS_Namespace;
 
-#define FW_VERSION "3.0.1"
+#define FW_VERSION "3.3.4"
 #define FW_NAME "MeshSpamTracker"
 
 #ifdef BOARD_WIO_L1
@@ -196,6 +197,9 @@ struct Stop {
   uint32_t botDirect;
   int16_t botRssiMaxDirect;
   float lat, lon;  // 0/0 = unknown
+  uint32_t spamProb;   // looked direct, no repeater copy confirmed it and none contradicted it
+  int16_t rssiMaxProb;
+  uint32_t spamAimed;  // first copies of the kind the arrow follows: the "of n" beside the direct count
 };
 #define MAX_STOPS 100
 Stop stops[MAX_STOPS];
@@ -223,12 +227,11 @@ uint8_t legitCount[256];
 int16_t legitSeenIdx[256];
 // Last hop of earlier tracked messages: a hash that delivers a second tracked message within
 // 15 minutes is a repeater, because a packet heard straight from the sender ends in a made-up hop.
-uint8_t trkLast[256];  // tracked messages whose first copy came in through this last hop (since power-on)
 // A first copy that looks direct waits here a few seconds. It counts as direct only when a
 // repeater's copy of the same message follows that is the same path plus one hop, and no copy
 // shows that the last hop of the first path was itself a repeater.
 struct Pend {
-  bool used, bot, hasPos, ext, contra;
+  bool used, bot, hasPos, ext, contra, relay;
   uint8_t si, stop, hop, hops;
   uint8_t key[12];
   uint32_t ms;
@@ -238,9 +241,10 @@ struct Pend {
   double lat, lon;
 };
 #define PEND_N 6
+#define MST_STOP_ENOUGH 10  // followed messages a stop needs before its direct count means much
 #define PEND_MS 8000UL
 Pend pend[PEND_N];
-#define DIRECT_WARMUP_MS 600000UL
+#define DIRECT_WARMUP_MS 180000UL  // listen this long after power-on before calling anything direct
 
 int16_t lastRssi = 0;
 float lastSnr = 0;
@@ -697,6 +701,7 @@ void initStop(Stop& s, const String& label, int64_t epoch) {
   s.botRssiMax = -200;
   s.botSnrMax = -99;
   s.rssiMaxDirect = -200;
+  s.rssiMaxProb = -200;
   s.snrMaxDirect = -99;
   s.botRssiMaxDirect = -200;
 }
@@ -946,10 +951,147 @@ void addPoint(int16_t rssi, bool direct, bool bot) {
 }
 
 // This hop turned out to be a repeater: readings that were taken as direct through it are not.
+// A last hop through which another message came in lately is a repeater that is heard here. A last
+// hop heard once only is the made-up end of a sender's path: that copy came straight from the sender.
+// (The list of every repeater byte ever seen, relayHash, grows to half of all 256 values on a big
+// mesh, so it must not be used to throw readings away: it only decides "confirmed" or not.)
+#define HOP_WIN_MS 2700000UL
+// A sender can put made-up hops in front, but a path this long has been through many repeaters.
+#define DIRECT_MAX_HOPS 16
+struct HopSeen {
+  uint32_t hardMs;               // last time a message that did NOT look direct came in through this hop
+  uint32_t id[2], ms[2];         // the last two messages that looked direct and end in this byte
+};
+HopSeen hopSeen[256];
+bool nearHop[256];               // repeaters seen to pick up a message right after it was heard directly here
+uint32_t keyId(const uint8_t* key) {
+  uint32_t id = 2166136261UL;
+  for (int i = 0; i < 12; i++) id = (id ^ key[i]) * 16777619UL;
+  return id;
+}
+bool recentMs(uint32_t t) { return t && millis() - t < HOP_WIN_MS; }
+// Does this last hop belong to a repeater? One other direct-looking message is not enough: two
+// made-up path ends share a byte by chance quite often once direct messages are common.
+bool hopIsRep(uint8_t b, uint32_t id) {
+  HopSeen& h = hopSeen[b];
+  if (recentMs(h.hardMs)) return true;
+  int n = 0;
+  for (int i = 0; i < 2; i++)
+    if (recentMs(h.ms[i]) && h.id[i] != id) n++;
+  return n >= 2;
+}
+void hopSoft(uint8_t b, uint32_t id) {
+  HopSeen& h = hopSeen[b];
+  int i = (h.ms[0] && (!h.ms[1] || (int32_t)(h.ms[1] - h.ms[0]) < 0)) ? 1 : 0;
+  h.id[i] = id;
+  h.ms[i] = millis() | 1;
+}
+bool hopHasSoft(uint8_t b, uint32_t id) {
+  HopSeen& h = hopSeen[b];
+  return (h.ms[0] && h.id[0] == id) || (h.ms[1] && h.id[1] == id);
+}
+// Pairs of hops that follow each other, 2 bits each, counted once per message. A pair seen in three
+// messages is real, so a message whose path holds one was relayed before it got here.
+uint8_t pairBits[16384];
+uint32_t pairAgeMs = 0;
+int pairGet(uint8_t a, uint8_t b) {
+  uint16_t k = ((uint16_t)a << 8) | b;
+  return (pairBits[k >> 2] >> ((k & 3) * 2)) & 3;
+}
+void pairAdd(uint8_t a, uint8_t b) {
+  uint16_t k = ((uint16_t)a << 8) | b;
+  int s = (k & 3) * 2, v = (pairBits[k >> 2] >> s) & 3;
+  if (v < 3) pairBits[k >> 2] = (uint8_t)((pairBits[k >> 2] & ~(3 << s)) | ((v + 1) << s));
+}
+int pairKnownAt(const uint8_t* path, int hops) {
+  for (int i = 0; i + 1 < hops; i++)
+    if (pairGet(path[i], path[i + 1]) == 3) return i;
+  return -1;
+}
+void pairNote(const uint8_t* path, int hops) {
+  // Every pair loses one count in 6 hours, so old and chance pairs fade. One small part of the table
+  // at a time: if all real pairs faded together, relayed messages would look direct for a while.
+  if (millis() - pairAgeMs > 337500UL) {
+    static uint8_t part = 0;
+    pairAgeMs = millis();
+    // the parts are spread over the first byte of the pair, not over neighbouring ones
+    for (size_t i = part; i < sizeof(pairBits); i += 64) {
+      uint8_t v = pairBits[i], r = 0;
+      for (int s = 0; s < 8; s += 2) {
+        uint8_t c = (v >> s) & 3;
+        if (c) r |= (uint8_t)((c - 1) << s);
+      }
+      pairBits[i] = r;
+    }
+    part = (part + 1) & 63;
+  }
+  for (int i = 0; i + 1 < hops; i++) {
+    bool dup = false;
+    for (int j = 0; j < i && !dup; j++) dup = path[j] == path[i] && path[j + 1] == path[i + 1];
+    if (!dup) pairAdd(path[i], path[i + 1]);
+  }
+}
+bool nearAny() {
+  for (int i = 0; i < 256; i++)
+    if (nearHop[i]) return true;
+  return false;
+}
+void hopForget() {
+  memset(hopSeen, 0, sizeof(hopSeen));
+  memset(nearHop, 0, sizeof(nearHop));
+  memset(pairBits, 0, sizeof(pairBits));
+}
+// Direct readings of the last while, so a stop's count can be corrected when a hop turns out to be a repeater.
+struct Hit {
+  bool used, bot, conf;
+  uint8_t hop;
+  int16_t stop, rssi;
+  uint32_t ms;
+};
+#define HIT_N 64
+Hit hits[HIT_N];
+int hitIdx = 0;
+void hitAdd(uint8_t hop, int stop, int16_t rssi, bool bot, bool conf, uint32_t ms) {
+  Hit& h = hits[hitIdx];
+  hitIdx = (hitIdx + 1) % HIT_N;
+  h.used = true;
+  h.bot = bot;
+  h.conf = conf;
+  h.hop = hop;
+  h.stop = (int16_t)stop;
+  h.rssi = rssi;
+  h.ms = ms;
+}
+void hitDrop(uint8_t hop) {
+  for (int i = 0; i < HIT_N; i++) {
+    Hit& h = hits[i];
+    if (!h.used || h.hop != hop || millis() - h.ms > HOP_WIN_MS) continue;
+    h.used = false;
+    Stop& st = stops[h.stop];
+    if (h.bot) {
+      if (st.botDirect) st.botDirect--;
+    } else if (st.spamDirect) {
+      st.spamDirect--;
+      st.rssiSumDirect -= h.rssi;
+      if (!h.conf && st.spamProb) st.spamProb--;
+      uint32_t n = 0;
+      int16_t best = -200;
+      for (int j = 0; j < HIT_N; j++)
+        if (hits[j].used && !hits[j].bot && hits[j].stop == h.stop) {
+          n++;
+          if (hits[j].rssi > best) best = hits[j].rssi;
+        }
+      if (n == st.spamDirect) st.rssiMaxDirect = best;
+    }
+    stopsDirty = true;
+  }
+}
+
 void demoteHop(uint8_t b) {
+  hitDrop(b);
   int n = 0;
   for (int i = 0; i < nPts; i++)
-    if ((pts[i].flags & 5) == 5 && pts[i].hop == b) {
+    if ((pts[i].flags & 5) == 5 && pts[i].hop == b && millis() - pts[i].ms < HOP_WIN_MS) {
       pts[i].flags &= ~1;
       n++;
     }
@@ -964,26 +1106,43 @@ void demoteHop(uint8_t b) {
   }
 }
 
+// The start lines wait until the board has run for 10 s or heard a packet: with a flat battery it
+// restarts again and again, and hundreds of start lines would push the readings out of the log.
+String bootNote;
+void bootFlush() {
+  if (!bootNote.length()) return;
+  String b = bootNote;
+  bootNote = "";
+  logLine(b);
+}
+
 void pendFinish(Pend& q) {
-  bool ok = q.ext && !q.contra;
+  bool ok = !q.contra;                      // no other message came in through its last hop
+  bool conf = ok && q.ext && !q.relay;      // and a repeater's copy of it followed
   Stop& st = stops[q.stop];
   if (ok) {
     if (q.bot) {
       st.botDirect++;
       if (q.rssi > st.botRssiMaxDirect) st.botRssiMaxDirect = q.rssi;
     } else {
+      if (!conf) {  // spam_probable: how many of the direct ones had no repeater copy to confirm them
+        st.spamProb++;
+        if (q.rssi > st.rssiMaxProb) st.rssiMaxProb = q.rssi;
+      }
       st.spamDirect++;
       st.rssiSumDirect += q.rssi;
       if (q.rssi > st.rssiMaxDirect) st.rssiMaxDirect = q.rssi;
       if (q.snr > st.snrMaxDirect) st.snrMaxDirect = q.snr;
     }
     noteDirect(q.rssi, q.bot);
+    hitAdd(q.hop, q.stop, q.rssi, q.bot, conf, q.ms);
     stopsDirty = true;
     char keyHex[25];
     hexOf(q.key, 12, keyHex);
     String d = String("# DIRECT,") + fmtEpoch(q.epoch) + "," + keyHex + "," + q.rssi + "," + String(q.snr, 1) + ",";
     if (q.hasPos) d += String(q.lat, 6) + "," + String(q.lon, 6);
     else d += ",";
+    d += conf ? ",1" : ",0";
     logLine(d + "\n");
   }
   if (q.hasPos) addPointAt(q.lat, q.lon, q.ms, q.rssi, ok, q.bot, q.hop, true);
@@ -1012,7 +1171,43 @@ void blinkLed(uint32_t ms) {
 
 uint8_t lastHopOf(const Parsed& p) { return p.hops ? p.path[(p.hops - 1) * p.hashSize] : 0; }
 
+
+// ---------------- antenna warning and flood proposal (mst_watch.h) ----------------
+mst::AntWatch antW;
+mst::FloodWatch floodW;
+uint32_t antFlashAt = 0;
+// Floods that the settings do not cover yet. Returns how many.
+int floodNew(mst::FloodSug* out, int max) {
+  mst::FloodSug g[4];
+  int n = floodW.suggest(millis(), g, 4), k = 0;
+  for (int i = 0; i < n && k < max; i++) {
+    bool covered = nSpamLens == 0 || isSpamLen(g[i].len);
+    for (int j = 0; j < g[i].nch && covered; j++)
+      if (!isSpamChan(g[i].ch[j])) covered = false;
+    if (!covered) out[k++] = g[i];
+  }
+  return k;
+}
+void antTick() {
+  antW.tick(millis());
+  if (antW.changed) {
+    antW.changed = false;
+    logLine(String("# ANTENNA,") + fmtEpoch(nowEpochMs()) + "," + (antW.state == 1 ? "drop" : antW.state == 2 ? "silent" : "ok") + "," + antW.before + "," + antW.after + "\n");
+    antFlashAt = 0;
+    
+#ifdef BOARD_WIO_L1
+    if (antW.state && (cfg.logAll & 2)) tone(BUZZER_PIN, 400, 600);
+#endif
+  }
+  if (antW.state && millis() - antFlashAt > 20000UL && !(flashUntil && millis() < flashUntil)) {
+    antFlashAt = millis();
+    snprintf(flashMsg, sizeof(flashMsg), "CHECK ANTENNA");
+    flashUntil = millis() + 3000;
+  }
+}
+
 void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
+  antW.note(millis(), rssi);
   pktTotal++;
   Parsed p;
   if (!parsePacket(buf, len, p)) {
@@ -1047,6 +1242,11 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
   memcpy(key + 1, p.payload, kn);
   bool isNew;
   int si = lookupSeen(key, isNew);
+  if (isNew && grp && p.hops > 0 && p.pathBytes > 0 && !bot) floodW.feed(millis(), chan, (uint16_t)ctLen, p.path[0]);
+  bootFlush();
+  uint32_t kid = keyId(key);
+  int kp = p.hops > 1 && p.hashSize == 1 ? pairKnownAt(p.path, p.hops) : -1;
+  if (isNew && p.hops > 1 && p.hashSize == 1) pairNote(p.path, p.hops);
   Seen& s = seen[si];
   s.copies++;
   if (p.hops < s.minHops) s.minHops = p.hops;
@@ -1059,22 +1259,24 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
   } else if (p.hashSize == s.firstHashSize && p.pathBytes > s.firstPathLen && s.firstPathLen <= pb &&
              memcmp(p.path, s.firstPath, s.firstPathLen) == 0) {
     for (int h = s.firstPathLen; h + p.hashSize <= pb; h += p.hashSize)
-      if (!relayHash[p.path[h]]) {
-        relayHash[p.path[h]] = true;
-        demoteHop(p.path[h]);
-      }
+      relayHash[p.path[h]] = true;
   }
   if (!isNew)
     for (int i = 0; i < PEND_N; i++) {
       Pend& q = pend[i];
       if (!q.used || q.si != si || memcmp(q.key, key, 12) != 0 || p.hashSize != s.firstHashSize) continue;
       int fl = s.firstPathLen, hsz = p.hashSize;
-      if (p.pathBytes == fl + hsz && fl + hsz <= 32 && memcmp(p.path, s.firstPath, fl) == 0) q.ext = true;
+      if (p.pathBytes > fl && pb > fl && memcmp(p.path, s.firstPath, fl) == 0) {
+        if (!q.contra) nearHop[p.path[fl]] = true;  // this repeater hears the sender too
+        if (p.pathBytes == fl + hsz) q.ext = true;
+      }
       else if (fl >= hsz && p.pathBytes >= fl && pb >= fl && memcmp(p.path, s.firstPath, fl - hsz) == 0 &&
                memcmp(p.path + fl - hsz, s.firstPath + fl - hsz, hsz) != 0) {
         // another repeater's copy shares the path up to our last hop: that last hop is a repeater too
         q.contra = true;
         relayHash[s.firstPath[fl - hsz]] = true;
+        hopSeen[s.firstPath[fl - hsz]].hardMs = millis() | 1;
+        demoteHop(s.firstPath[fl - hsz]);
       }
     }
   if (p.hops > 0 && !spam && !bot) {
@@ -1087,22 +1289,27 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
   bool direct = false;  // settled now
   bool cand = false;    // looks direct, waits for a repeater's copy to confirm it
   bool aimed = (spam || bot) && aimOk(ctLen, bot);
+  auto noteHop = [&]() {
+    if (p.hops > 0) {
+      uint8_t nb = p.path[(p.hops - 1) * p.hashSize];
+      if (cand) hopSoft(nb, kid);
+      else if (!hopHasSoft(nb, kid)) {
+        hopSeen[nb].hardMs = millis() | 1;
+        demoteHop(nb);
+      }
+    }
+  };
+  if (!isNew) noteHop();
   if (isNew) {
     if (p.hops == 0) direct = (spam || bot) ? aimed : true;
     else {
       uint8_t lastHop = p.path[(p.hops - 1) * p.hashSize];
       bool unk = millis() > DIRECT_WARMUP_MS && !relayHash[lastHop] && !ignoreHash[lastHop] && legitCount[lastHop] < 2;
       if (spam || bot) {
-        // a real sender's fake path ends in a random byte; a byte that brings in a second
-        // tracked message is a repeater
-        if (trkLast[lastHop]) {
-          demoteHop(lastHop);
-          unk = false;
-        }
-        if (trkLast[lastHop] < 255) trkLast[lastHop]++;
-        cand = unk && aimed && p.pathBytes <= 32;
+        cand = millis() > DIRECT_WARMUP_MS && p.hops <= DIRECT_MAX_HOPS && kp < 0 && !hopIsRep(lastHop, kid) && !ignoreHash[lastHop] && aimed && p.pathBytes <= 32;
       } else direct = unk;
     }
+    noteHop();
     if (cand) {
       int qi = -1;
       for (int i = 0; i < PEND_N; i++)
@@ -1120,6 +1327,7 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
       q.si = (uint8_t)si;
       q.stop = (uint8_t)curStop;
       q.hop = lastHopOf(p);
+      q.relay = relayHash[q.hop] || legitCount[q.hop] >= 2;
       q.hops = p.hops;
       memcpy(q.key, key, 12);
       q.ms = millis();
@@ -1265,6 +1473,11 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
     if (isNew) {
       spamFirstTotal++;
       st.spamFirst++;
+      if (aimed) {
+        // "of n": leave out messages that entered the mesh somewhere else (they can never be direct here)
+        uint8_t in = p.hops ? p.path[(kp >= 0 ? kp : p.hops - 1) * p.hashSize] : 0;
+        if (cand || direct || p.hashSize != 1 || !nearAny() || nearHop[in]) st.spamAimed++;
+      }
       st.rssiSumFirst += rssi;
       if (rssi > st.rssiMax) st.rssiMax = rssi;
       if (snr > st.snrMax) st.snrMax = snr;
@@ -1392,7 +1605,7 @@ void gpsTick() {
   }
 }
 
-int solAll = 0, solDirect = 0;  // readings in the compass window: all, direct
+int solAll = 0, solDirect = 0, tgtCount = 0, tgtActive = 0;  // targets: groups of direct readings in different places  // readings in the compass window: all, direct
 void navCompute() {
   uint32_t now = millis(), win = (uint32_t)(cfg.winMin ? cfg.winMin : 30) * 60000UL;
   int n = 0, nd = 0;
@@ -1408,19 +1621,20 @@ void navCompute() {
   int k = 0;
   for (int i = 0; i < n; i++)
     if (selPts[i].flags & 1) selPts[k++] = selPts[i];
-  n = k;
+  n = mst::pickTarget(selPts, k, gpsFresh(), gps.lat, gps.lon, tgtCount, tgtActive);
   sol = mst::solve(selPts, n, gpsFresh(), gps.lat, gps.lon);
   // tell a listening phone when the point to try next moves (and again every 30 s)
   static double nxLat = 0, nxLon = 0;
-  static int nxKind = -1;
+  static int nxKind = -1, nxTgt = -1;
   static uint32_t nxAt = 0;
-  if (live && sol.hasPos && (sol.nextKind != nxKind || mst::distM(nxLat, nxLon, sol.nextLat, sol.nextLon) > 10 || now - nxAt > 30000UL)) {
+  if (live && sol.hasPos && (sol.nextKind != nxKind || tgtActive * 16 + tgtCount != nxTgt || mst::distM(nxLat, nxLon, sol.nextLat, sol.nextLon) > 10 || now - nxAt > 30000UL)) {
     nxLat = sol.nextLat;
     nxLon = sol.nextLon;
     nxKind = sol.nextKind;
+    nxTgt = tgtActive * 16 + tgtCount;
     nxAt = now;
     liveOut(String("#NX ") + String(sol.nextLat, 6) + "," + String(sol.nextLon, 6) + "," + sol.nextKind + "," + (int)lroundf(sol.bestV) + "," + sol.n + "," +
-            String(sol.bestLat, 6) + "," + String(sol.bestLon, 6) + "\n");
+            String(sol.bestLat, 6) + "," + String(sol.bestLon, 6) + "," + tgtActive + "," + tgtCount + "\n");
   }
 }
 
@@ -1444,6 +1658,21 @@ void T(int x, int y, const char* s, uint16_t c, uint8_t sz) {
 }
 void L(int row, const char* s, uint16_t c) { T(0, ROW(row), s, c, 2); }
 
+// Daylight colours: the screen is drawn as always and recoloured on its way to the display.
+static inline uint16_t dayColour(uint16_t c) {
+  switch (c) {
+    case C_BLACK: return 0xFFFF;
+    case C_WHITE: return 0x0000;
+    case C_GREY: return 0x4208;
+    case C_DGREY: return 0xC618;   // header bar: light grey under black text
+    case C_GREEN: return 0x0320;   // dark green
+    case C_YELLOW: return 0x8200;  // brown
+    case C_ORANGE: return 0xC9E0;  // dark orange
+    case C_CYAN: return 0x01F4;    // dark blue
+    case C_RED: return 0xB000;     // dark red
+  }
+  return (uint16_t)~c;
+}
 void pushScreen() {
   // sent in strips, reading the GPS in between so its small receive buffer does not overflow
 #ifdef BOARD_WIO_L1
@@ -1452,8 +1681,14 @@ void pushScreen() {
   pollGps();
 #else
   uint16_t* b = cv.getBuffer();
+  static uint16_t strip[240 * 15];
+  bool day = cfg.logAll & 4;  // daylight colours: dark on white, easier to read in the sun
   for (int y = 0; y < 135; y += 15) {
-    tft.drawRGBBitmap(0, y, b + y * 240, 240, 15);
+    if (day) {
+      const uint16_t* q = b + y * 240;
+      for (int i = 0; i < 240 * 15; i++) strip[i] = dayColour(q[i]);
+      tft.drawRGBBitmap(0, y, strip, 240, 15);
+    } else tft.drawRGBBitmap(0, y, b + y * 240, 240, 15);
     pollGps();
   }
 #endif
@@ -1587,7 +1822,10 @@ void drawCompass() {
 // One instruction for the road: where to go next, worked out from the direct readings so far.
 void drawGuide() {
   char l[32];
-  header("GUIDE 4/7");
+  if (tgtCount > 1) {  // several senders: which one the guide follows now
+    snprintf(l, sizeof(l), "GUIDE 4/7 T%d/%d", tgtActive > 9 ? 9 : tgtActive, tgtCount > 9 ? 9 : tgtCount);
+    header(l);
+  } else header("GUIDE 4/7");
   if (!gpsAlive() || !gpsFresh()) {
     L(1, gpsAlive() ? "waiting for GPS fix" : "no data from the GPS", C_ORANGE);
     if (sol.hasPos) {
@@ -1722,14 +1960,16 @@ void drawMain() {
   int w = lastSpamMs ? map(constrain(lastRssi, -130, -40), -130, -40, 0, 236) : 0;
   cv.drawRect(0, ROW(3), 240, 15, C_GREY);
   if (w > 0) cv.fillRect(2, ROW(3) + 2, w, 11, lastRssi > -80 ? C_GREEN : lastRssi > -105 ? C_YELLOW : C_ORANGE);
-  if (st.spamDirect) {
-    snprintf(l, sizeof(l), "DIRECT %lu best %d", (unsigned long)st.spamDirect, st.rssiMaxDirect);
-    L(4, l, C_GREEN);
-  } else if (st.spamFirst) {
-    snprintf(l, sizeof(l), "direct 0 best %d", st.rssiMax);
-    L(4, l, C_WHITE);
-  } else {
-    L(4, "direct 0 best --", C_GREY);
+  {
+    // heard directly, of the messages followed; the share counts once the stop has enough of them
+    unsigned long dn = st.spamDirect, an = st.spamAimed;
+    int bst = dn ? st.rssiMaxDirect : st.spamFirst ? st.rssiMax : 0;
+    char sh[8];
+    if (an < MST_STOP_ENOUGH) strcpy(sh, "wait");
+    else snprintf(sh, sizeof(sh), "%lu%%", dn * 100 / an);
+    if (bst) snprintf(l, sizeof(l), "%s %lu/%lu %s %d", dn ? "DIR" : "dir", dn, an, sh, bst);
+    else snprintf(l, sizeof(l), "dir 0/%lu %s", an, sh);
+    L(4, l, !st.spamFirst ? C_GREY : an < MST_STOP_ENOUGH ? C_YELLOW : dn ? C_GREEN : C_WHITE);
   }
   if (lastBotMs && millis() - lastBotMs < 900000UL) {
     snprintf(l, sizeof(l), "BOT %d %ddBm %lum", (int)st.botFirst, lastBotRssi, (unsigned long)((millis() - lastBotMs) / 60000));
@@ -1737,6 +1977,15 @@ void drawMain() {
   } else {
     snprintf(l, sizeof(l), "bot %d  pk %lu", (int)st.botFirst, (unsigned long)pktTotal);
     L(5, l, C_WHITE);
+  }
+  {
+    mst::FloodSug g[1];
+    if (floodNew(g, 1)) {
+      if ((millis() / 2500) & 1) snprintf(l, sizeof(l), "hold 1s = track it");
+      else snprintf(l, sizeof(l), "FLOOD? L%u %u/h", g[0].len, g[0].perHour);
+      L(6, l, C_ORANGE);
+      return;
+    }
   }
   snprintf(l, sizeof(l), "crc %lu  log %d%%", (unsigned long)pktCrc, lrUsedPct());
   L(6, l, C_GREY);
@@ -1873,7 +2122,7 @@ void sendStatus() {
   jsonStr(o, "kw", cfg.kw);
   jsonStr(o, "ign", cfg.ign);
   jsonStr(o, "xkey", cfg.xkey);
-  o += String("\"auto\":") + cfg.autoM + ",\"win\":" + cfg.winMin + ",\"logall\":" + (cfg.logAll & 1) + ",\"beep\":" + ((cfg.logAll & 2) ? 1 : 0) + ",\"flip\":" + (cfg.flip & 1) + ",\"aim\":" + aimVal() + ",\"bton\":" + (cfg.btAuto == 1 ? 1 : 0) + ",";
+  o += String("\"auto\":") + cfg.autoM + ",\"win\":" + cfg.winMin + ",\"logall\":" + (cfg.logAll & 1) + ",\"beep\":" + ((cfg.logAll & 2) ? 1 : 0) + ",\"flip\":" + (cfg.flip & 1) + ",\"day\":" + ((cfg.logAll & 4) ? 1 : 0) + ",\"aim\":" + aimVal() + ",\"bton\":" + (cfg.btAuto == 1 ? 1 : 0) + ",";
   o += String("\"radio\":") + (radioOk ? 1 : 0) + ",\"radioErr\":" + radioErr + ",\"fs\":" + (fsOk ? 1 : 0) + ",";
   o += String("\"pk\":") + pktTotal + ",\"crc\":" + pktCrc + ",\"spam\":" + spamFirstTotal + ",\"copies\":" + spamAllTotal + ",\"bots\":" + botTotal + ",";
   o += String("\"stop\":") + curStop + ",\"bat\":" + batMv + ",\"batPct\":" + batPct + ",\"logPct\":" + lrUsedPct() + ",";
@@ -1881,6 +2130,21 @@ void sendStatus() {
   if (gpsFresh()) o += "\"lat\":" + String(gps.lat, 6) + ",\"lon\":" + String(gps.lon, 6) + ",";
   o += String("\"bt\":") + (btOn ? (Bluefruit.connected() ? 2 : 1) : 0) + ",";
   o += String("\"src\":") + timeSource + ",\"up\":" + millis() + ",";
+  o += String("\"ant\":") + antW.state + ",\"fl\":[";
+  {
+    mst::FloodSug g[3];
+    int n = floodNew(g, 3);
+    for (int i = 0; i < n; i++) {
+      char hx[4];
+      o += String(i ? "," : "") + "{\"len\":" + g[i].len + ",\"rate\":" + g[i].perHour + ",\"ch\":\"";
+      for (int j = 0; j < g[i].nch; j++) {
+        snprintf(hx, sizeof(hx), "%02x", g[i].ch[j]);
+        o += String(j ? "," : "") + hx;
+      }
+      o += "\"}";
+    }
+  }
+  o += "],";
   jsonStr(o, "t", fmtEpoch(nowEpochMs()).c_str());
   o.remove(o.length() - 1);
   o += "}\n";
@@ -1888,7 +2152,7 @@ void sendStatus() {
 }
 
 void sendStopsCsv() {
-  usbPrint("stop,label,start_epoch_ms,spam_first,spam_all,best_rssi,avg_rssi,best_snr,min_hops,bot_first,bot_best_rssi,bot_best_snr,spam_direct,direct_best_rssi,direct_avg_rssi,direct_best_snr,bot_direct,bot_direct_best_rssi,lat,lon\n");
+  usbPrint("stop,label,start_epoch_ms,spam_first,spam_all,best_rssi,avg_rssi,best_snr,min_hops,bot_first,bot_best_rssi,bot_best_snr,spam_direct,direct_best_rssi,direct_avg_rssi,direct_best_snr,bot_direct,bot_direct_best_rssi,lat,lon,spam_probable,probable_best_rssi,spam_followed\n");
   for (int i = 0; i <= curStop; i++) {
     Stop& s = stops[i];
     String c;
@@ -1907,6 +2171,7 @@ void sendStopsCsv() {
     if (s.botDirect) c += s.botRssiMaxDirect;
     c += ',';
     if (s.lat || s.lon) { c += String(s.lat, 6); c += ','; c += String(s.lon, 6); } else c += ',';
+    c += ','; c += s.spamProb; c += ','; if (s.spamProb) c += s.rssiMaxProb; c += ','; c += s.spamAimed;
     c += '\n';
     usbPrint(c);
   }
@@ -1958,8 +2223,9 @@ bool setKV(const char* k, const char* v) {
   if (!strcmp(k, "hs")) { cfg.hs = constrain(atoi(v), 0, 3); return true; }
   if (!strcmp(k, "auto")) { cfg.autoM = constrain(atoi(v), 0, 5000); return true; }
   if (!strcmp(k, "win")) { cfg.winMin = constrain(atoi(v), 2, 600); return true; }
-  if (!strcmp(k, "logall")) { cfg.logAll = (cfg.logAll & 2) | (atoi(v) ? 1 : 0); return true; }
-  if (!strcmp(k, "beep")) { cfg.logAll = (cfg.logAll & 1) | (atoi(v) ? 2 : 0); return true; }
+  if (!strcmp(k, "logall")) { cfg.logAll = (cfg.logAll & ~1) | (atoi(v) ? 1 : 0); return true; }
+  if (!strcmp(k, "beep")) { cfg.logAll = (cfg.logAll & ~2) | (atoi(v) ? 2 : 0); return true; }
+  if (!strcmp(k, "day")) { cfg.logAll = (cfg.logAll & ~4) | (atoi(v) ? 4 : 0); return true; }
   if (!strcmp(k, "flip")) { cfg.flip = (cfg.flip & 0xFE) | (atoi(v) ? 1 : 0); return true; }
   if (!strcmp(k, "aim")) {
     int a = atoi(v);
@@ -1997,7 +2263,8 @@ void clearAll() {
   dirBest = -200;
   memset(hopSpam, 0, sizeof(hopSpam));
   memset(hopSpamLast, 0, sizeof(hopSpamLast));
-  memset(trkLast, 0, sizeof(trkLast));
+  hopForget();
+  memset(hits, 0, sizeof(hits));
   memset(pend, 0, sizeof(pend));
   hopPkts = 0;
   nPts = 0;
@@ -2252,7 +2519,8 @@ void setup() {
   readBattery();
 
   memset(legitCount, 0, sizeof(legitCount));
-  memset(trkLast, 0, sizeof(trkLast));
+  hopForget();
+  memset(hits, 0, sizeof(hits));
   memset(pend, 0, sizeof(pend));
   memset(legitSeenIdx, 0xFF, sizeof(legitSeenIdx));
   memset(stops, 0, sizeof(stops));
@@ -2262,8 +2530,8 @@ void setup() {
     initStop(stops[0], "start", 0);
   }
   if (lrPage == 0 && lrOff == 8 && lrSeq == 1) logLine(LOG_HEADER);
-  logLine(String("# BOOT,fw ") + FW_VERSION + " " BOARD_NAME "-" + unitId() + "," + bandMhz + "," + millis() + "\n");
-  if (resumed) logLine(String("# RESUME,") + curStop + "\n");
+  bootNote = String("# BOOT,fw ") + FW_VERSION + " " BOARD_NAME "-" + unitId() + "," + bandMhz + "," + millis() + "\n";
+  if (resumed) bootNote += String("# RESUME,") + curStop + "\n";
 
   radioErr = RADIOLIB_ERR_UNKNOWN;
 #ifdef BOARD_WIO_L1
@@ -2288,7 +2556,37 @@ uint32_t btnDownAt = 0;
 bool btnWas = false;
 bool btnFired = false;
 
+// Hold the button on the main screen while a flood is proposed: its channels and length go
+// into the tracking settings and are saved, the same as "Add to tracking" on the setup page.
+bool floodAccept() {
+  mst::FloodSug g[1];
+  if (!floodNew(g, 1)) return false;
+  bool addLen = !(nSpamLens == 0 && nSpamChans > 0) && !(nSpamLens > 0 && isSpamLen(g[0].len));
+  String c = String(cfg.chans), n = String(cfg.lens);
+  for (int j = 0; j < g[0].nch; j++)
+    if (!isSpamChan(g[0].ch[j]) && nSpamChans + j < 16) {
+      char hx[4];
+      hexOf(&g[0].ch[j], 1, hx);
+      if (c.length()) c += ',';
+      c += hx;
+    }
+  if (addLen && nSpamLens < 8) {
+    if (n.length()) n += ',';
+    n += g[0].len;
+  }
+  if (c.length() >= sizeof(cfg.chans) || n.length() >= sizeof(cfg.lens)) return false;
+  strcpy(cfg.chans, c.c_str());
+  strcpy(cfg.lens, n.c_str());
+  if (fsOk) saveCfg();
+  applySettings();
+  logLine(String("# TRACK,") + c + "," + g[0].len + "\n");
+  snprintf(flashMsg, sizeof(flashMsg), "TRACKING L%u", g[0].len);
+  flashUntil = millis() + 2500;
+  return true;
+}
+
 void loop() {
+  if (bootNote.length() && millis() > 10000) bootFlush();
   pollUsb();
   pollBle();
   btTick();
@@ -2308,10 +2606,10 @@ void loop() {
       int st = radio.readData(rxBuf, len);
       int16_t rssi = (int16_t)radio.getRSSI();
       float snr = radio.getSNR();
+      radio.startReceive();  // before the work below, so the next packet is not missed
       if (st == RADIOLIB_ERR_NONE) handlePacket(rxBuf, len, rssi, snr);
       else if (st == RADIOLIB_ERR_CRC_MISMATCH) pktCrc++;
-    }
-    radio.startReceive();
+    } else radio.startReceive();
   }
 
   // button: short press = next screen, hold 1 s = new stop
@@ -2340,6 +2638,10 @@ void loop() {
     btSet(!btOn);
     lastDraw = 0;
   }
+  if (down && !btnFired && millis() - btnDownAt > 1000 && radioOk && screen == 0 && floodAccept()) {
+    btnFired = true;
+    lastDraw = 0;
+  }
   if (down && !btnFired && millis() - btnDownAt > 1000 && radioOk) {
     btnFired = true;
     newStop(String("button ") + (curStop + 1), 0);
@@ -2348,6 +2650,7 @@ void loop() {
     lastDraw = 0;
   }
   if (!down && btnWas && !btnFired && millis() - btnDownAt > 40) {
+    antW.ack(millis());
     screen = (screen + 1) % N_SCREENS;
     lastDraw = 0;
   }
@@ -2359,6 +2662,7 @@ void loop() {
   }
   if (stopsDirty && millis() - stopsSavedAt > 300000UL) saveStops();
   pendTick();
+  antTick();
   if (millis() - solAt > 2000UL) {
     solAt = millis();
     navCompute();

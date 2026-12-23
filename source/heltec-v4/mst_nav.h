@@ -170,6 +170,80 @@ struct Solve {
 #define MST_SOLVE_MAX 300
 static float sx_[MST_SOLVE_MAX], sy_[MST_SOLVE_MAX], sr_[MST_SOLVE_MAX];
 
+// ---- several senders ----
+// Direct readings that lie within MST_TGT_M of each other (directly or through a chain of readings)
+// belong to one target. Two senders in different places give two targets, and the guide follows one
+// of them: the one whose strongest reading is nearest to where you are now (without a position, the
+// one heard last). Targets are numbered in the order in which they were first heard.
+// Keeps in P only the readings of that target and returns how many they are.
+#define MST_TGT_M 500.0f
+static int16_t tg_[MST_SOLVE_MAX];
+static int tgRoot(int i) {
+  while (tg_[i] != i) {
+    tg_[i] = tg_[tg_[i]];
+    i = tg_[i];
+  }
+  return i;
+}
+static int pickTarget(Pt* P, int n, bool haveCur, double curLat, double curLon, int& count, int& active) {
+  count = 0;
+  active = 0;
+  if (n < 1) return 0;
+  if (n > MST_SOLVE_MAX) {
+    memmove(P, P + (n - MST_SOLVE_MAX), sizeof(Pt) * MST_SOLVE_MAX);
+    n = MST_SOLVE_MAX;
+  }
+  const double kx = 111320.0 * cos(P[0].la * 1e-7 * M_PI / 180.0), ky = 110540.0;
+  for (int i = 0; i < n; i++) {
+    sx_[i] = (float)((P[i].lo - P[0].lo) * 1e-7 * kx);
+    sy_[i] = (float)((P[i].la - P[0].la) * 1e-7 * ky);
+    tg_[i] = (int16_t)i;
+  }
+  for (int i = 1; i < n; i++)
+    for (int j = 0; j < i; j++) {
+      float dx = sx_[i] - sx_[j], dy = sy_[i] - sy_[j];
+      if (dx * dx + dy * dy <= MST_TGT_M * MST_TGT_M) {
+        int a = tgRoot(i), b = tgRoot(j);
+        if (a != b) {  // the earlier reading stays the root, so the numbering is stable
+          if (a < b) tg_[b] = (int16_t)a;
+          else tg_[a] = (int16_t)b;
+        }
+      }
+    }
+  int pick = -1;
+  double pickD = 1e18;
+  uint32_t pickMs = 0;
+  const double cx = haveCur ? (curLon - P[0].lo * 1e-7) * kx : 0, cy = haveCur ? (curLat - P[0].la * 1e-7) * ky : 0;
+  for (int r = 0; r < n; r++) {
+    if (tgRoot(r) != r) continue;
+    count++;
+    int bi = r;
+    uint32_t last = P[r].ms;
+    for (int i = r + 1; i < n; i++)
+      if (tgRoot(i) == r) {
+        if (P[i].r >= P[bi].r) bi = i;
+        last = P[i].ms;
+      }
+    bool better;
+    double d = 0;
+    if (haveCur) {
+      double dx = sx_[bi] - cx, dy = sy_[bi] - cy;
+      d = dx * dx + dy * dy;
+      better = pick < 0 || d < pickD;
+    } else better = pick < 0 || (int32_t)(last - pickMs) > 0;
+    if (better) {
+      pick = r;
+      pickD = d;
+      pickMs = last;
+      active = count;
+    }
+  }
+  int k = 0;
+  for (int i = 0; i < n; i++)
+    if (tgRoot(i) == pick) P[k++] = P[i];
+  return k;
+}
+
 // Same maths as the phone page of the Heltec V3 version: a plane fitted through RSSI over position
 // gives the direction in which the signal rises; the strongest smoothed spot is reported too.
 static Solve solve(const Pt* P, int n, bool haveCur, double curLat, double curLon) {

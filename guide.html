@@ -12,6 +12,8 @@
 <li data-t="btold">If this board was paired with your phone before (for example as a MeshCore or Meshtastic node), first forget that old pairing in the phone's Bluetooth settings. Otherwise the board is listed under its old name and does not connect.</li></ul>
 <h2 data-t="205d79">2. Describe what to track</h2>
 <p data-t="7a7f8b">A message counts as tracked when it matches any rule you fill in. Leave a field empty to ignore that rule.</p>
+<p data-t="gfl"><b>Don't know the hashes or lengths yet?</b> Save only the radio settings and let the board listen. When many different messages of one length keep arriving for about 10 minutes or more, the board shows <b>FLOOD?</b> with that length. Hold its button for 1 second on the main screen, or press "Add to tracking" on the setup page and save, and the channels and the length are filled in. Look at them before you trust them: a busy chat can look like a flood.</p>
+<img alt="" class="shot" loading="lazy" src="img/t114-flood.png" style="width:100%;max-width:640px;display:block;margin-bottom:14px"/>
 <table><tr><th data-t="51ac4b">Setting</th><th data-t="5157b3">What to enter</th></tr>
 <tr><td data-t="0072cc">Spam channel hashes</td><td data-t="fe24ed">Channel messages carry a one-byte channel hash in clear. Enter the hashes the spam uses, in hex, for example <code>11,5c</code>. The Public channel is <code>11</code>. A packet analyser or the board's own log (set to keep every packet) shows which hashes the spam uses.</td></tr>
 <tr><td data-t="b4f5c1">Spam message lengths</td><td data-t="ef6603">If the spam always has the same encrypted length, enter it (for example <code>64,120</code>). This avoids counting normal chat on the same channel.</td></tr>
@@ -46,6 +48,6 @@
 <li data-t="04e82b">The logs contain positions of where you were. Think before sharing them.</li></ul>
 </div>
 <footer><div class="wrap" data-t="6149d7">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project or with Heltec. It only receives; use it within the radio and privacy rules of your country.</div><div class="wrap" style="margin-top:6px"><span data-t="lic">Open source under the MIT licence.</span> <a href="https://github.com/mstpg4k/meshspamtracker">GitHub</a></div><div class="wrap" data-t="gcnote" style="margin-top:6px">This site counts visits and downloads without cookies and without storing personal data.</div></footer>
-<script src="lang.js?v=35"></script>
+<script src="lang.js?v=36"></script>
 <script src="stats.js?v=2"></script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
