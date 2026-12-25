@@ -33,7 +33,7 @@ function set(code,keep){
   snap();
   if(keep){try{localStorage.setItem('mst_lang',code)}catch(e){}}
   if(code==='en'){apply(EN,'en');return}
-  fetch(base+'lang/'+code+'.json?v=40').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){apply(d,code)}).catch(function(){apply(EN,'en')});
+  fetch(base+'lang/'+code+'.json?v=41').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){apply(d,code)}).catch(function(){apply(EN,'en')});
 }
 function init(){
   var nav=document.querySelector('header.top nav');

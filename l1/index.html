@@ -37,7 +37,8 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="hint" data-t="sb1bad" id="lvi">Needs firmware 2.8.0. Each new spam or bot message appears as a dot where the board received it.</div>
 <div id="nxb" style="display:none;margin-top:8px;padding:10px;border-radius:8px;background:#0d2a12;border:1px solid #2c6b36"><div id="nxt" style="font-size:20px;font-weight:700"></div><div class="hint" id="nxc"></div><a id="nxl" target="_blank" rel="noopener" style="display:inline-block;margin-top:8px;padding:8px 12px;border-radius:6px;background:#e8710a;color:#000;font-weight:700;text-decoration:none">Go there (Google Maps)</a></div>
 <canvas id="map" style="width:100%;height:60vh;margin-top:8px;border-radius:8px;background:#0b0f14;touch-action:none;display:block"></canvas>
-<div class="hint" data-t="sc49ff"><span style="color:#39f">●</span> below −110  <span style="color:#3dd">●</span> −110  <span style="color:#ee3">●</span> −100  <span style="color:#f93">●</span> −90  <span style="color:#f33">●</span> −80 dBm or better. Big dot with a white ring = heard directly. Square = bot. White line = your path. Star = strongest reading.<br/>Background map © OpenStreetMap contributors (needs mobile data; the dots work without it). The dots show where you were, not where the sender is.</div></div>
+<div class="hint" id="dls" style="display:none;font-size:16px;line-height:1.8;margin:8px 0"></div>
+<div class="hint" data-t="sc49ff"><span style="color:#39f">●</span> below −110  <span style="color:#3dd">●</span> −110  <span style="color:#ee3">●</span> −100  <span style="color:#f93">●</span> −90  <span style="color:#f33">●</span> −80 dBm or better. Big dot with a white ring = heard directly. Square = bot. White line = your path. Star = strongest direct reading.<br/>Background map © OpenStreetMap contributors (needs mobile data; the dots work without it). The dots show where you were, not where the sender is.</div></div>
 <div class="card"><h2 data-t="s1f32d">Radio</h2>
 <label data-t="sf12a6">MeshCore preset</label><select id="pre" onchange="usePre()"><option data-t="s32b77" value="-1">Custom / pick a preset...</option></select>
 <div class="row"><div><label data-t="s800d5">Frequency MHz</label><input id="freq" inputmode="decimal"/></div>
@@ -81,7 +82,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="hint" data-t="sbc976">Firmware update: the board restarts as a USB drive. Copy the new .uf2 file onto that drive and it restarts by itself. Settings are kept.</div></div>
 <div class="card"><h2 data-t="s41de6">Messages</h2><div id="msg"></div></div>
 <div class="hint" data-t="gcnote" style="text-align:center;opacity:.6">This site counts visits and downloads without cookies and without storing personal data.</div>
-<div class="hint" style="text-align:center;opacity:.6">page build 22 Dec 23:30</div>
+<div class="hint" style="text-align:center;opacity:.6">page build 25 Dec 21:08</div>
 <div id="dlp" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#2563eb;color:#fff;padding:12px 16px;font-weight:600;text-align:center"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -232,7 +233,15 @@ function rcol(r){return COLS[r<-110?0:r<-100?1:r<-90?2:r<-80?3:4]}
 function mx(lon,z){return (lon+180)/360*256*Math.pow(2,z)}
 function my(lat,z){const s=Math.sin(lat*Math.PI/180);return (0.5-Math.log((1+s)/(1-s))/(4*Math.PI))*256*Math.pow(2,z)}
 function distM(a,b,c,d){const R=6371000,p=Math.PI/180,x=(d-b)*p*Math.cos((a+c)/2*p),y=(c-a)*p;return Math.sqrt(x*x+y*y)*R}
-function liveBest(){let b=null;for(const p of LV.P)if(!b||p.r>b.r||(p.r==b.r&&p.d&&!b.d))b=p;return b}
+// Only a reading heard directly says something about the sender's place, so a relayed one is never the strongest.
+function liveBest(){let b=null;for(const p of LV.P)if(p.d&&(!b||p.r>b.r))b=p;return b}
+// Direct readings by place (30 m), strongest first.
+let DLS='';
+function liveList(){const G=[];for(const p of LV.P){if(!p.d)continue;const q=G.find(q=>distM(q.la,q.lo,p.la,p.lo)<30);if(!q)G.push({la:+p.la,lo:+p.lo,r:p.r,t:+p.t,n:1});else{q.n++;if(p.r>q.r){q.r=p.r;q.t=+p.t;q.la=+p.la;q.lo=+p.lo}}}
+ G.sort((a,b)=>b.r-a.r);const L=G.slice(0,10).map(q=>[q,q.r+' dBm'+(q.n>1?' \u00d7'+q.n:'')+(q.t>1.6e12?' \u00b7 '+new Date(q.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')+(LV.me?' \u00b7 '+T('{0} m from you',Math.round(distM(LV.me.la,LV.me.lo,q.la,q.lo))):'')]);
+ const k=T('Direct readings, strongest first')+L.map(l=>l[1]+l[0].la+l[0].lo).join('|');if(k==DLS)return;DLS=k;const e=$('dls');e.style.display=L.length?'':'none';e.textContent='';
+ const h=document.createElement('b');h.textContent=T('Direct readings, strongest first');e.appendChild(h);
+ for(const[q,t]of L){const d=document.createElement('div'),a=document.createElement('a');a.href='https://www.google.com/maps/search/?api=1&query='+q.la.toFixed(6)+','+q.lo.toFixed(6);a.target='_blank';a.rel='noopener noreferrer';a.style.color='#8ab4ff';a.textContent=t;d.appendChild(a);e.appendChild(d)}}
 let SND=false,ACX=null;
 function sndToggle(){SND=!SND;$('snd').textContent=T(SND?'Sound: on':'Sound: off');if(SND){try{ACX=ACX||new (window.AudioContext||window.webkitAudioContext)();ACX.resume()}catch(e){}log(T('Sound on: each message heard directly beeps and vibrates. A higher note means a stronger signal.'));sndBeep(-80)}}
 function sndBeep(r){if(!SND)return;try{if(navigator.vibrate)navigator.vibrate(60)}catch(e){}if(!ACX)return;try{const f=400+Math.max(0,Math.min(1,(r+120)/70))*1800,o=ACX.createOscillator(),g=ACX.createGain(),t=ACX.currentTime;o.frequency.value=f;g.gain.setValueAtTime(0.25,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.18);o.connect(g);g.connect(ACX.destination);o.start(t);o.stop(t+0.2)}catch(e){}}
@@ -261,10 +270,11 @@ function onPos(t){const c=t.split(',');const la=+c[0],lo=+c[1];if(c.length<2||!i
 function liveInfo(){const b=liveBest(),e=[];
  if(!LV.on&&!LV.P.length){return}
  if(LV.last)e.push(T('Last: {0} dBm',LV.last.r)+' '+(LV.last.b?'bot ':'')+(LV.last.d?T('direct'):T('relayed'))+(LV.lastAt?', '+T('{0} s ago',Math.round((Date.now()-LV.lastAt)/1000)):''));
- if(b)e.push(T('Strongest: {0} dBm',b.r)+' '+(b.d?T('direct'):T('relayed'))+(LV.me?', '+T('{0} m from you',Math.round(distM(LV.me.la,LV.me.lo,b.la,b.lo))):''));
+ if(!b&&LV.P.length)e.push(T('no direct reading yet'));
+ if(b)e.push(T('Strongest direct: {0} dBm',b.r)+(LV.me?', '+T('{0} m from you',Math.round(distM(LV.me.la,LV.me.lo,b.la,b.lo))):''));
  e.push(T('readings on the map: {0}',LV.P.length)+(LV.noGps?' ('+T('{0} more had no GPS position',LV.noGps)+')':''));
  if(LV.on&&!LV.me)e.push(T('waiting for a GPS position from the board'));
- $('lvi').textContent=e.join(' · ')}
+ $('lvi').textContent=e.join(' · ');liveList()}
 async function liveToggle(){if(LV.on){await send('live 0');liveOff();return}
  if(!isOn())return;LV.on=true;$('lvb').textContent=T('Stop live map');await send('live');
  LV.tick=setInterval(liveInfo,1000);try{if(navigator.wakeLock)LV.lock=await navigator.wakeLock.request('screen')}catch(e){}
@@ -333,7 +343,7 @@ function langApply(code){
 function langSet(code,keep){
  if(keep){try{localStorage.setItem('mst_lang',code)}catch(e){}}
  if(code=='en'){TR={};langApply('en');return}
- fetch('../lang/t114-'+code+'.json?v=17').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
+ fetch('../lang/t114-'+code+'.json?v=18').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
 (function(){const s=$('langsel');for(const c in LNAMES){const o=document.createElement('option');o.value=c;o.textContent=LNAMES[c];s.appendChild(o)}
  s.onchange=()=>langSet(s.value,true);let c='en';const q=/[?&]lang=([a-z]{2})/.exec(location.search);let sv=null;try{sv=localStorage.getItem('mst_lang')}catch(e){}
  if(q&&LNAMES[q[1]])c=q[1];else if(sv&&LNAMES[sv])c=sv;else for(const l of (navigator.languages||[navigator.language||'en'])){const x=String(l).slice(0,2).toLowerCase();if(LNAMES[x]){c=x;break}}
