@@ -54,9 +54,10 @@ function my(lat,z){const s=Math.sin(lat*Math.PI/180);return (0.5-Math.log((1+s)/
 function distM(a,b,c,d){const R=6371000,p=Math.PI/180,x=(d-b)*p*Math.cos((a+c)/2*p),y=(c-a)*p;return Math.sqrt(x*x+y*y)*R}
 function ok(la,lo,r){return isFinite(la)&&isFinite(lo)&&isFinite(r)&&Math.abs(la)<=90&&Math.abs(lo)<=180&&!(la==0&&lo==0)&&r<0&&r>-160}
 // "# DIRECT" confirms a reading, "# UNDIRECT" takes readings back. From firmware 3.3.1 on (DIRECT lines with 8 fields) it only takes back those that came through that hop in the 45 minutes before it.
+// A reading that ends in ",R" (firmware 3.5.0 on) was recognised by the sender's own radio and stays.
 function directIndex(L){const K=new Map(),U=[];let up=0,nw=false;L.forEach((l,i)=>{if(l[0]!='#'){const u=+l.split(',',2)[1];if(u)up=u;return}
-  if(l.startsWith('# DIRECT,')){const c=l.split(',');nw=c.length>7;K.set(c[2],nw)}else if(l.startsWith('# UNDIRECT,'))U.push({h:l.split(',')[1],i,up,nw})});
- return(key,path,i,t)=>{if(!K.has(key))return false;const h=String(path).split('.').pop().slice(0,2),n=K.get(key);return!U.some(u=>u.h==h&&(!n||(u.nw&&u.i>i&&u.up>=t&&u.up-t<2700000)))}}
+  if(l.startsWith('# DIRECT,')){const c=l.split(',');nw=c.length>7;K.set(c[2],c[8]=='R'?2:nw)}else if(l.startsWith('# UNDIRECT,'))U.push({h:l.split(',')[1],i,up,nw})});
+ return(key,path,i,t)=>{if(!K.has(key))return false;const h=String(path).split('.').pop().slice(0,2),n=K.get(key);return n===2||!U.some(u=>u.h==h&&(!n||(u.nw&&u.i>i&&u.up>=t&&u.up-t<2700000)))}}
 // P = readings with a position, N = readings without one, K = where the board was and when.
 function parseCsv(t){const P=[],N=[],K=[];const L=t.split(/\r?\n/),D=directIndex(L);let h=null;
  L.forEach((l,i)=>{if(!l||l[0]=='#')return;const c=l.split(',');if(c[0]=='epoch_ms'){h={};c.forEach((n,k)=>h[n]=k);return}
@@ -186,6 +187,6 @@ let saved='';try{saved=localStorage.getItem('mst_layer')||''}catch(e){}
 mapFit();setLay(saved);
 </script>
 <footer><div class="wrap" data-t="6149d7">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project or with Heltec. It only receives; use it within the radio and privacy rules of your country.</div><div class="wrap" style="margin-top:6px"><span data-t="lic">Open source under the MIT licence.</span> <a href="https://github.com/mstpg4k/meshspamtracker">GitHub</a></div><div class="wrap" data-t="gcnote" style="margin-top:6px">This site counts visits and downloads without cookies and without storing personal data.</div></footer>
-<script src="../lang.js?v=41"></script>
+<script src="../lang.js?v=42"></script>
 <script src="../stats.js?v=2"></script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>

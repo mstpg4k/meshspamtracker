@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html data-page="a" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>Find a spam sender in one afternoon · MeshSpamTracker</title>
+<link href="https://meshspamtracker.org/find-a-sender.html" rel="canonical"/>
+<link href="logo.svg" rel="icon" type="image/svg+xml"/><link href="logo-192.png" rel="apple-touch-icon"/><link href="style.css?v=3" rel="stylesheet"/></head><body>
+<header class="top"><div class="wrap"><a class="brand" href="./"><img alt="" height="26" src="logo.svg" style="vertical-align:-6px;margin-right:8px" width="26"/>Mesh<span>Spam</span>Tracker</a><nav><a data-t="349838" href="./#install">Install</a><a data-t="6602bb" href="guide.html">Guide</a><a href="t114/">T114</a><a href="l1/">L1</a><a data-t="mpnav" href="map/">Map</a><a data-t="c20c35" href="./#downloads">Downloads</a></nav></div></header>
+<div class="wrap">
+<section class="hero" style="padding-bottom:10px"><h1 data-t="oah">Find a spam sender in one afternoon</h1><p data-t="oai">A worked example, from "somewhere in this part of town" to one building. Places, times and numbers are invented, and the screens come from the firmware running in a simulator. You need firmware 3.5.4 or newer.</p></section>
+<h2 data-t="oa1h">1. What you take with you</h2>
+<ul data-t="oa1"><li>A board with GPS: Heltec T114, Wio Tracker L1, or Heltec V4 with a GPS module. A Heltec V3 works too, but you have to hold its button for 1 second at every new place.</li><li>The antenna for your band, a charged battery and two or three hours. Two people are better than one: one drives, the other reads the board.</li><li>Tracking rules that already work: the board has listened at home for a night and counts the spam (steps 1 to 3 of <a href="guide.html">the guide</a>).</li></ul>
+<h2 data-t="oa2h">2. Before you leave</h2>
+<ol style="padding-left:22px" data-t="oa2"><li>Download the log and the stops, then clear both. The afternoon starts empty.</li><li>On the T114 or L1 page, set "Compass uses readings of the last (minutes)" to 240. On the phone page of a V3 or V4, choose the last 90 minutes in the compass card. The arrow then remembers the afternoon and not only the last half hour.</li><li>Switch the board on at home and leave it on. In its first three minutes it counts nothing as direct, and after a restart it has to learn the sender's radio again.</li></ol>
+<h2 data-t="oa3h">3. Drive until it arrives directly</h2>
+<p data-t="oa3">The night at home showed which repeaters carry the spam first. Start in their area and drive slowly in a wide loop. At 14:10 the first message arrives directly, and the board shows NEW S1 with -93. A few streets on it is -88, then -84. Every place makes its own stop. Follow the stronger ones, and once you are at about -80 or stronger, park and walk.</p>
+<h2 data-t="oa4h">4. Choose two places, A and B</h2>
+<p data-t="oa4">Look around and ask yourself where an antenna could be. In the example there are two answers: a sports hall (1) and an old factory (2). Now choose two places in public streets. From A you see only the sports hall, because other buildings hide the factory. From B you see only the factory. Keep 50 to 100 metres away from both: right under a high roof the signal is often weaker than a street further on.</p>
+<img alt="" class="shot" loading="lazy" src="img/find-places.svg" style="width:100%;max-width:640px;display:block"/><p style="color:var(--dim);font-size:13px;margin-top:6px" data-t="oa4c">Green: open view. Dashed red: a building is in the way.</p>
+<h2 data-t="oa5h">5. Measure A, then B, then A again</h2>
+<ol style="padding-left:22px" data-t="oa5"><li><b>A.</b> Stay until the board shows STOP OK: five direct messages. Take a step or two after each one, because standing still only repeats the same value. With GPS there is no need to press the button.</li><li><b>B.</b> Walk there and do the same. The board starts a new stop by itself.</li><li><b>A again.</b> Go back for three more messages. The board shows BACK S4 and adds them to the first visit. If they look like the first five, nothing has changed in the meantime and the comparison is fair.</li></ol>
+<img alt="" class="shot" loading="lazy" src="img/t114-stop-ok.png" style="width:100%;max-width:640px;display:block"/><p style="color:var(--dim);font-size:13px;margin-top:6px" data-t="oa5c">In the example A is stop S4 and B is stop S5.</p>
+<h2 data-t="oa6h">6. Read the answer</h2>
+<p data-t="oa6">Stay at A and change to the COMPARE screen. In the example A has a middle value of -59 and B of -77, so A is stronger by 18 dB.</p>
+<img alt="" class="shot" loading="lazy" src="img/t114-s3.png" style="width:100%;max-width:360px;display:block"/>
+<table style="margin-top:14px"><tr><th data-t="oa6r0a">The board shows</th><th data-t="oa6r0b">What it means</th></tr>
+<tr><td data-t="oa6r1a">A clearly stronger</td><td data-t="oa6r1b">The sender is probably on the side you see from A, here the sports hall.</td></tr>
+<tr><td data-t="oa6r2a">B clearly stronger</td><td data-t="oa6r2b">Probably the other one, here the factory.</td></tr>
+<tr><td data-t="oa6r3a">NO CLEAR DIFFERENCE</td><td data-t="oa6r3b">These two places cannot tell the buildings apart. Choose another pair.</td></tr>
+<tr><td data-t="oa6r4a">Both weak, about -75 or weaker</td><td data-t="oa6r4b">Probably neither of the two. Go back to step 3 and look further.</td></tr>
+</table>
+<p data-t="oa6n">Why five messages? Messages at one and the same place already differ by about 7 dB. That is why the board asks for a difference of 15 dB with three messages at each place, 10 dB with five and 8 dB with eight.</p>
+<h2 data-t="oa7h">7. The last 100 metres</h2>
+<p data-t="oa7">With a directional antenna, stand still at one place and hold the button for 1 second for every direction you point it to. After three messages in each, the COMPARE screen ranks the directions. In the example S7 is the strongest, 18 dB above the weakest. Without such an antenna, turn slowly with the board at your chest, as shown in <a href="method.html">the field method</a>.</p>
+<img alt="" class="shot" loading="lazy" src="img/t114-finder.png" style="width:100%;max-width:360px;display:block"/>
+<p style="margin-top:14px" data-t="oa7b">Then photograph from the street what you see in that direction, with zoom if you can, and without people or number plates.</p>
+<h2 data-t="oa8h">8. Stop here</h2>
+<div class="note" data-t="oa8">This is a well-founded guess, not proof. Save the log, the stops and a photo of the COMPARE screen, and give them to your community's coordinators or to the radio regulator. Do not ring at doors, do not climb, do not enter private ground, do not touch or unplug anything, and do not publish an address or a name.</div>
+</div>
+<footer><div class="wrap" data-t="6149d7">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project or with Heltec. It only receives; use it within the radio and privacy rules of your country.</div><div class="wrap" style="margin-top:6px"><span data-t="lic">Open source under the MIT licence.</span> <a href="https://github.com/mstpg4k/meshspamtracker">GitHub</a></div><div class="wrap" data-t="gcnote" style="margin-top:6px">This site counts visits and downloads without cookies and without storing personal data.</div></footer>
+<script src="lang.js?v=42"></script>
+<script src="stats.js?v=2"></script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body></html>

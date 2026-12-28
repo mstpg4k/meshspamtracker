@@ -105,17 +105,27 @@ struct AntWatch {
 
 // ---------------- flood ----------------
 // A flood is many different group messages with one ciphertext length (on one channel or spread over
-// several), where almost every message starts its path with a different first hop. Real
-// conversations come from a few people through a few first repeaters; a flooder that invents path
-// prefixes does not. It must also last: the pattern has to hold for 10 minutes without a break, so
-// a short burst of ordinary chat is not proposed. Fed with the first copy of every group message
-// that has a path.
+// several), where almost every message starts its path with a different first hop AND that start is
+// made up. Many people writing at the same time (holiday greetings) also give many different first
+// hops, but those are real repeaters that other traffic uses too. A made-up start is one that the
+// rest of the traffic does not know:
+//  1-byte ids: neither the step from hop 1 to hop 2 nor the one from hop 2 to hop 3 has been seen in
+//              two other messages. One byte alone says nothing, on a big mesh every value belongs to
+//              some repeater.
+//  2 or 3 bytes: neither hop 1 nor hop 2 has been seen in another message.
+// Two places are checked because the first repeater of a real message can be far away and new here,
+// while the next one is usually known. A path too short for that is not counted as made up.
+// The pattern also has to hold for MST_FL_HOLD_MS without a break. note() gets the path of every new
+// packet, feed() then the first copy of every group message that has a path.
 #define MST_FL_SLOTS 8
 #define MST_FL_RING 24
 #define MST_FL_WIN_MS 600000UL
 #define MST_FL_MIN 8
 #define MST_FL_HOLD_MS 120000UL
 #define MST_FL_CH 8
+#define MST_FL_STEP 3     // a step between 1-byte ids is known when seen in this many messages, itself included
+#define MST_FL_ID 2       // the same for a 2 or 3-byte id
+#define MST_FL_IDS 8192   // bytes, four 2-bit counters each
 struct FloodSug {
   uint16_t len;
   uint16_t perHour;
@@ -128,13 +138,65 @@ struct FloodWatch {
     uint16_t len = 0;
     uint8_t n = 0, head = 0;
     uint32_t ms[MST_FL_RING];
-    uint8_t hop[MST_FL_RING];
+    uint8_t hop[MST_FL_RING];   // first hop, folded to one byte
+    uint8_t hs[MST_FL_RING];    // bytes per hop, 0 = path too short to judge
+    uint16_t a[MST_FL_RING];    // 1-byte ids: hops 1 and 2; longer ids: hop 1 as a slot in ids[]
+    uint16_t b[MST_FL_RING];    // the same one hop later
     uint8_t chan[MST_FL_RING];
     uint32_t last = 0;
     uint32_t since = 0;  // from when it has looked like a flood without a break (0 = it does not)
   } slot[MST_FL_SLOTS];
 
-  void feed(uint32_t ms, uint8_t chan, uint16_t len, uint8_t firstHop) {
+  // How often a step between two 1-byte hops was seen, 0 to 3 (the board keeps that table).
+  int (*pairSeen)(uint8_t a, uint8_t b) = nullptr;
+  uint8_t ids[MST_FL_IDS];  // how often a 2 or 3-byte id was seen, 0 to 3
+  uint32_t idsAt = 0;
+  uint8_t idsPart = 0;
+  FloodWatch() { memset(ids, 0, sizeof(ids)); }
+
+  static uint16_t idSlot(const uint8_t* h, uint8_t hs) {
+    uint32_t x = 2166136261UL;
+    for (int i = 0; i < hs; i++) x = (x ^ h[i]) * 16777619UL;
+    return (uint16_t)((x ^ (x >> 15)) % (MST_FL_IDS * 4UL));
+  }
+  int idGet(uint16_t k) const { return (ids[k >> 2] >> ((k & 3) * 2)) & 3; }
+  // Path of a new packet of any type. Every id loses one count in 6 hours, a 64th of the table at a time.
+  void note(uint32_t ms, const uint8_t* path, int hops, uint8_t hs) {
+    if (ms - idsAt > 337500UL) {
+      idsAt = ms;
+      for (size_t i = idsPart; i < sizeof(ids); i += 64) {
+        uint8_t v = ids[i], r = 0;
+        for (int b = 0; b < 8; b += 2) {
+          uint8_t c = (v >> b) & 3;
+          if (c) r |= (uint8_t)((c - 1) << b);
+        }
+        ids[i] = r;
+      }
+      idsPart = (uint8_t)((idsPart + 1) & 63);
+    }
+    if (hs < 2) return;
+    for (int i = 0; i < hops; i++) {
+      bool dup = false;
+      for (int j = 0; j < i && !dup; j++) dup = !memcmp(path + i * hs, path + j * hs, hs);
+      if (dup) continue;
+      uint16_t k = idSlot(path + i * hs, hs);
+      int b = (k & 3) * 2, v = idGet(k);
+      if (v < 3) ids[k >> 2] = (uint8_t)((ids[k >> 2] & ~(3 << b)) | ((v + 1) << b));
+    }
+  }
+  void forget() {
+    memset(ids, 0, sizeof(ids));
+    for (int i = 0; i < MST_FL_SLOTS; i++) slot[i].used = false, slot[i].since = 0;
+  }
+  bool madeUp(const Slot& s, int i) const {
+    if (s.hs[i] == 0) return false;
+    if (s.hs[i] == 1)
+      return pairSeen && pairSeen((uint8_t)(s.a[i] >> 8), (uint8_t)s.a[i]) < MST_FL_STEP &&
+             pairSeen((uint8_t)(s.b[i] >> 8), (uint8_t)s.b[i]) < MST_FL_STEP;
+    return idGet(s.a[i]) < MST_FL_ID && idGet(s.b[i]) < MST_FL_ID;
+  }
+
+  void feed(uint32_t ms, uint8_t chan, uint16_t len, const uint8_t* path, int hops, uint8_t hs) {
     int f = -1, free_ = -1, old = 0;
     for (int i = 0; i < MST_FL_SLOTS; i++) {
       if (slot[i].used && slot[i].len == len) {
@@ -155,7 +217,12 @@ struct FloodWatch {
       s.since = 0;
     }
     s.ms[s.head] = ms;
-    s.hop[s.head] = firstHop;
+    s.hop[s.head] = hs == 1 ? path[0] : (uint8_t)idSlot(path, hs);
+    s.hs[s.head] = hops < (hs == 1 ? 3 : 2) ? 0 : hs;
+    if (s.hs[s.head]) {
+      s.a[s.head] = hs == 1 ? (uint16_t)((path[0] << 8) | path[1]) : idSlot(path, hs);
+      s.b[s.head] = hs == 1 ? (uint16_t)((path[1] << 8) | path[2]) : idSlot(path + hs, hs);
+    }
     s.chan[s.head] = chan;
     s.head = (uint8_t)((s.head + 1) % MST_FL_RING);
     if (s.n < MST_FL_RING) s.n++;
@@ -170,12 +237,13 @@ struct FloodWatch {
     uint8_t seen[32];
     memset(seen, 0, sizeof(seen));
     uint8_t cc[MST_FL_CH], cn[MST_FL_CH];
-    int n = 0, d = 0, nc = 0;
+    int n = 0, d = 0, m = 0, nc = 0;
     uint32_t oldest = 0;
     for (int i = 0; i < s.n; i++) {
       uint32_t age = ms - s.ms[i];
       if (age > MST_FL_WIN_MS) continue;
       n++;
+      if (madeUp(s, i)) m++;
       if (age > oldest) oldest = age;
       if (!(seen[s.hop[i] >> 3] & (1 << (s.hop[i] & 7)))) {
         seen[s.hop[i] >> 3] |= (uint8_t)(1 << (s.hop[i] & 7));
@@ -189,7 +257,7 @@ struct FloodWatch {
         cn[nc++] = 1;
       }
     }
-    if (n < MST_FL_MIN || d * 4 < n * 3) return false;
+    if (n < MST_FL_MIN || d * 4 < n * 3 || m * 4 < n * 3) return false;
     // a full ring filled in less than the window: the rate comes from the time it took
     uint32_t span = (n == MST_FL_RING && oldest > 30000UL) ? oldest : MST_FL_WIN_MS;
     uint32_t r = (uint32_t)n * 3600000UL / span;
@@ -204,6 +272,7 @@ struct FloodWatch {
         cc[b] = cc[b - 1];
         cc[b - 1] = t;
       }
+    while (nc > 1 && cn[nc - 1] * 12 < n) nc--;  // one stray message does not make a channel part of it
     g.nch = (uint8_t)nc;
     memcpy(g.ch, cc, nc);
     return true;

@@ -27,13 +27,13 @@
 <div class="note" data-t="731618">Senders of spam often put random fake hops at the start of the path. The first hop that is a real, known repeater is the useful one.</div>
 <h2 data-t="d2c36a">4. In the field</h2>
 <ul>
-<li data-t="b50327"><b>Stops.</b> A stop is a place where you stood still for a while. Hold the board's button for 1 second to start a new stop. Each stop keeps its own counts and best signal, so you can compare places.</li>
-<li data-t="863aae"><b>Direct readings.</b> The big signal screen appears when a tracked message arrives directly. Stronger means closer, but walls and hills matter more than distance. Take several readings per place.</li>
+<li data-t="b50327"><b>Stops.</b> A stop is one place with its own readings. With GPS the board makes them by itself: a direct message more than 35 metres from the current stop starts a new one, and coming back goes on with the old one. On a Heltec V3, or whenever you want one, hold the button for 1 second. Every stop shows the middle value of its direct messages, and at the fifth one the board says STOP OK: now this place can be compared with others.</li>
+<li data-t="863aae"><b>Direct readings.</b> The big signal screen appears when a tracked message arrives directly. Stronger means closer, but walls and hills matter more than distance. Take five readings per place, a step or two apart. The COMPARE screen then says which of two places is stronger.</li>
 <li data-t="987458"><b>Compass.</b> The arrow points from weaker towards stronger readings. It needs readings from places at least some tens of metres apart.</li>
 <li data-t="867bdb"><b>Maps.</b> Download the readings as KML for Google Earth or Google My Maps, or as GPX for other apps. The T114 page can also show them live.</li>
 <li data-t="9929a8"><b>Antenna.</b> The normal stick antenna hears from all sides, which is good for mapping. A directional antenna (Yagi) and slow turns give a bearing when you are close.</li>
 </ul>
-<p data-t="fmlink">More detail: <a href="method.html">the field method</a>.</p>
+<p data-t="fmlink">More detail: <a href="method.html">the field method</a>.</p><p data-t="oalk">Worked example: <a href="find-a-sender.html">find a spam sender in one afternoon</a></p>
 <h3 data-t="085b5f" style="margin-top:22px">Heltec V3 and V4: where the position comes from</h3>
 <p data-t="v4gps">A Heltec V4 with a GPS module on its GNSS connector uses its own position: the arrow, the stops and the map files work with the phone in your pocket. A V4 without the module works like the V3 below.</p>
 <p data-t="bbf27a">The V3 has no GPS. It uses the phone's position while its page is open. Browsers only give the position to secure pages, and the board's page is plain http, so on Android open <code>chrome://flags</code>, find "Insecure origins treated as secure", add <code>http://192.168.4.1</code> and restart Chrome. Android's Wi-Fi sign-in window cannot download files; open the page in Chrome itself for downloads and updates.</p>
@@ -48,6 +48,6 @@
 <li data-t="04e82b">The logs contain positions of where you were. Think before sharing them.</li></ul>
 </div>
 <footer><div class="wrap" data-t="6149d7">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project or with Heltec. It only receives; use it within the radio and privacy rules of your country.</div><div class="wrap" style="margin-top:6px"><span data-t="lic">Open source under the MIT licence.</span> <a href="https://github.com/mstpg4k/meshspamtracker">GitHub</a></div><div class="wrap" data-t="gcnote" style="margin-top:6px">This site counts visits and downloads without cookies and without storing personal data.</div></footer>
-<script src="lang.js?v=41"></script>
+<script src="lang.js?v=42"></script>
 <script src="stats.js?v=2"></script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>

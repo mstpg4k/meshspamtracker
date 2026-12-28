@@ -28,10 +28,11 @@
 #include "mst_crypto.h"
 #include "mst_nav.h"
 #include "mst_watch.h"
+#include "mst_radio.h"
 
 using namespace Adafruit_LittleFS_Namespace;
 
-#define FW_VERSION "3.3.4"
+#define FW_VERSION "3.5.4"
 #define FW_NAME "MeshSpamTracker"
 
 #ifdef BOARD_WIO_L1
@@ -89,6 +90,7 @@ using namespace Adafruit_LittleFS_Namespace;
 #define STOPS_PATH "/mst_stops.bin"
 #define CFG_MAGIC 0x4D535443UL
 #define STOPS_MAGIC 0x4D535433UL
+#define LEVELS_MAGIC 0x4D4C5631UL
 // The packet log is a ring of flash pages above the program, written directly (no file system),
 // so the newest data is always kept and the oldest page is dropped when it wraps.
 #define LOGR_START 0xAD000UL
@@ -203,7 +205,12 @@ struct Stop {
 };
 #define MAX_STOPS 100
 Stop stops[MAX_STOPS];
-int curStop = 0;
+mst::Levels stopLv[MAX_STOPS];  // the last direct levels of every stop, for its middle value
+mst::RadioId radioId;            // the frequency offset of the sender's own radio
+int curStop = 0;   // the stop in use
+int lastStop = 0;  // the newest one: coming back to a place goes on with its old stop
+int leftStop = -1;  // the stop the board left by itself, for a GPS that jumps away and comes back
+uint32_t leftMs = 0;
 bool stopsDirty = false;
 uint32_t stopsSavedAt = 0;
 
@@ -231,7 +238,9 @@ int16_t legitSeenIdx[256];
 // repeater's copy of the same message follows that is the same path plus one hop, and no copy
 // shows that the last hop of the first path was itself a repeater.
 struct Pend {
-  bool used, bot, hasPos, ext, contra, relay;
+  bool used, bot, hasPos, ext, relay, alone;  // alone: its offset says direct, its path does not
+  uint8_t contra;  // 1 = another message came through the same last hop, 2 = its own copies show a repeater
+  int32_t foff;
   uint8_t si, stop, hop, hops;
   uint8_t key[12];
   uint32_t ms;
@@ -239,6 +248,11 @@ struct Pend {
   int16_t rssi;
   float snr;
   double lat, lon;
+  int16_t wasMax;  // the strongest of its stop before it came in, for when it moves to a stop of its own
+  float wasSnr;
+  uint8_t wasHops;
+  float hdop;  // of the GPS when it came in
+  uint8_t sats;
 };
 #define PEND_N 6
 #define MST_STOP_ENOUGH 10  // followed messages a stop needs before its direct count means much
@@ -258,8 +272,6 @@ uint16_t hopSpam[256], hopSpamLast[256];
 uint32_t hopPkts = 0;
 uint32_t lastDirMs = 0;
 int16_t lastDirRssi = 0;
-float dirEma = 0;
-int8_t dirTrend = 0;
 bool lastDirBot = false;
 uint32_t dirCount = 0;
 int16_t dirBest = -200;
@@ -275,7 +287,7 @@ bool bleOk = false, btOn = false, outBle = false;
 uint32_t btIdleSince = 0;
 char btName[16] = BOARD_NAME;
 
-#define N_SCREENS 7
+#define N_SCREENS 8
 uint8_t screen = 0;
 uint32_t flashUntil = 0;
 char flashMsg[22] = "";
@@ -686,7 +698,7 @@ static const char* unitId() {
   }
   return id;
 }
-#define LOG_HEADER "epoch_ms,uptime_ms,stop,band,rssi,snr,len,route,ptype,hash_size,hops,path,transport1,channel,ct_len,spam,first_copy,copies,key,sender,bot,direct,lat,lon\n"
+#define LOG_HEADER "epoch_ms,uptime_ms,stop,band,rssi,snr,len,route,ptype,hash_size,hops,path,transport1,channel,ct_len,spam,first_copy,copies,key,sender,bot,direct,lat,lon,foff_hz\n"
 
 // ---------------- Stops ----------------
 void initStop(Stop& s, const String& label, int64_t epoch) {
@@ -704,6 +716,7 @@ void initStop(Stop& s, const String& label, int64_t epoch) {
   s.rssiMaxProb = -200;
   s.snrMaxDirect = -99;
   s.botRssiMaxDirect = -200;
+  memset(&stopLv[&s - stops], 0, sizeof(mst::Levels));
 }
 
 void saveStops() {
@@ -713,9 +726,12 @@ void saveStops() {
   InternalFS.remove(STOPS_PATH);
   File f(InternalFS);
   if (!f.open(STOPS_PATH, FILE_O_WRITE)) return;
-  uint32_t hdr[3] = {STOPS_MAGIC, (uint32_t)sizeof(Stop), (uint32_t)curStop};
+  uint32_t hdr[3] = {STOPS_MAGIC, (uint32_t)sizeof(Stop), (uint32_t)lastStop};
   f.write((const uint8_t*)hdr, sizeof(hdr));
-  f.write((const uint8_t*)stops, sizeof(Stop) * (curStop + 1));
+  f.write((const uint8_t*)stops, sizeof(Stop) * (lastStop + 1));
+  uint32_t lm = LEVELS_MAGIC;  // behind the stops, where older firmware does not look
+  f.write((const uint8_t*)&lm, sizeof(lm));
+  f.write((const uint8_t*)stopLv, sizeof(mst::Levels) * (lastStop + 1));
   f.close();
 }
 
@@ -727,26 +743,36 @@ bool loadStops() {
   bool ok = f.read((uint8_t*)hdr, sizeof(hdr)) == (int)sizeof(hdr) && hdr[0] == STOPS_MAGIC && hdr[1] == sizeof(Stop) &&
             hdr[2] < MAX_STOPS;
   if (ok) ok = f.read((uint8_t*)stops, sizeof(Stop) * (hdr[2] + 1)) == (int)(sizeof(Stop) * (hdr[2] + 1));
+  memset(stopLv, 0, sizeof(stopLv));
+  uint32_t lm = 0;
+  if (ok && f.read((uint8_t*)&lm, sizeof(lm)) == (int)sizeof(lm) && lm == LEVELS_MAGIC)
+    f.read((uint8_t*)stopLv, sizeof(mst::Levels) * (hdr[2] + 1));
+  for (int i = 0; i < MAX_STOPS; i++)
+    if (stopLv[i].n > MST_LEVELS || stopLv[i].head >= MST_LEVELS) memset(&stopLv[i], 0, sizeof(mst::Levels));
   f.close();
   if (!ok) return false;
-  curStop = hdr[2];
-  for (int i = 0; i <= curStop; i++) stops[i].startMs = millis();
+  curStop = lastStop = hdr[2];
+  for (int i = 0; i <= lastStop; i++) stops[i].startMs = millis();
   return true;
 }
 
-void newStop(const String& label, int64_t epoch) {
-  if (curStop >= MAX_STOPS - 1) return;
-  curStop++;
+// Without a position given, the stop is where the board is now.
+void newStop(const String& label, int64_t epoch, double lat = 0, double lon = 0) {
+  if (lastStop >= MAX_STOPS - 1) return;
+  curStop = ++lastStop;
+  leftStop = -1;
   Stop& s = stops[curStop];
   initStop(s, label, epoch ? epoch : nowEpochMs());
-  if (gpsGood()) {
-    s.lat = (float)gps.lat;
-    s.lon = (float)gps.lon;
-    anchorLat = gps.lat;
-    anchorLon = gps.lon;
-    haveAnchor = true;
-  } else {
-    haveAnchor = false;
+  if (lat == 0 && lon == 0 && gpsGood()) {
+    lat = gps.lat;
+    lon = gps.lon;
+  }
+  haveAnchor = lat != 0 || lon != 0;
+  if (haveAnchor) {
+    s.lat = (float)lat;
+    s.lon = (float)lon;
+    anchorLat = lat;
+    anchorLon = lon;
   }
   logLine(String("# STOP,") + curStop + "," + fmtEpoch(s.epoch) + "," + millis() + "," + s.label + "," +
           (s.lat || s.lon ? String(s.lat, 6) + "," + String(s.lon, 6) : String(",")) + "\n");
@@ -755,7 +781,7 @@ void newStop(const String& label, int64_t epoch) {
 
 // ---------------- Clock ----------------
 void fillStopEpochs(int64_t offsetMs) {
-  for (int i = 0; i <= curStop; i++)
+  for (int i = 0; i <= lastStop; i++)
     if (stops[i].epoch == 0) stops[i].epoch = offsetMs + (int64_t)stops[i].startMs;
 }
 
@@ -921,9 +947,6 @@ void noteDirect(int16_t rssi, bool bot) {
 #ifdef BOARD_WIO_L1
   if (newBest && dirCount && (cfg.logAll & 2)) tone(BUZZER_PIN, 3400, 350);
 #endif
-  float d = dirCount ? (float)rssi - dirEma : 0;
-  dirTrend = d >= 2 ? 1 : d <= -2 ? -1 : 0;
-  dirEma = dirCount ? 0.6f * dirEma + 0.4f * rssi : rssi;
   dirCount++;
   if (rssi > dirBest) dirBest = rssi;
   lastDirRssi = rssi;
@@ -1040,10 +1063,12 @@ void hopForget() {
   memset(hopSeen, 0, sizeof(hopSeen));
   memset(nearHop, 0, sizeof(nearHop));
   memset(pairBits, 0, sizeof(pairBits));
+  radioId.forget();
 }
 // Direct readings of the last while, so a stop's count can be corrected when a hop turns out to be a repeater.
 struct Hit {
-  bool used, bot, conf;
+  bool used, bot, conf, rad;  // rad: known by the sender's frequency offset, whatever its last hop
+  int32_t foff;
   uint8_t hop;
   int16_t stop, rssi;
   uint32_t ms;
@@ -1051,12 +1076,14 @@ struct Hit {
 #define HIT_N 64
 Hit hits[HIT_N];
 int hitIdx = 0;
-void hitAdd(uint8_t hop, int stop, int16_t rssi, bool bot, bool conf, uint32_t ms) {
+void hitAdd(uint8_t hop, int stop, int16_t rssi, bool bot, bool conf, uint32_t ms, bool rad, int32_t foff) {
   Hit& h = hits[hitIdx];
   hitIdx = (hitIdx + 1) % HIT_N;
   h.used = true;
   h.bot = bot;
   h.conf = conf;
+  h.rad = rad;
+  h.foff = foff;
   h.hop = hop;
   h.stop = (int16_t)stop;
   h.rssi = rssi;
@@ -1066,7 +1093,9 @@ void hitDrop(uint8_t hop) {
   for (int i = 0; i < HIT_N; i++) {
     Hit& h = hits[i];
     if (!h.used || h.hop != hop || millis() - h.ms > HOP_WIN_MS) continue;
+    if (h.rad || radioId.judge(millis(), h.foff) == 1) continue;  // the sender's own radio: stays
     h.used = false;
+    stopLv[h.stop].drop(h.rssi);
     Stop& st = stops[h.stop];
     if (h.bot) {
       if (st.botDirect) st.botDirect--;
@@ -1087,16 +1116,80 @@ void hitDrop(uint8_t hop) {
   }
 }
 
+// Made with the button, not by the board itself.
+bool byHand(const Stop& s) { return strncmp(s.label, "auto ", 5) && strcmp(s.label, "auto") && strcmp(s.label, "start"); }
+// Two or more button stops at one place within an hour are the directions of a finder. Fills in their
+// numbers and returns how many there are, 0 = the stop in use is not one of them.
+int finderStops(int* out, int most) {
+  const Stop& c = stops[curStop];
+  if (!byHand(c) || (c.lat == 0 && c.lon == 0)) return 0;
+  int n = 0;
+  out[n++] = curStop;  // always on the list, however many there are
+  for (int i = lastStop; i >= 0 && n < most; i--) {
+    const Stop& o = stops[i];
+    if (i == curStop || !byHand(o) || (o.lat == 0 && o.lon == 0)) continue;
+    int64_t a = o.epoch - c.epoch;
+    if (o.epoch && c.epoch && (a > 3600000LL || a < -3600000LL)) continue;
+    if (mst::distM(o.lat, o.lon, c.lat, c.lon) <= 35) out[n++] = i;
+  }
+  return n > 1 ? n : 0;
+}
+// What the COMPARE screen says: the directions of a finder, or this stop against another one.
+void compareNow(mst::CompareText& t) {
+  int d[8], n = finderStops(d, 8);
+  uint32_t all[8];  // followed messages while it pointed there, heard directly or not
+  for (int i = 0; i < n; i++) all[i] = stops[d[i]].spamAimed;
+  if (n) mst::directionText(stopLv, d, all, n, curStop, t);
+  else mst::compareText(stopLv, curStop, lastStop, radioId, millis(), t);
+}
+
+// 1 = this stop is clearly stronger than the one before it, -1 = clearly weaker, 0 = not clear.
+// Turning a finder is no way towards or away from the sender: 0.
+// Single messages swing by 10 dB and more, so they never decide this.
+int stopTrend() {
+  mst::CompareText t;
+  compareNow(t);
+  return t.dirs ? 0 : t.clear;
+}
+
+// Is the direct reading of this moment still standing?
+bool hitKept(uint32_t ms) {
+  for (int i = 0; i < HIT_N; i++)
+    if (hits[i].used && hits[i].ms == ms) return true;
+  return false;
+}
+
+// The stop has one more direct reading. At the fifth the screen says that the stop is done.
+uint8_t placeNew = 0;  // the board has just changed the stop by itself: 1 = a new one, 2 = back at an old one
+void levelAdd(int stop, int16_t rssi) {
+  if (stop < 0) {  // a new place, but no stop left for it
+    snprintf(flashMsg, sizeof(flashMsg), "STOPS FULL");
+    flashUntil = millis() + 3000;
+    return;
+  }
+  mst::Levels& v = stopLv[stop];
+  uint8_t before = v.n;
+  v.add(rssi);
+  if (placeNew && strncmp(flashMsg, "BEST", 4)) snprintf(flashMsg, sizeof(flashMsg), "%s S%d %d", placeNew == 1 ? "NEW" : "BACK", stop, rssi);
+  placeNew = 0;
+  if (stop != curStop || before != MST_ENOUGH - 1 || v.n != MST_ENOUGH) return;
+  snprintf(flashMsg, sizeof(flashMsg), "STOP OK %d", v.mid());
+  flashUntil = millis() + 3000;
+#ifdef BOARD_WIO_L1
+  if (cfg.logAll & 2) tone(BUZZER_PIN, 1800, 500);
+#endif
+}
+
 void demoteHop(uint8_t b) {
   hitDrop(b);
   int n = 0;
   for (int i = 0; i < nPts; i++)
-    if ((pts[i].flags & 5) == 5 && pts[i].hop == b && millis() - pts[i].ms < HOP_WIN_MS) {
+    if ((pts[i].flags & 5) == 5 && pts[i].hop == b && millis() - pts[i].ms < HOP_WIN_MS && !hitKept(pts[i].ms)) {
       pts[i].flags &= ~1;
       n++;
     }
   for (int i = 0; i < PEND_N; i++)
-    if (pend[i].used && pend[i].hop == b) pend[i].contra = true;
+    if (pend[i].used && pend[i].hop == b && !pend[i].contra) pend[i].contra = 1;
   if (n) {
     char hx[4];
     hexOf(&b, 1, hx);
@@ -1116,9 +1209,121 @@ void bootFlush() {
   logLine(b);
 }
 
+// A direct message at a new place starts a stop of its own, so the middle value of a stop never mixes
+// two places. The button does the same at any time, for example for every direction of a finder.
+// Back at a place of the last 12 hours, its stop goes on: a second visit, or a GPS that jumped away
+// and came back, adds to the same middle value.
+// Returns the stop the message belongs to, or -1 = far away but no room left (the last 20 stops are
+// kept for the button).
+#define PLACE_M 35
+#define PLACE_AGE_MS 43200000LL
+bool nearStop(int i, double lat, double lon) {
+  return (stops[i].lat == 0 && stops[i].lon == 0) || mst::distM(stops[i].lat, stops[i].lon, lat, lon) <= PLACE_M;
+}
+// The board changes the stop by itself. The stop it started from is kept for three minutes, also when
+// the position wanders over several places, and is forgotten once it is back there.
+void leave(int was, int to) {
+  if (to >= 0 && to == leftStop) leftStop = -1;
+  else if (leftStop < 0 || millis() - leftMs >= 180000UL) {
+    leftStop = was;
+    leftMs = millis();
+  }
+}
+int placeStop(int from, double lat, double lon, int64_t epoch) {
+  if (nearStop(from, lat, lon)) return from;
+  if (from != curStop && nearStop(curStop, lat, lon)) return curStop;  // a stop was made since it came in
+  // Several button stops at one place are directions of a finder: which one to go on with is not known,
+  // so a button stop is only taken when it is the only one there.
+  int own = -1, near = -1, hand = -1, hands = 0, was = curStop;
+  double best = PLACE_M;
+  // Back within three minutes was no walk but a jump of the GPS: the very stop it left goes on, also
+  // when that is one direction of a finder.
+  if (leftStop >= 0 && leftStop != curStop && millis() - leftMs < 180000UL && (stops[leftStop].lat != 0 || stops[leftStop].lon != 0) &&
+      nearStop(leftStop, lat, lon))
+    own = leftStop;
+  for (int i = 0; own < 0 && i <= lastStop; i++) {
+    const Stop& o = stops[i];
+    if ((o.lat == 0 && o.lon == 0) || (epoch && o.epoch && epoch - o.epoch > PLACE_AGE_MS)) continue;
+    double d = mst::distM(o.lat, o.lon, lat, lon);
+    if (d > PLACE_M) continue;
+    if (byHand(o)) {
+      hand = i;
+      hands++;
+    } else if (d <= best) {
+      best = d;
+      near = i;
+    }
+  }
+  if (near >= 0) own = near;
+  if (own < 0 && hands == 1) own = hand;
+  if (own >= 0) {
+    curStop = own;
+    anchorLat = stops[own].lat;
+    anchorLon = stops[own].lon;
+    haveAnchor = true;
+    leave(was, own);
+    placeNew = 2;
+    return own;
+  }
+  if (lastStop >= MAX_STOPS - 21) return -1;
+  int from0 = leftStop;  // newStop() forgets it
+  newStop(String("auto ") + (lastStop + 1), epoch, lat, lon);
+  leftStop = from0;
+  leave(was, -1);
+  placeNew = 1;
+  return curStop;
+}
+// The message was counted for the stop of the moment it came in: move those counts along with it.
+void moveToStop(Pend& q, int to) {
+  Stop& o = stops[q.stop];
+  Stop& s = stops[to];
+  q.stop = to;
+  if (q.bot) {
+    if (o.botFirst) o.botFirst--;
+    if (o.botRssiMax == q.rssi) o.botRssiMax = q.wasMax;
+    if (o.botSnrMax == q.snr) o.botSnrMax = q.wasSnr;
+    s.botFirst++;
+    if (q.rssi > s.botRssiMax) s.botRssiMax = q.rssi;
+    if (q.snr > s.botSnrMax) s.botSnrMax = q.snr;
+    return;
+  }
+  if (o.spamFirst) {
+    o.spamFirst--;
+    o.rssiSumFirst -= q.rssi;
+  }
+  if (o.spamAll) o.spamAll--;
+  if (o.spamAimed) o.spamAimed--;
+  if (o.rssiMax == q.rssi) o.rssiMax = q.wasMax;
+  if (o.snrMax == q.snr) o.snrMax = q.wasSnr;
+  if (o.minHops == q.hops) o.minHops = q.wasHops;
+  s.spamFirst++;
+  s.spamAll++;
+  s.spamAimed++;
+  s.rssiSumFirst += q.rssi;
+  if (q.rssi > s.rssiMax) s.rssiMax = q.rssi;
+  if (q.snr > s.snrMax) s.snrMax = q.snr;
+  if (q.hops < s.minHops) s.minHops = q.hops;
+}
+
+// The stop a direct message counts for, and how good the GPS was when it came in.
+void logPlace(int64_t epoch, int stop, float hdop, int sats) {
+  logLine(String("# PLACE,") + fmtEpoch(epoch) + "," + stop + "," + String(hdop, 1) + "," + sats + "\n");
+}
 void pendFinish(Pend& q) {
-  bool ok = !q.contra;                      // no other message came in through its last hop
-  bool conf = ok && q.ext && !q.relay;      // and a repeater's copy of it followed
+  // The path decides first: no other message came in through its last hop. The frequency offset then
+  // overrules it both ways: the sender's own radio counts, and a radio far beside it does not.
+  int rj = radioId.judge(millis(), q.foff);
+  bool rad = rj > 0 && q.contra < 2;
+  bool other = rj < 0 && !q.contra;
+  bool ok = rad || (!q.contra && !q.alone && !other);
+  bool conf = rad || (ok && q.ext && !q.relay);  // or a repeater's copy of it followed
+  bool room = true;
+  if (ok && q.hasPos) {
+    int to = placeStop(q.stop, q.lat, q.lon, q.epoch);
+    room = to >= 0;
+    if (room && to != q.stop) moveToStop(q, to);
+  }
+  if (ok || other) radioId.learn(q.ms, q.foff, q.hop, !q.alone);
   Stop& st = stops[q.stop];
   if (ok) {
     if (q.bot) {
@@ -1135,7 +1340,8 @@ void pendFinish(Pend& q) {
       if (q.snr > st.snrMaxDirect) st.snrMaxDirect = q.snr;
     }
     noteDirect(q.rssi, q.bot);
-    hitAdd(q.hop, q.stop, q.rssi, q.bot, conf, q.ms);
+    levelAdd(room ? q.stop : -1, q.rssi);
+    hitAdd(q.hop, q.stop, q.rssi, q.bot, conf, q.ms, rad, q.foff);
     stopsDirty = true;
     char keyHex[25];
     hexOf(q.key, 12, keyHex);
@@ -1143,14 +1349,16 @@ void pendFinish(Pend& q) {
     if (q.hasPos) d += String(q.lat, 6) + "," + String(q.lon, 6);
     else d += ",";
     d += conf ? ",1" : ",0";
+    if (rad) d += ",R";  // recognised by the sender's frequency offset
     logLine(d + "\n");
-  }
+    logPlace(q.epoch, q.stop, q.hdop, q.sats);
+  } else if (other) logLine(String("# OTHER,") + fmtEpoch(q.epoch) + "," + q.rssi + "," + q.foff + "\n");  // another radio than the sender
   if (q.hasPos) addPointAt(q.lat, q.lon, q.ms, q.rssi, ok, q.bot, q.hop, true);
   if (live) {
     String r = String("#RD ") + fmtEpoch(q.epoch) + "," + q.rssi + "," + String(q.snr, 1) + "," + (q.bot ? 1 : 0) + "," + (ok ? 1 : 0) + "," + q.hops + ",";
     if (q.hasPos) r += String(q.lat, 6) + "," + String(q.lon, 6);
     else r += ",";
-    if (ok) {  // which last hop the direct reading rests on, so a later "#UD" can take it back
+    if (ok && !rad) {  // which last hop the direct reading rests on, so a later "#UD" can take it back
       char hx[4];
       hexOf(&q.hop, 1, hx);
       r += String(",") + hx;
@@ -1206,7 +1414,8 @@ void antTick() {
   }
 }
 
-void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
+// foff: how far the sending radio is off this board's frequency, in Hz
+void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr, int32_t foff) {
   antW.note(millis(), rssi);
   pktTotal++;
   Parsed p;
@@ -1242,11 +1451,15 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
   memcpy(key + 1, p.payload, kn);
   bool isNew;
   int si = lookupSeen(key, isNew);
-  if (isNew && grp && p.hops > 0 && p.pathBytes > 0 && !bot) floodW.feed(millis(), chan, (uint16_t)ctLen, p.path[0]);
   bootFlush();
   uint32_t kid = keyId(key);
   int kp = p.hops > 1 && p.hashSize == 1 ? pairKnownAt(p.path, p.hops) : -1;
   if (isNew && p.hops > 1 && p.hashSize == 1) pairNote(p.path, p.hops);
+  if (isNew && p.hops > 0 && p.pathBytes > 0) {  // after pairNote: the message itself is counted once
+    floodW.pairSeen = pairGet;
+    floodW.note(millis(), p.path, p.hops, p.hashSize);
+    if (grp && !bot) floodW.feed(millis(), chan, (uint16_t)ctLen, p.path, p.hops, p.hashSize);
+  }
   Seen& s = seen[si];
   s.copies++;
   if (p.hops < s.minHops) s.minHops = p.hops;
@@ -1273,7 +1486,7 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
       else if (fl >= hsz && p.pathBytes >= fl && pb >= fl && memcmp(p.path, s.firstPath, fl - hsz) == 0 &&
                memcmp(p.path + fl - hsz, s.firstPath + fl - hsz, hsz) != 0) {
         // another repeater's copy shares the path up to our last hop: that last hop is a repeater too
-        q.contra = true;
+        q.contra = 2;
         relayHash[s.firstPath[fl - hsz]] = true;
         hopSeen[s.firstPath[fl - hsz]].hardMs = millis() | 1;
         demoteHop(s.firstPath[fl - hsz]);
@@ -1288,6 +1501,7 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
   }
   bool direct = false;  // settled now
   bool cand = false;    // looks direct, waits for a repeater's copy to confirm it
+  bool alone = false;   // only its frequency offset says that it is the sender's own
   bool aimed = (spam || bot) && aimOk(ctLen, bot);
   auto noteHop = [&]() {
     if (p.hops > 0) {
@@ -1301,12 +1515,25 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
   };
   if (!isNew) noteHop();
   if (isNew) {
-    if (p.hops == 0) direct = (spam || bot) ? aimed : true;
+    if (p.hops == 0) {
+      direct = true;
+      if (spam || bot) {
+        if (!aimed && radioId.judge(millis(), foff) == 1) aimed = true;
+        direct = aimed;
+        if (direct) radioId.learn(millis(), foff, (uint8_t)kid, true);
+      }
+    }
     else {
       uint8_t lastHop = p.path[(p.hops - 1) * p.hashSize];
       bool unk = millis() > DIRECT_WARMUP_MS && !relayHash[lastHop] && !ignoreHash[lastHop] && legitCount[lastHop] < 2;
       if (spam || bot) {
         cand = millis() > DIRECT_WARMUP_MS && p.hops <= DIRECT_MAX_HOPS && kp < 0 && !hopIsRep(lastHop, kid) && !ignoreHash[lastHop] && aimed && p.pathBytes <= 32;
+        // The sender's own radio, although a made-up hop looks like a repeater or the message is of
+        // another kind than the one followed (a bot post from the same radio, for example).
+        if (!cand && p.pathBytes <= 32 && radioId.alone(millis(), foff, lastHop)) {
+          cand = alone = aimed = true;
+          radioId.noteAlone(millis(), lastHop);
+        }
       } else direct = unk;
     }
     noteHop();
@@ -1323,6 +1550,8 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
       Pend& q = pend[qi];
       memset(&q, 0, sizeof(q));
       q.used = true;
+      q.alone = alone;
+      q.foff = foff;
       q.bot = bot;
       q.si = (uint8_t)si;
       q.stop = (uint8_t)curStop;
@@ -1334,9 +1563,14 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
       q.epoch = nowEpochMs();
       q.rssi = rssi;
       q.snr = snr;
+      q.wasMax = bot ? stops[curStop].botRssiMax : stops[curStop].rssiMax;
+      q.wasSnr = bot ? stops[curStop].botSnrMax : stops[curStop].snrMax;
+      q.wasHops = stops[curStop].minHops;
       q.hasPos = gpsGood();
       q.lat = gps.lat;
       q.lon = gps.lon;
+      q.hdop = gpsFresh() ? gps.hdop : 99;
+      q.sats = (uint8_t)gps.sats;
     }
   }
   if (isNew && readable) addTimeSample(decTs);
@@ -1414,6 +1648,9 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
     } else {
       line += ',';
     }
+    // tracked messages only, like the signal strength
+    line += ',';
+    if (spam || bot) line += foff;
     line += '\n';
     if ((cfg.logAll & 1) || spam || bot) logLine(line);
     if (monitor) usbPrint(String("#PKT ") + line);
@@ -1445,6 +1682,9 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
     liveOut(r);
   }
 
+  // no made-up hops: settled now, so the stop is made before the message is counted
+  bool room = !(isNew && direct && (spam || bot) && gpsGood()) || placeStop(curStop, gps.lat, gps.lon, nowEpochMs()) >= 0;
+  if (isNew && direct && (spam || bot)) logPlace(nowEpochMs(), curStop, gpsFresh() ? gps.hdop : 99, gps.sats);
   Stop& st = stops[curStop];
   if (bot) {
     if (isNew) {
@@ -1460,6 +1700,7 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
         st.botDirect++;
         if (rssi > st.botRssiMaxDirect) st.botRssiMaxDirect = rssi;
         noteDirect(rssi, true);
+        levelAdd(room ? curStop : -1, rssi);
       }
       if (!cand && aimed) addPoint(rssi, direct, true);
       stopsDirty = true;
@@ -1492,6 +1733,7 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr) {
         if (rssi > st.rssiMaxDirect) st.rssiMaxDirect = rssi;
         if (snr > st.snrMaxDirect) st.snrMaxDirect = snr;
         noteDirect(rssi, false);
+        levelAdd(room ? curStop : -1, rssi);
       }
       if (p.hops > 0) {
         static bool once[256];
@@ -1597,8 +1839,8 @@ void gpsTick() {
       anchorLon = gps.lon;
       haveAnchor = true;
     }
-    if (cfg.autoM >= 20 && radioOk && mst::distM(anchorLat, anchorLon, gps.lat, gps.lon) >= cfg.autoM) {
-      newStop(String("auto ") + (curStop + 1), 0);
+    if (cfg.autoM >= 20 && lastStop < MAX_STOPS - 21 && radioOk && mst::distM(anchorLat, anchorLon, gps.lat, gps.lon) >= cfg.autoM) {
+      newStop(String("auto ") + (lastStop + 1), 0);
       snprintf(flashMsg, sizeof(flashMsg), "AUTO STOP %d", curStop);
       flashUntil = millis() + 1200;
     }
@@ -1729,7 +1971,7 @@ void header(const char* title) {
 
 void drawBig(bool dirNow) {
   char l[32];
-  header("SIGNAL 2/7");
+  header("SIGNAL 2/8");
   if (!dirNow && !lastSpamMs) {
     L(3, "waiting for spam...", C_GREY);
     return;
@@ -1744,21 +1986,43 @@ void drawBig(bool dirNow) {
   T(172, 46, "dBm", C_GREY, 2);
   if (dirNow) {
     int ax = 212, ay = 86;
-    if (dirTrend > 0) cv.fillTriangle(ax, ay - 22, ax - 18, ay + 8, ax + 18, ay + 8, C_GREEN);
-    else if (dirTrend < 0) cv.fillTriangle(ax, ay + 14, ax - 18, ay - 16, ax + 18, ay - 16, C_RED);
+    int trend = stopTrend();
+    if (trend > 0) cv.fillTriangle(ax, ay - 22, ax - 18, ay + 8, ax + 18, ay + 8, C_GREEN);
+    else if (trend < 0) cv.fillTriangle(ax, ay + 14, ax - 18, ay - 16, ax + 18, ay - 16, C_RED);
     else cv.fillRect(ax - 16, ay - 4, 32, 8, C_GREY);
-    snprintf(l, sizeof(l), "best %d n %lu S%d", dirBest, (unsigned long)dirCount, curStop);
+    const mst::Levels& lv = stopLv[curStop];
+    if (lv.n) snprintf(l, sizeof(l), "S%d mid %d n%d/%d", curStop, lv.mid(), lv.n, MST_ENOUGH);
+    else snprintf(l, sizeof(l), "S%d best before %d", curStop, dirBest);
   } else {
     snprintf(l, sizeof(l), "direct: none yet S%d", curStop);
   }
   L(6, l, C_WHITE);
 }
 
+// This stop against the one before it: two places, or two directions of a direction finder.
+void drawCompare() {
+  header("COMPARE 3/8");
+  mst::CompareText t;
+  compareNow(t);
+  if (t.dirs) {
+    L(1, t.l[0], t.clear ? C_GREEN : C_YELLOW);
+    for (int i = 1; i < 5; i++) L(i + 1, t.l[i], strchr(t.l[i], '<') ? C_CYAN : C_WHITE);
+    L(6, t.l[5], C_GREY);
+    return;
+  }
+  L(1, t.l[0], stopLv[curStop].n >= MST_ENOUGH ? C_GREEN : C_YELLOW);
+  L(2, t.l[1], C_WHITE);
+  L(3, t.l[2], t.clear > 0 ? C_GREEN : t.clear < 0 ? C_ORANGE : C_GREY);
+  L(4, t.l[3], C_CYAN);
+  L(5, t.l[4], C_GREY);
+  L(6, t.l[5], C_GREY);
+}
+
 void drawCompass() {
   char l[32];
   int crs = gpsCourse();
   bool rel = crs >= 0;
-  header(rel ? "UP=AHEAD 3/7" : "UP=NORTH 3/7");
+  header(rel ? "UP=AHEAD 4/8" : "UP=NORTH 4/8");
   const int cx = 60, cy = 77, r = 54;
   cv.drawCircle(cx, cy, r, C_GREY);
   cv.drawCircle(cx, cy, r - 1, C_GREY);
@@ -1823,9 +2087,9 @@ void drawCompass() {
 void drawGuide() {
   char l[32];
   if (tgtCount > 1) {  // several senders: which one the guide follows now
-    snprintf(l, sizeof(l), "GUIDE 4/7 T%d/%d", tgtActive > 9 ? 9 : tgtActive, tgtCount > 9 ? 9 : tgtCount);
+    snprintf(l, sizeof(l), "GUIDE 5/8 T%d/%d", tgtActive > 9 ? 9 : tgtActive, tgtCount > 9 ? 9 : tgtCount);
     header(l);
-  } else header("GUIDE 4/7");
+  } else header("GUIDE 5/8");
   if (!gpsAlive() || !gpsFresh()) {
     L(1, gpsAlive() ? "waiting for GPS fix" : "no data from the GPS", C_ORANGE);
     if (sol.hasPos) {
@@ -1846,8 +2110,8 @@ void drawGuide() {
   bool here = sol.nextDist <= 40;
   bool fresh = lastDirMs && millis() - lastDirMs < 90000UL;
   if (here) L(1, sol.nextKind == 2 ? "AT THE POINT: wait" : "AT STRONGEST SPOT", C_GREEN);
-  else if (sol.nextKind == 2) L(1, fresh && dirTrend > 0 ? "STRONGER: GO ON TO" : "GO TO NEXT POINT", C_GREEN);
-  else L(1, fresh && dirTrend < 0 ? "WEAKER: GO BACK TO" : "GO TO STRONGEST", C_CYAN);
+  else if (sol.nextKind == 2) L(1, fresh && stopTrend() > 0 ? "STRONGER: GO ON TO" : "GO TO NEXT POINT", C_GREEN);
+  else L(1, fresh && stopTrend() < 0 ? "WEAKER: GO BACK TO" : "GO TO STRONGEST", C_CYAN);
   uint16_t col = sol.nextKind == 2 ? C_GREEN : C_CYAN;
   if (sol.nextDist < 9950) snprintf(l, sizeof(l), "%ldm", (long)(lroundf(sol.nextDist / 10) * 10));
   else snprintf(l, sizeof(l), "%ldkm", (long)lroundf(sol.nextDist / 1000));
@@ -1880,7 +2144,7 @@ void drawGuide() {
 
 void drawGps() {
   char l[32];
-  header("GPS 5/7");
+  header("GPS 6/8");
   if (!gpsAlive()) {
     bool any = gpsBytesA + gpsBytesB > 0;
     L(1, any ? "GPS data unreadable" : "no data from the GPS", C_RED);
@@ -1913,13 +2177,13 @@ void drawGps() {
   L(5, l, C_WHITE);
   if (cfg.autoM >= 20 && haveAnchor && gpsFresh())
     snprintf(l, sizeof(l), "S%d auto %ld/%um", curStop, (long)mst::distM(anchorLat, anchorLon, gps.lat, gps.lon), cfg.autoM);
-  else snprintf(l, sizeof(l), "S%d auto stops %s", curStop, cfg.autoM >= 20 ? "on" : "off");
+  else snprintf(l, sizeof(l), "S%d new one at %dm", curStop, PLACE_M);  // made by a direct message there
   L(6, l, C_WHITE);
 }
 
 void drawHops() {
   char l[32];
-  header("REPEATERS 6/7");
+  header("REPEATERS 7/8");
   static bool used[256];
   memset(used, 0, sizeof(used));
   int row = 0;
@@ -1962,14 +2226,16 @@ void drawMain() {
   if (w > 0) cv.fillRect(2, ROW(3) + 2, w, 11, lastRssi > -80 ? C_GREEN : lastRssi > -105 ? C_YELLOW : C_ORANGE);
   {
     // heard directly, of the messages followed; the share counts once the stop has enough of them
-    unsigned long dn = st.spamDirect, an = st.spamAimed;
-    int bst = dn ? st.rssiMaxDirect : st.spamFirst ? st.rssiMax : 0;
+    unsigned long dn = st.spamDirect + st.botDirect, an = st.spamAimed + st.botDirect;
+    const mst::Levels& lv = stopLv[curStop];
+    int bst = st.spamFirst ? st.rssiMax : 0;
     char sh[8];
     if (an < MST_STOP_ENOUGH) strcpy(sh, "wait");
     else snprintf(sh, sizeof(sh), "%lu%%", dn * 100 / an);
-    if (bst) snprintf(l, sizeof(l), "%s %lu/%lu %s %d", dn ? "DIR" : "dir", dn, an, sh, bst);
+    if (lv.n) snprintf(l, sizeof(l), "DIR %lu/%lu mid %d", dn, an, lv.mid());  // the middle value of this stop
+    else if (bst) snprintf(l, sizeof(l), "dir %lu/%lu %s %d", dn, an, sh, bst);
     else snprintf(l, sizeof(l), "dir 0/%lu %s", an, sh);
-    L(4, l, !st.spamFirst ? C_GREY : an < MST_STOP_ENOUGH ? C_YELLOW : dn ? C_GREEN : C_WHITE);
+    L(4, l, lv.n >= MST_ENOUGH ? C_GREEN : lv.n ? C_YELLOW : !st.spamFirst ? C_GREY : an < MST_STOP_ENOUGH ? C_YELLOW : C_WHITE);
   }
   if (lastBotMs && millis() - lastBotMs < 900000UL) {
     snprintf(l, sizeof(l), "BOT %d %ddBm %lum", (int)st.botFirst, lastBotRssi, (unsigned long)((millis() - lastBotMs) / 60000));
@@ -2022,11 +2288,12 @@ void drawScreen() {
   } else {
     bool dirNow = lastDirMs && millis() - lastDirMs < 90000UL;
     if (screen == 1 || (screen == 0 && dirNow)) drawBig(dirNow);
-    else if (screen == 2) drawCompass();
-    else if (screen == 3) drawGuide();
-    else if (screen == 4) drawGps();
-    else if (screen == 5) drawHops();
-    else if (screen == 6) drawBt();
+    else if (screen == 2) drawCompare();
+    else if (screen == 3) drawCompass();
+    else if (screen == 4) drawGuide();
+    else if (screen == 5) drawGps();
+    else if (screen == 6) drawHops();
+    else if (screen == 7) drawBt();
     else drawMain();
   }
   pushScreen();
@@ -2072,7 +2339,7 @@ void btTick() {
 
 void drawBt() {
   char l[32];
-  header("BLUETOOTH 7/7");
+  header("BLUETOOTH 8/8");
   if (!bleOk) {
     L(2, "Bluetooth failed to", C_RED);
     L(3, "start on this board", C_RED);
@@ -2130,6 +2397,7 @@ void sendStatus() {
   if (gpsFresh()) o += "\"lat\":" + String(gps.lat, 6) + ",\"lon\":" + String(gps.lon, 6) + ",";
   o += String("\"bt\":") + (btOn ? (Bluefruit.connected() ? 2 : 1) : 0) + ",";
   o += String("\"src\":") + timeSource + ",\"up\":" + millis() + ",";
+  o += String("\"mid\":") + stopLv[curStop].mid() + ",\"midN\":" + (int)stopLv[curStop].n + ",";
   o += String("\"ant\":") + antW.state + ",\"fl\":[";
   {
     mst::FloodSug g[3];
@@ -2152,8 +2420,8 @@ void sendStatus() {
 }
 
 void sendStopsCsv() {
-  usbPrint("stop,label,start_epoch_ms,spam_first,spam_all,best_rssi,avg_rssi,best_snr,min_hops,bot_first,bot_best_rssi,bot_best_snr,spam_direct,direct_best_rssi,direct_avg_rssi,direct_best_snr,bot_direct,bot_direct_best_rssi,lat,lon,spam_probable,probable_best_rssi,spam_followed\n");
-  for (int i = 0; i <= curStop; i++) {
+  usbPrint("stop,label,start_epoch_ms,spam_first,spam_all,best_rssi,avg_rssi,best_snr,min_hops,bot_first,bot_best_rssi,bot_best_snr,spam_direct,direct_best_rssi,direct_avg_rssi,direct_best_snr,bot_direct,bot_direct_best_rssi,lat,lon,spam_probable,probable_best_rssi,spam_followed,direct_mid_rssi,direct_mid_n\n");
+  for (int i = 0; i <= lastStop; i++) {
     Stop& s = stops[i];
     String c;
     c.reserve(200);
@@ -2172,6 +2440,7 @@ void sendStopsCsv() {
     c += ',';
     if (s.lat || s.lon) { c += String(s.lat, 6); c += ','; c += String(s.lon, 6); } else c += ',';
     c += ','; c += s.spamProb; c += ','; if (s.spamProb) c += s.rssiMaxProb; c += ','; c += s.spamAimed;
+    c += ','; if (stopLv[i].n) c += stopLv[i].mid(); c += ','; c += (int)stopLv[i].n;
     c += '\n';
     usbPrint(c);
   }
@@ -2189,14 +2458,15 @@ void sendStopsKml() {
   }
   c += '\n';
   usbPrint(c);
-  for (int i = 0; i <= curStop; i++) {
+  for (int i = 0; i <= lastStop; i++) {
     Stop& s = stops[i];
     if (s.lat == 0 && s.lon == 0) continue;
     c = "<Placemark><name>#";
     c += i; c += ' '; c += s.label;
-    if (s.spamDirect) { c += " "; c += s.rssiMaxDirect; c += " dBm"; }
+    if (stopLv[i].n) { c += " "; c += stopLv[i].mid(); c += " dBm ("; c += (int)stopLv[i].n; c += ")"; }
     c += "</name><description>spam "; c += s.spamFirst; c += ", direct "; c += s.spamDirect;
     if (s.spamDirect) { c += " (best "; c += s.rssiMaxDirect; c += " dBm)"; }
+    if (stopLv[i].n) { c += ", middle "; c += stopLv[i].mid(); c += " dBm of "; c += (int)stopLv[i].n; }
     if (s.spamFirst) { c += ", best of all "; c += s.rssiMax; c += " dBm"; }
     c += ", bot "; c += s.botFirst; c += ", bot direct "; c += s.botDirect;
     c += "</description><styleUrl>#s";
@@ -2253,7 +2523,9 @@ void clearAll() {
   lrClear();
   logLine(LOG_HEADER);
   memset(stops, 0, sizeof(stops));
-  curStop = 0;
+  memset(stopLv, 0, sizeof(stopLv));
+  curStop = lastStop = 0;
+    leftStop = -1;
   initStop(stops[0], "start", nowEpochMs());
   haveAnchor = false;
   saveStops();
@@ -2264,6 +2536,7 @@ void clearAll() {
   memset(hopSpam, 0, sizeof(hopSpam));
   memset(hopSpamLast, 0, sizeof(hopSpamLast));
   hopForget();
+  floodW.forget();
   memset(hits, 0, sizeof(hits));
   memset(pend, 0, sizeof(pend));
   hopPkts = 0;
@@ -2314,7 +2587,7 @@ void runCommand(char* l) {
     return;
   }
   if (!strncmp(l, "stop", 4) && (l[4] == 0 || l[4] == ' ')) {
-    String lab = l[4] ? String(l + 5) : String("usb ") + (curStop + 1);
+    String lab = l[4] ? String(l + 5) : String("usb ") + (lastStop + 1);
     newStop(lab, 0);
     usbPrint(String("#OK stop ") + curStop + "\n");
     return;
@@ -2355,7 +2628,7 @@ void runCommand(char* l) {
              "# mon | mon 0          print every packet as it is heard / stop that\n"
              "# live | live 0        send each new spam/bot reading (#RD) and the position (#POS)\n"
              "# dfu                  restart into update mode (USB drive)\n"
-             "# Bluetooth: screen 6 on the board, hold the button 1 s\n");
+             "# Bluetooth: last screen on the board, hold the button 1 s\n");
     return;
   }
   {
@@ -2520,13 +2793,16 @@ void setup() {
 
   memset(legitCount, 0, sizeof(legitCount));
   hopForget();
+  floodW.forget();
   memset(hits, 0, sizeof(hits));
   memset(pend, 0, sizeof(pend));
   memset(legitSeenIdx, 0xFF, sizeof(legitSeenIdx));
   memset(stops, 0, sizeof(stops));
+  memset(stopLv, 0, sizeof(stopLv));
   bool resumed = loadStops();
   if (!resumed) {
-    curStop = 0;
+    curStop = lastStop = 0;
+    leftStop = -1;
     initStop(stops[0], "start", 0);
   }
   if (lrPage == 0 && lrOff == 8 && lrSeq == 1) logLine(LOG_HEADER);
@@ -2606,8 +2882,9 @@ void loop() {
       int st = radio.readData(rxBuf, len);
       int16_t rssi = (int16_t)radio.getRSSI();
       float snr = radio.getSNR();
+      int32_t foff = lroundf(radio.getFrequencyError());  // read before the radio listens again
       radio.startReceive();  // before the work below, so the next packet is not missed
-      if (st == RADIOLIB_ERR_NONE) handlePacket(rxBuf, len, rssi, snr);
+      if (st == RADIOLIB_ERR_NONE) handlePacket(rxBuf, len, rssi, snr, foff);
       else if (st == RADIOLIB_ERR_CRC_MISMATCH) pktCrc++;
     } else radio.startReceive();
   }
@@ -2633,7 +2910,7 @@ void loop() {
     btnDownAt = millis();
     btnFired = false;
   }
-  if (down && !btnFired && millis() - btnDownAt > 1000 && screen == 6) {
+  if (down && !btnFired && millis() - btnDownAt > 1000 && screen == 7) {
     btnFired = true;
     btSet(!btOn);
     lastDraw = 0;
@@ -2644,7 +2921,7 @@ void loop() {
   }
   if (down && !btnFired && millis() - btnDownAt > 1000 && radioOk) {
     btnFired = true;
-    newStop(String("button ") + (curStop + 1), 0);
+    newStop(String("button ") + (lastStop + 1), 0);
     snprintf(flashMsg, sizeof(flashMsg), "NEW STOP %d", curStop);
     flashUntil = millis() + 1500;
     lastDraw = 0;

@@ -9,6 +9,7 @@ Website, browser installer and guide: **https://meshspamtracker.org**
 - You describe what to track: radio preset, channel hashes, message lengths, bot names, keywords.
 - Finds a flood of messages by itself and offers to track it.
 - Shows signal strength, tells direct from relayed messages, logs everything, and exports KML and GPX maps.
+- Recognises the sender's own radio by its small frequency error, says which of two places is stronger, and ranks the directions of a directional antenna.
 
 ## Intended use
 
@@ -18,7 +19,7 @@ This tool exists to locate spam, flooding and bot traffic that damages a shared 
 
 | Folder | Content |
 | --- | --- |
-| `index.html`, `guide.html`, `method.html`, `changelog.html`, `style.css` | The website |
+| `index.html`, `guide.html`, `method.html`, `find-a-sender.html`, `changelog.html`, `style.css` | The website |
 | `map/`, `screens/` | Map of downloaded logs, and what the screens mean |
 | `t114/`, `l1/` | Setup, download and live-map pages for the T114 and the Wio Tracker L1 (Web Serial and Web Bluetooth) |
 | `firmware/` | Ready-to-flash files |
