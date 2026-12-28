@@ -27,6 +27,8 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="card warn" data-t="s5c69a" id="nobt" style="display:none">Bluetooth is not available on this page. Chrome only allows it on secure pages. Open it from https://meshspamtracker.org/t114/ in Chrome.</div>
 <div class="card"><button data-t="s23322" id="con" onclick="connect()">Connect by USB</button><button data-t="sbadd4" id="conb" onclick="connectBle()">Connect by Bluetooth</button><button class="g" data-t="s42ae2" disabled="" id="dis" onclick="disconnect()">Disconnect</button>
 <div id="st">Not connected.</div></div>
+<div class="card" id="cmp" style="display:none"><h2 data-t="scmp">Compare</h2><div id="cmpt" style="font-size:18px;font-weight:600;margin-bottom:6px"></div><div id="cmpr" style="font-size:15px;line-height:1.7"></div>
+<div class="hint" data-t="scmph">The answer of the COMPARE screen, worked out here from the stops on the board. S4 is stop 4, the value is the middle one of its direct messages, and n is how many there are (up to 12 count). A stop needs 5, a step or two apart. For a directional antenna, press "New stop" for every direction at the same place. Needs firmware 3.5.4 or newer.</div></div>
 <div class="card"><h2 data-t="s5b625">Live map</h2>
 <button class="dl" disabled="" id="lvb" onclick="liveToggle()">Start live map</button>
 <button class="g dl" data-t="sac62d" disabled="" onclick="liveLoad()">Add earlier readings</button>
@@ -82,7 +84,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="hint" data-t="sbc976">Firmware update: the board restarts as a USB drive. Copy the new .uf2 file onto that drive and it restarts by itself. Settings are kept.</div></div>
 <div class="card"><h2 data-t="s41de6">Messages</h2><div id="msg"></div></div>
 <div class="hint" data-t="gcnote" style="text-align:center;opacity:.6">This site counts visits and downloads without cookies and without storing personal data.</div>
-<div class="hint" style="text-align:center;opacity:.6">page build 28 Dec 19:40</div>
+<div class="hint" style="text-align:center;opacity:.6">page build 28 Dec 22:20</div>
 <div id="dlp" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#2563eb;color:#fff;padding:12px 16px;font-weight:600;text-align:center"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -175,7 +177,41 @@ function onStatus(s){lastStatus=s;$('dayrow').style.display=s.day!==undefined&&s
  add(T('Packets {0} · CRC errors {1} · spam {2} ({3} copies) · bot {4} · stop {5}',s.pk,s.crc,s.spam,s.copies,s.bots,s.stop));
  if(s.midN)add(T('This stop: middle value {0} dBm of {1} direct messages',s.mid,s.midN)+(s.midN<5?' · '+T('5 are needed, a step or two apart'):''));
  add('GPS: '+gps);add(T('Clock: {0} · battery {1}',tm,s.bat?s.batPct+'% ('+(s.bat/1000).toFixed(2)+' V)':T('not read'))+' · '+(s.logPct>=100?T('log full, oldest entries are replaced'):T('log {0}% full',s.logPct)));
+ cmpTick(s);
 }
+// The COMPARE screen of the board. Same rules as compareText() and directionText() in mst_radio.h and
+// finderStops() in the firmware, worked out from the stops table, so the two always agree.
+let CB=null,CK='',CR=null,CSAID='';
+function stParse(lines){const S=[];if(!lines.length||!/,direct_mid_rssi,direct_mid_n$/.test(lines[0]))return S;
+ lines.slice(1).forEach(l=>{const c=l.split(','),n=c.length;if(n<25)return;S[+c[0]]={i:+c[0],lab:c.slice(1,n-23).join(','),ep:+c[n-23]||0,la:+c[n-7]||0,lo:+c[n-6]||0,all:+c[n-3]||0,mid:+c[n-2]||0,n:+c[n-1]||0}});return S}
+function cmpNeed(a,b){const n=Math.min(a,b);return n>=8?8:n>=5?10:n>=3?15:0}
+function cmpCalc(S,cur){const c=S[cur];if(!c)return null;
+ const hand=s=>!s.lab.startsWith('auto ')&&s.lab!='auto'&&s.lab!='start',pos=s=>s.la||s.lo;
+ if(hand(c)&&pos(c)){const d=[c];
+  for(let i=S.length-1;i>=0&&d.length<8;i--){const o=S[i];if(!o||i==cur||!hand(o)||!pos(o)||(o.ep&&c.ep&&Math.abs(o.ep-c.ep)>3600000))continue;if(distM(o.la,o.lo,c.la,c.lo)<=35)d.push(o)}
+  if(d.length>1){const k=d.filter(s=>s.n).sort((a,b)=>b.mid-a.mid),g=k.filter(s=>s.n>=3),top=g[0],low=g[g.length-1],two=g.length>1,df=two?top.mid-low.mid:0,nd=two?cmpNeed(top.n,low.n):0;
+   const r={dirs:true,cur:c,rows:k,none:d.filter(s=>!s.n&&s.all)};
+   if(!c.n)r.k='no';else if(c.n>=3&&nd&&df>=nd){r.k='top';r.s=top;r.d=df}else if(c.n<5){r.k='more';r.s=c;r.d=5-c.n}else r.k=two?'nodir':'turn';
+   return r}}
+ let j=null,b=null;for(const w of [3,1]){for(let i=S.length-1;i>=0&&!j;i--)if(S[i]&&i!=cur&&S[i].n>=w)j=S[i]}
+ S.forEach(s=>{if(s.n>=3&&(!b||s.mid>b.mid))b=s});
+ const r={dirs:false,cur:c,j,best:b};
+ if(!c.n)r.k='no';else if(j){const nd=cmpNeed(c.n,j.n),d=c.mid-j.mid;
+  if(nd&&Math.abs(d)>=nd){r.k='str';r.s=d>0?c:j;r.d=Math.abs(d)}else if(Math.min(c.n,j.n)>=5)r.k='same';else{r.k='more';r.s=c.n<5?c:j;r.d=5-r.s.n}}
+ else if(c.n<5){r.k='more';r.s=c;r.d=5-c.n}else r.k='next';
+ return r}
+function cmpDraw(){const r=CR;if(!r)return;const nm=s=>'S'+s.i,c=nm(r.cur);
+ const t={no:()=>T('{0}: no direct message yet',c),str:()=>T('{0} is stronger by {1} dB',nm(r.s),r.d),same:()=>T('No clear difference'),more:()=>T('{0} still needs direct messages: {1}',nm(r.s),r.d),next:()=>T('{0} has enough messages, go to the next place',c),top:()=>T('{0} is the strongest direction, {1} dB above the weakest',nm(r.s),r.d),turn:()=>T('{0} is done, now turn',c),nodir:()=>T('No clear direction')}[r.k]();
+ const good=r.k=='top'||(r.k=='str'&&r.s===r.cur);
+ $('cmpt').textContent=t;$('cmpt').style.color=good?'#7d7':r.k=='str'?'#fa4':'#eee';
+ $('cmpr').innerHTML='';const add=(x,s,tag)=>{const d=document.createElement('div');d.textContent=x+(tag?' · '+tag:'');if(s===r.cur)d.style.color='#6cf';$('cmpr').appendChild(d)},val=s=>nm(s)+'  '+(s.n?s.mid+' dBm  n'+s.n:'0/'+s.all);
+ if(r.dirs){r.rows.forEach((s,i)=>add((i+1)+'. '+val(s),s,s===r.cur?T('now'):''));r.none.forEach(s=>add(val(s),s,s===r.cur?T('now'):''))}
+ else{const tag=s=>[s===r.cur?T('now'):'',s===r.best?T('strongest so far'):''].filter(x=>x).join(' · ');[r.cur.n?r.cur:null,r.j,r.best].filter((s,i,a)=>s&&a.indexOf(s)==i).forEach(s=>add(val(s),s,tag(s)))}
+ if(['str','same','next','top','turn','nodir'].includes(r.k)){const g=r.k+(r.s?r.s.i:r.cur.i);if(g!==CSAID)say(t);CSAID=g}else CSAID=''}
+// Reads the stops table again when something changed at this stop. It stays out of the way of downloads.
+function cmpTick(s){const on=s.midN!==undefined;$('cmp').style.display=on?'':'none';if(!on)return;
+ const k=[s.stop,s.mid,s.midN,CR&&CR.dirs?s.spam:''].join();if(k===CK||cap||capWait||CB)return;
+ CB=fetchLines('stops',true).then(l=>{const r=cmpCalc(stParse(l),s.stop);if(r){CR=r;CK=[s.stop,s.mid,s.midN,r.dirs?s.spam:''].join();cmpDraw()}}).catch(()=>{}).then(()=>{CB=null})}
 function matchPre(){const f=+$('freq').value,b=+$('bw').value,sf=+$('sf').value,cr=+$('cr').value;const i=PRESETS.findIndex(p=>Math.abs(p[1]-f)<0.0005&&p[2]==b&&p[3]==sf&&p[4]==cr);$('pre').value=String(i)}
 function clean(v){return String(v).replace(/[\r\n]/g,' ').trim()}
 async function save(){
@@ -185,10 +221,10 @@ async function save(){
 }
 function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 function dlp(t){const e=$('dlp');e.textContent=t;e.style.display=t?'block':'none'}
-function fetchLines(what){return new Promise((res,rej)=>{if(cap||capWait){log(T('Still busy with the previous download.'));rej(new Error('busy'));return}
- capSeen=Date.now();capFail=rej;dlp(T('Downloading... {0} lines',0));
- capTick=setInterval(()=>{dlp(T('Downloading... {0} lines',cap?cap.length:0));if(cap&&brx)$('st').textContent=T('Downloading by Bluetooth... {0} lines',cap.length);
-  if(Date.now()-capSeen>30000){clearInterval(capTick);capWait=null;cap=null;dlp('');log(T('No answer from the board.'));rej(new Error('timeout'))}},1000);
+function fetchLines(what,quiet){if(CB&&!quiet)return CB.then(()=>fetchLines(what));return new Promise((res,rej)=>{if(cap||capWait){log(T('Still busy with the previous download.'));rej(new Error('busy'));return}
+ capSeen=Date.now();capFail=rej;if(!quiet)dlp(T('Downloading... {0} lines',0));
+ capTick=setInterval(()=>{if(!quiet){dlp(T('Downloading... {0} lines',cap?cap.length:0));if(cap&&brx)$('st').textContent=T('Downloading by Bluetooth... {0} lines',cap.length)}
+  if(Date.now()-capSeen>30000){clearInterval(capTick);capWait=null;cap=null;dlp('');if(!quiet)log(T('No answer from the board.'));rej(new Error('timeout'))}},1000);
  capWait=lines=>{clearInterval(capTick);dlp('');res(lines.map(x=>x.replace(/ +$/,'')))};send(what)})}
 function utag(){const b=lastStatus&&lastStatus.board?String(lastStatus.board).replace(/[^A-Za-z0-9]/g,''):'T114';const id=lastStatus&&lastStatus.id?String(lastStatus.id).replace(/[^A-Za-z0-9]/g,''):'';return b+(id?'-'+id:'')}
 function fpre(){return 'mst_'+utag()+'_'}
@@ -345,7 +381,7 @@ function langApply(code){
 function langSet(code,keep){
  if(keep){try{localStorage.setItem('mst_lang',code)}catch(e){}}
  if(code=='en'){TR={};langApply('en');return}
- fetch('../lang/t114-'+code+'.json?v=19').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
+ fetch('../lang/t114-'+code+'.json?v=20').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
 (function(){const s=$('langsel');for(const c in LNAMES){const o=document.createElement('option');o.value=c;o.textContent=LNAMES[c];s.appendChild(o)}
  s.onchange=()=>langSet(s.value,true);let c='en';const q=/[?&]lang=([a-z]{2})/.exec(location.search);let sv=null;try{sv=localStorage.getItem('mst_lang')}catch(e){}
  if(q&&LNAMES[q[1]])c=q[1];else if(sv&&LNAMES[sv])c=sv;else for(const l of (navigator.languages||[navigator.language||'en'])){const x=String(l).slice(0,2).toLowerCase();if(LNAMES[x]){c=x;break}}
