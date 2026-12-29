@@ -32,7 +32,7 @@
 
 using namespace Adafruit_LittleFS_Namespace;
 
-#define FW_VERSION "3.5.4"
+#define FW_VERSION "3.6.2"
 #define FW_NAME "MeshSpamTracker"
 
 #ifdef BOARD_WIO_L1
@@ -102,14 +102,14 @@ SX1262 radio = new Module(LORA_NSS, LORA_DIO1, LORA_RST, LORA_BUSY);
 #ifdef BOARD_WIO_L1
 // The screens are laid out for the T114's 240 x 135 colour display. On the L1's 128 x 64 one-colour
 // OLED the same drawing calls go through this wrapper, which scales every coordinate by 64/135 and
-// maps the text sizes (2 -> 1, 7 -> 3), so both boards show the same seven screens.
+// maps the text sizes (2 -> 1, 5 -> 2, 7 -> 3), so both boards show the same seven screens.
 Adafruit_SH1106G oled(128, 64, &Wire, -1);
 struct Scr {
   static int k(int v) { return v >= 0 ? (v * 64 + 67) / 135 : -((-v * 64 + 67) / 135); }
   static int k1(int v) { int r = k(v); return r < 1 ? 1 : r; }
   void setTextWrap(bool w) { oled.setTextWrap(w); }
   void fillScreen(uint16_t) { oled.clearDisplay(); }
-  void setTextSize(uint8_t sz) { oled.setTextSize(sz >= 7 ? 3 : 1); }
+  void setTextSize(uint8_t sz) { oled.setTextSize(sz >= 7 ? 3 : sz == 5 ? 2 : 1); }
   void setTextColor(uint16_t c) { oled.setTextColor(c ? 1 : 0); }
   void setCursor(int x, int y) { oled.setCursor(k(x), k(y)); }
   void print(const char* t) { oled.print(t); }
@@ -286,10 +286,43 @@ uint32_t livePosAt = 0;
 bool bleOk = false, btOn = false, outBle = false;
 uint32_t btIdleSince = 0;
 char btName[16] = BOARD_NAME;
+// Pairing: a phone or computer has to type the six digits shown on this screen, once. Without that it can
+// neither read nor send anything. Every pairing gets new random digits; a paired phone reconnects without them.
+// The callbacks run in another task, so they only leave notes here; btTick() acts on them.
+char pairCode[8] = "";
+volatile bool pairNew = false;
+volatile uint8_t pairDone = 0;  // 1 = paired, 2 = failed
+uint32_t pairAt = 0;            // code on the screen since (0 = none)
+uint32_t btConnAt = 0;
+bool btSecure() {
+  if (!Bluefruit.connected()) return false;
+  BLEConnection* c = Bluefruit.Connection(Bluefruit.connHandle());
+  if (!c) return false;
+  ble_gap_conn_sec_mode_t m = c->getSecureMode();
+  return m.sm == 1 && m.lv >= 3;  // encrypted, and the code was typed
+}
+bool onPairCode(uint16_t, uint8_t const code[6], bool match) {
+  memcpy(pairCode, code, 3);
+  pairCode[3] = ' ';
+  memcpy(pairCode + 4, code + 3, 3);
+  pairNew = true;
+  return !match;  // comparing numbers is never offered, so never confirm one
+}
+void onPairDone(uint16_t h, uint8_t status) {
+  BLEConnection* c = Bluefruit.Connection(h);
+  bool ok = status == BLE_GAP_SEC_STATUS_SUCCESS && c && c->getSecureMode().lv >= 3;
+  if (!ok && c) {
+    // paired without the code: do not keep its key
+    if (status == BLE_GAP_SEC_STATUS_SUCCESS) c->removeBondKey();
+    c->disconnect();
+  }
+  pairDone = ok ? 1 : 2;
+}
 
 #define N_SCREENS 8
 uint8_t screen = 0;
 uint32_t flashUntil = 0;
+uint32_t lastDraw = 0;
 char flashMsg[22] = "";
 
 // ---------------- GPS + compass ----------------
@@ -536,8 +569,17 @@ static inline const uint32_t* lrW(uint32_t page) { return (const uint32_t*)(LOGR
 // the page being written in memory; lrFlushTick() stores it at most every 10 s.
 bool lrDirty = false;
 uint32_t lrDirtyAt = 0;
+// The settings, stops and paired phones are files that share the core's single page buffer with this log, and
+// pairing writes from another task. So every flash call here takes the file system's lock.
+struct FlashLock {
+  FlashLock() { InternalFS._lockFS(); }
+  ~FlashLock() { InternalFS._unlockFS(); }
+};
+void flFlush() { FlashLock k; flash_nrf5x_flush(); }
+void flErase(uint32_t a) { FlashLock k; flash_nrf5x_erase(a); }
+void flWrite(uint32_t a, const void* b, uint32_t n) { FlashLock k; flash_nrf5x_write(a, b, n); }
 void lrFlush() {
-  flash_nrf5x_flush();
+  flFlush();
   lrDirty = false;
 }
 void lrFlushTick() {
@@ -555,9 +597,9 @@ bool lrBlank(uint32_t page) {
 }
 void lrStartPage(uint32_t page, uint32_t seq) {
   lrFlush();
-  if (!lrBlank(page)) flash_nrf5x_erase(LOGR_START + page * LOGR_PG);
+  if (!lrBlank(page)) flErase(LOGR_START + page * LOGR_PG);
   uint32_t hdr[2] = {LOGR_MAGIC, seq};
-  flash_nrf5x_write(LOGR_START + page * LOGR_PG, hdr, 8);
+  flWrite(LOGR_START + page * LOGR_PG, hdr, 8);
   lrFlush();
   lrPage = page;
   lrSeq = seq;
@@ -601,7 +643,7 @@ void lrWrite(const char* s, int n) {
   while ((n + 1) % 4) b[n++] = ' ';
   b[n++] = '\n';
   if (lrOff + (uint32_t)n > LOGR_PG) lrStartPage((lrPage + 1) % LOGR_PAGES, lrSeq + 1);
-  flash_nrf5x_write(LOGR_START + lrPage * LOGR_PG + lrOff, wbuf, n);
+  flWrite(LOGR_START + lrPage * LOGR_PG + lrOff, wbuf, n);
   lrOff += n;
   if (!lrDirty) lrDirtyAt = millis();
   lrDirty = true;
@@ -616,7 +658,7 @@ void lrClear() {
   lrFlush();
   for (uint32_t p = 0; p < LOGR_PAGES; p++)
     if (!lrBlank(p)) {
-      flash_nrf5x_erase(LOGR_START + p * LOGR_PG);
+      flErase(LOGR_START + p * LOGR_PG);
       yield();
     }
   lrStartPage(0, 1);
@@ -626,7 +668,7 @@ void pollGps();
 // Sends over Bluetooth in whole packets. Gives up if the phone stops taking data for 3 s.
 void bleWrite(const char* s, size_t n) {
   uint32_t stuckAt = millis();
-  while (n && Bluefruit.connected()) {
+  while (n && btSecure()) {
     uint16_t mtu = Bluefruit.Connection(Bluefruit.connHandle()) ? Bluefruit.Connection(Bluefruit.connHandle())->getMtu() : 23;
     size_t chunk = mtu > 23 ? (size_t)(mtu - 3) : 20;
     if (chunk > 244) chunk = 244;
@@ -2261,7 +2303,12 @@ void drawBt();
 void drawScreen() {
   cv.fillScreen(C_BLACK);
   char l[40];
-  if (!radioConfigured) {
+  if (pairAt) {
+    header("PAIRING CODE");
+    T(15, 44, pairCode, C_GREEN, 5);
+    L(5, "Type it on the phone", C_WHITE);
+    L(6, "or computer.", C_WHITE);
+  } else if (!radioConfigured) {
     header("SETUP NEEDED");
     L(1, "Plug the USB cable", C_WHITE);
     L(2, "into a computer and", C_WHITE);
@@ -2314,15 +2361,54 @@ void btSet(bool on) {
   btOn = on;
 }
 
+// Every phone and computer has to type a new code after this.
+void btForget() {
+  if (!bleOk) return;
+  if (Bluefruit.connected()) {
+    Bluefruit.disconnect(Bluefruit.connHandle());
+    delay(200);
+  }
+  Bluefruit.Periph.clearBonds();
+}
+
 void btTick() {
-  if (!btOn) return;
+  if (!btOn) {
+    pairAt = 0;
+    pairNew = false;
+    pairDone = 0;
+    return;
+  }
   // Shortly after a phone connects, ask it for a faster link (2M radio, long packets, short interval).
   // The phone may refuse any of these; the link then stays as it was.
   static bool wasConn = false;
   static uint32_t tuneAt = 0;
   bool c = Bluefruit.connected();
-  if (c && !wasConn) tuneAt = millis() + 800;
+  if (c && !wasConn) {
+    tuneAt = millis() + 800;
+    btConnAt = millis();
+  }
   wasConn = c;
+  if (pairNew) {
+    pairNew = false;
+    pairAt = millis() | 1;
+    lastDraw = 0;
+  }
+  if (pairDone) {
+    strcpy(flashMsg, pairDone == 1 ? "PHONE OK" : "PAIR FAILED");
+    pairDone = 0;
+    pairAt = 0;
+    flashUntil = millis() + 2000;
+    lastDraw = 0;
+  }
+  if (pairAt && (!c || (int32_t)(millis() - pairAt) > 40000)) {
+    pairAt = 0;
+    lastDraw = 0;
+  }
+  // a stranger without the code must not keep the only connection busy
+  if (c && !pairAt && !btSecure() && millis() - btConnAt > 60000UL) {
+    btConnAt = millis();
+    Bluefruit.disconnect(Bluefruit.connHandle());
+  }
   if (c && tuneAt && (int32_t)(millis() - tuneAt) >= 0) {
     tuneAt = 0;
     BLEConnection* bc = Bluefruit.Connection(Bluefruit.connHandle());
@@ -2351,7 +2437,8 @@ void drawBt() {
     L(4, "to switch it on.", C_WHITE);
     return;
   }
-  if (Bluefruit.connected()) L(1, "phone connected", C_GREEN);
+  if (btSecure()) L(1, "phone connected", C_GREEN);
+  else if (Bluefruit.connected()) L(1, "phone needs a code", C_YELLOW);
   else L(1, "waiting for phone", C_YELLOW);
   snprintf(l, sizeof(l), "name %s", btName);
   L(2, l, C_WHITE);
@@ -2362,7 +2449,7 @@ void drawBt() {
     snprintf(l, sizeof(l), "off in %lu min", (unsigned long)((600000UL - (millis() - btIdleSince)) / 60000UL + 1));
     L(5, l, C_GREY);
   }
-  L(6, "hold 1 s = off", C_GREY);
+  L(6, "1s off, 8s forget", C_GREY);
 }
 
 // ---------------- USB serial commands ----------------
@@ -2613,6 +2700,11 @@ void runCommand(char* l) {
     return;
   }
   if (!strncmp(l, "mon", 3)) { monitor = !(l[3] == ' ' && l[4] == '0'); usbPrint(monitor ? "#OK monitor on\n" : "#OK monitor off\n"); return; }
+  if (!strcmp(l, "unpair")) {
+    usbPrint("#OK all paired phones forgotten\n");
+    btForget();
+    return;
+  }
   if (!strcmp(l, "reboot")) { saveStops(); lrFlush(); delay(200); NVIC_SystemReset(); }
   if (!strcmp(l, "dfu")) { saveStops(); lrFlush(); usbPrint("#OK update mode: a USB drive appears, copy the .uf2 file onto it\n"); Serial.flush(); delay(300); enterUf2Dfu(); }
   if (!strcmp(l, "help")) {
@@ -2628,7 +2720,8 @@ void runCommand(char* l) {
              "# mon | mon 0          print every packet as it is heard / stop that\n"
              "# live | live 0        send each new spam/bot reading (#RD) and the position (#POS)\n"
              "# dfu                  restart into update mode (USB drive)\n"
-             "# Bluetooth: last screen on the board, hold the button 1 s\n");
+             "# unpair               forget all paired phones (Bluetooth)\n"
+             "# Bluetooth: last screen on the board, hold the button 1 s; 8 s forgets all paired phones\n");
     return;
   }
   {
@@ -2654,7 +2747,7 @@ void liveTick() {
 char bleBuf[320];
 int bleLen = 0;
 void pollBle() {
-  if (!btOn || !Bluefruit.connected()) {
+  if (!btOn || !btSecure()) {
     bleLen = 0;
     return;
   }
@@ -2720,6 +2813,11 @@ void setup() {
     Bluefruit.setName(btName);
     Bluefruit.setTxPower(4);
     Bluefruit.autoConnLed(false);
+    Bluefruit.Security.setIOCaps(true, false, false);  // a screen, no keys: the phone types the code
+    Bluefruit.Security.setPairPasskeyCallback(onPairCode);
+    Bluefruit.Security.setPairCompleteCallback(onPairDone);
+    // set on the service: each characteristic takes the stricter of its own rule and this one
+    bleuart.setPermission(SECMODE_ENC_WITH_MITM, SECMODE_ENC_WITH_MITM);
     bleuart.begin();
     Bluefruit.Advertising.addFlags(BLE_GAP_ADV_FLAGS_LE_ONLY_GENERAL_DISC_MODE);
     Bluefruit.Advertising.addTxPower();
@@ -2827,10 +2925,10 @@ void setup() {
 }
 
 uint8_t rxBuf[256];
-uint32_t lastDraw = 0;
 uint32_t btnDownAt = 0;
 bool btnWas = false;
 bool btnFired = false;
+bool btHeld = false;  // the hold that switched Bluetooth is still going on
 
 // Hold the button on the main screen while a flood is proposed: its channels and length go
 // into the tracking settings and are saved, the same as "Add to tracking" on the setup page.
@@ -2914,6 +3012,15 @@ void loop() {
     btnFired = true;
     btSet(!btOn);
     lastDraw = 0;
+    btHeld = true;
+  }
+  if (!down) btHeld = false;
+  if (btHeld && millis() - btnDownAt > 8000) {
+    btHeld = false;
+    btForget();
+    strcpy(flashMsg, "FORGOT PHONES");
+    flashUntil = millis() + 2500;
+    lastDraw = 0;
   }
   if (down && !btnFired && millis() - btnDownAt > 1000 && radioOk && screen == 0 && floodAccept()) {
     btnFired = true;
@@ -2926,7 +3033,10 @@ void loop() {
     flashUntil = millis() + 1500;
     lastDraw = 0;
   }
-  if (!down && btnWas && !btnFired && millis() - btnDownAt > 40) {
+  if (!down && btnWas && !btnFired && pairAt && millis() - btnDownAt > 40) {
+    pairAt = 0;  // a press puts the code away
+    lastDraw = 0;
+  } else if (!down && btnWas && !btnFired && millis() - btnDownAt > 40) {
     antW.ack(millis());
     screen = (screen + 1) % N_SCREENS;
     lastDraw = 0;
