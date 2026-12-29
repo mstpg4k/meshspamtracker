@@ -13,13 +13,15 @@ Website, browser installer and guide: **https://meshspamtracker.org**
 
 ## Intended use
 
+Report findings only to your national radio regulator, or to the police if you believe a crime is involved. Do not publish or share a suspected person's name, address or location, and do not confront anyone. Results are an estimate, not proof.
+
 This tool exists to locate spam, flooding and bot traffic that damages a shared mesh. It is not for finding repeaters, following ordinary users or settling personal disputes. There is no way to pick a node and follow it, and signal strength and position are recorded only for messages that match the tracking rules.
 
 ## This repository
 
 | Folder | Content |
 | --- | --- |
-| `index.html`, `guide.html`, `method.html`, `find-a-sender.html`, `changelog.html`, `style.css` | The website |
+| `index.html`, `guide.html`, `method.html`, `find-a-sender.html`, `changelog.html`, `privacy.html`, `style.css` | The website |
 | `map/`, `screens/` | Map of downloaded logs, and what the screens mean |
 | `t114/`, `l1/` | Setup, download and live-map pages for the T114 and the Wio Tracker L1 (Web Serial and Web Bluetooth) |
 | `firmware/` | Ready-to-flash files |
@@ -32,6 +34,6 @@ A young project. All four boards have been used on real field drives. Receiving,
 
 ## Licence
 
-MIT, see `LICENSE`. Third-party parts keep their own licences: ESP Web Tools in `install/` (Apache-2.0), and the board variant files under `source/` that come from the MeshCore project (MIT). The firmware binaries are built with RadioLib (MIT), U8g2 (BSD-2-Clause), the Adafruit libraries (BSD/MIT) and the ESP32 and Adafruit nRF52 Arduino cores (LGPL-2.1).
+MIT, see `LICENSE`. Third-party parts keep their own licences: ESP Web Tools in `install/` (Apache-2.0), and the board variant files under `source/` that come from the MeshCore project (MIT). The firmware binaries are built with RadioLib (MIT), U8g2 (BSD-2-Clause), the Adafruit libraries (BSD/MIT) and the ESP32 and Adafruit nRF52 Arduino cores (LGPL-2.1). All notices are in `THIRD-PARTY-NOTICES.txt`.
 
 Not affiliated with the MeshCore project, Heltec or Seeed Studio.

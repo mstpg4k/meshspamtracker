@@ -47,7 +47,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div><label data-t="s7c71a">Bandwidth kHz</label><select id="bw"><option>7.8</option><option>10.4</option><option>15.6</option><option>20.8</option><option>31.25</option><option>41.7</option><option selected="">62.5</option><option>125</option><option>250</option><option>500</option></select></div>
 <div><label data-t="s983a1">Spreading factor</label><select id="sf"><option>5</option><option>6</option><option selected="">7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></div>
 <div><label data-t="s9cce2">Coding rate</label><select id="cr"><option selected="">5</option><option>6</option><option>7</option><option>8</option></select></div></div>
-<div class="hint" data-t="l1band">Use the same values as the mesh you want to listen to. The board only receives, it never transmits. The Wio Tracker L1 is an 868/915 MHz board; it cannot listen on 433 MHz.</div></div>
+<div class="hint" data-t="l1band">Use the same values as the mesh you want to listen to. On LoRa the board only receives, it never transmits. The Wio Tracker L1 is an 868/915 MHz board; it cannot listen on 433 MHz.</div></div>
 <div class="card"><h2 data-t="sefe3b">What to track</h2>
 <label data-t="s1a2d3">Spam channel hashes (hex, comma separated)</label><input data-tp="pa0d76" id="chans" placeholder="e.g. 11,5c"/>
 <label data-t="scc3c1">Spam message lengths (ciphertext bytes, empty = any)</label><input data-tp="pcbd2b" id="lens" placeholder="e.g. 64,120"/>
@@ -55,7 +55,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <label data-t="s53f60">Bot sender names (comma separated, lookalike letters are matched)</label><input data-tp="p7519d" id="bot" placeholder="e.g. spambot"/>
 <label data-t="s9a80e">Keywords in readable messages (comma separated)</label><input id="kw"/>
 <label data-t="se3c1d">Repeaters to ignore for "direct" (hex, comma separated)</label><input data-tp="p5c25e" id="ign" placeholder="your own / nearby repeaters, e.g. a1,b2"/>
-<label data-t="sd6d44">Extra channel key (optional, hex or base64)</label><input id="xkey"/></div>
+<label data-t="sd6d44">Extra channel key (optional, only for a channel you are a member of; hex or base64)</label><input id="xkey"/></div>
 <div class="card"><h2 data-t="saf55f">Field options</h2>
 <div class="row2"><div><label data-t="sbef62">Automatic new stop every (metres, 0 = off)</label><input id="auto" inputmode="numeric" value="0"/></div>
 <div><label data-t="sbe191">Compass uses readings of the last (minutes)</label><input id="win" inputmode="numeric" value="30"/></div></div>
@@ -83,8 +83,10 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="hint" data-t="see106">Over Bluetooth the packet log can take a minute to download; the board does not listen to the mesh while it is sending. Firmware update always needs the USB cable.</div>
 <div class="hint" data-t="sbc976">Firmware update: the board restarts as a USB drive. Copy the new .uf2 file onto that drive and it restarts by itself. Settings are kept.</div></div>
 <div class="card"><h2 data-t="s41de6">Messages</h2><div id="msg"></div></div>
+<div class="hint" data-t="adv" style="margin:14px 0;color:#e7eaf0">Report your findings only to your national radio regulator, or to the police if you believe a crime is involved. Do not publish or share a suspected person's name, address or location, and do not confront anyone. Results are an estimate, not proof.</div>
 <div class="hint" data-t="gcnote" style="text-align:center;opacity:.6">This site counts visits and downloads without cookies and without storing personal data.</div>
-<div class="hint" style="text-align:center;opacity:.6">page build 28 Dec 22:20</div>
+<div class="hint" style="text-align:center"><a href="../privacy.html" data-t="prvl" style="color:#8ab4ff">Privacy and licences</a></div>
+<div class="hint" style="text-align:center;opacity:.6">page build 29 Dec 22:55</div>
 <div id="dlp" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#2563eb;color:#fff;padding:12px 16px;font-weight:600;text-align:center"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -113,7 +115,7 @@ async function connect(){
 let rcDev=null,rcTimer=null,rcUntil=0,rcLive=false;
 function rcStop(){clearTimeout(rcTimer);rcTimer=null;rcDev=null}
 let bleGen=0;
-function bleOpen(d){return new Promise((res,rej)=>{let done=false;const gen=++bleGen;const t=setTimeout(()=>{if(done)return;done=true;if(gen===bleGen){try{d.gatt.disconnect()}catch(x){}}rej(new Error(T('No answer from the board.')))},12000);
+function bleOpen(d,ms){return new Promise((res,rej)=>{let done=false;const gen=++bleGen;const t=setTimeout(()=>{if(done)return;done=true;if(gen===bleGen){try{d.gatt.disconnect()}catch(x){}}rej(new Error(T('No answer from the board.')))},ms||12000);
  bleOpen2(d,()=>done).then(v=>{if(!done){done=true;clearTimeout(t);res(v)}},e=>{if(!done){done=true;clearTimeout(t);rej(e)}})})}
 async function bleOpen2(d,dead){
   bdev=d;$('st').textContent=T('Connecting to {0}...',d.name||T('the board'));
@@ -128,7 +130,7 @@ async function bleOpen2(d,dead){
 }
 function bleFail(){if(bdev&&!brx){try{bdev.removeEventListener('gattserverdisconnected',onBleGone);bdev.gatt.disconnect()}catch(x){}bdev=null;btx=null}}
 async function connectBle(){if(rcDev){try{rcDev.gatt.disconnect()}catch(x){}}rcStop();bleFail();
- try{const d=await navigator.bluetooth.requestDevice({filters:[{services:[NUS]},{namePrefix:'L1-'},{namePrefix:'T114-'}],optionalServices:[NUS]});await bleOpen(d)}
+ try{const d=await navigator.bluetooth.requestDevice({filters:[{services:[NUS]},{namePrefix:'L1-'},{namePrefix:'T114-'}],optionalServices:[NUS]});await bleOpen(d,75000)}
  catch(e){log('Bluetooth: '+e.message);bleFail();if(!isOn())$('st').textContent=T('Not connected.')}
 }
 // The link dropped without the user asking: keep trying the same board for 10 minutes.
@@ -381,7 +383,7 @@ function langApply(code){
 function langSet(code,keep){
  if(keep){try{localStorage.setItem('mst_lang',code)}catch(e){}}
  if(code=='en'){TR={};langApply('en');return}
- fetch('../lang/t114-'+code+'.json?v=20').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
+ fetch('../lang/t114-'+code+'.json?v=22').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
 (function(){const s=$('langsel');for(const c in LNAMES){const o=document.createElement('option');o.value=c;o.textContent=LNAMES[c];s.appendChild(o)}
  s.onchange=()=>langSet(s.value,true);let c='en';const q=/[?&]lang=([a-z]{2})/.exec(location.search);let sv=null;try{sv=localStorage.getItem('mst_lang')}catch(e){}
  if(q&&LNAMES[q[1]])c=q[1];else if(sv&&LNAMES[sv])c=sv;else for(const l of (navigator.languages||[navigator.language||'en'])){const x=String(l).slice(0,2).toLowerCase();if(LNAMES[x]){c=x;break}}

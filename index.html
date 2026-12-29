@@ -20,7 +20,7 @@
 <a class="btn" data-t="a0d654" href="#install">Install on a board</a><a class="btn ghost" data-t="ef4283" href="guide.html">Read the guide</a>
 </section>
 <div class="grid">
-<div class="card"><h3 data-t="50ebfb">Listens, never transmits</h3><p data-t="8f4afb">The board only receives. It does not join the mesh, does not relay and cannot be seen on the network.</p></div>
+<div class="card"><h3 data-t="50ebfb">Never transmits on LoRa</h3><p data-t="8f4afb">On LoRa the board only receives. It does not join the mesh, does not relay and cannot be seen on the mesh. It uses Wi-Fi or Bluetooth only to talk to your own phone or computer.</p></div>
 <div class="card"><h3 data-t="c10c87">You say what spam is</h3><p data-t="1a7b5b">Pick your region's MeshCore radio preset, then enter the channel hashes, message lengths, bot names or keywords to track. Nothing is hard-coded. If you don't know them, the board can find a flood by itself and offers to track it.</p></div>
 <div class="card"><h3 data-t="58a692">Direct or relayed</h3><p data-t="769d28">It learns which repeaters are near you and tells apart a message heard straight from the sender from one passed on by a repeater.</p></div>
 <div class="card"><h3 data-t="8feee3">Signal, compass and map</h3><p data-t="776066">Big signal read-out, an arrow towards stronger readings, stops with statistics, and KML or GPX files for Google Earth and other map apps.</p></div>
@@ -38,9 +38,10 @@
 <p style="margin-top:14px" data-t="oalk">Worked example: <a href="find-a-sender.html">find a spam sender in one afternoon</a></p>
 <h2 data-t="60cae4" id="purpose">What this tool is for, and what it is not</h2>
 <div class="grid">
-<div class="card"><h3 data-t="0c628a">It is for</h3><p data-t="7e9232">Locating the source of spam, flooding and bot traffic that damages a shared mesh, so the community can deal with it through its coordinators or the radio regulator.</p></div>
+<div class="card"><h3 data-t="0c628a">It is for</h3><p data-t="7e9232">Locating the source of spam, flooding and bot traffic that damages a shared mesh, so that it can be reported to the radio regulator.</p></div>
 <div class="card"><h3 data-t="b6bf0b">It is not for</h3><p data-t="d72233">Finding repeaters, following ordinary users, or settling personal disputes. Repeaters are community infrastructure. Do not use this tool to locate, tamper with or remove them.</p></div>
 </div>
+<div class="note" data-t="adv" style="margin-top:14px">Report your findings only to your national radio regulator, or to the police if you believe a crime is involved. Do not publish or share a suspected person's name, address or location, and do not confront anyone. Results are an estimate, not proof.</div>
 <p data-t="b37b6f" style="color:var(--dim);font-size:15px">The design follows that purpose. There is no way to pick a node and follow it. Signal strength and position are recorded only for messages that match your tracking rules; other traffic is logged without them. The repeater screen shows which repeaters carry the spam, not how strongly you hear them.</p>
 <h2 data-t="349838" id="install">Install</h2>
 <div class="grid">
@@ -91,8 +92,8 @@
 <p data-t="sht" style="font-size:15px;margin-bottom:4px">Text to copy:</p>
 <p data-t="shc" style="font-size:15px;background:#171b22;border:1px solid #2a313c;border-radius:8px;padding:10px 12px;user-select:all">MeshSpamTracker: free, open-source, receive-only firmware that helps a MeshCore community find where spam is transmitted from. https://meshspamtracker.org</p>
 </div>
-<footer><div class="wrap" data-t="6149d7">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project or with Heltec. It only receives; use it within the radio and privacy rules of your country.</div><div class="wrap" style="margin-top:6px"><span data-t="lic">Open source under the MIT licence.</span> <a href="https://github.com/mstpg4k/meshspamtracker">GitHub</a></div><div class="wrap" data-t="gcnote" style="margin-top:6px">This site counts visits and downloads without cookies and without storing personal data.</div></footer>
+<footer><div class="wrap" data-t="6149d7">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project, Heltec or Seeed Studio; their names only say what it works with. On LoRa it only receives. Use it within the radio and privacy rules of your country.</div><div class="wrap" style="margin-top:6px"><span data-t="lic">Open source under the MIT licence.</span> <a href="https://github.com/mstpg4k/meshspamtracker">GitHub</a> · <a href="privacy.html" data-t="prvl">Privacy and licences</a></div><div class="wrap" data-t="gcnote" style="margin-top:6px">This site counts visits and downloads without cookies and without storing personal data.</div></footer>
 <script src="install/install-button.js" type="module"></script>
-<script src="lang.js?v=43"></script>
+<script src="lang.js?v=45"></script>
 <script src="stats.js?v=2"></script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>
