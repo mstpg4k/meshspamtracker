@@ -30,7 +30,9 @@ This tool exists to locate spam, flooding and bot traffic that damages a shared 
 
 ## Status
 
-A young project. All four boards have been used on real field drives. Receiving, GPS, stops, Bluetooth, the live map, the downloads and the map page are confirmed on real hardware. The least proven part is the last step: readings taken close to a sender. Please report problems in the issue tracker.
+MeshSpamTracker runs on real boards and tracks real spam on a live network. All four boards have many hours of field drives behind them: the Heltec V3, the Heltec V4, the Heltec T114 and the Seeed Wio Tracker L1. Receiving, GPS, stops, Bluetooth, the live map, the downloads and the map page are all confirmed on real hardware. Field tests are going on with great results.
+
+One board is enough to start. New versions come from what we learn in the field, and the focus now is the last step: getting even closer to a sender. Tried it? Tell us how it went in the [issue tracker](https://github.com/mstpg4k/meshspamtracker/issues).
 
 ## Licence
 
