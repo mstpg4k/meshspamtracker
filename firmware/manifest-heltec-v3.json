@@ -1,8 +1,8 @@
 {
   "name": "MeshSpamTracker",
-  "version": "3.6.2",
+  "version": "3.7.6",
   "new_install_prompt_erase": true,
   "builds": [
-    { "chipFamily": "ESP32-S3", "parts": [ { "path": "MeshSpamTracker-HeltecV3-v3.6.2.bin", "offset": 0 } ] }
+    { "chipFamily": "ESP32-S3", "parts": [ { "path": "MeshSpamTracker-HeltecV3-v3.7.6.bin", "offset": 0 } ] }
   ]
 }

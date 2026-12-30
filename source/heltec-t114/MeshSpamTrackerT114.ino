@@ -32,7 +32,7 @@
 
 using namespace Adafruit_LittleFS_Namespace;
 
-#define FW_VERSION "3.6.2"
+#define FW_VERSION "3.7.6"
 #define FW_NAME "MeshSpamTracker"
 
 #ifdef BOARD_WIO_L1
@@ -282,7 +282,7 @@ bool monitor = false;
 uint8_t live = 0;  // live readings wanted: bit 0 = USB, bit 1 = Bluetooth
 uint32_t livePosAt = 0;
 // Bluetooth: off until switched on at the board (screen 6, hold the button). It switches itself off
-// after 10 minutes without a connection, so the board does not announce itself during a hunt.
+// after 10 minutes without a connection, so the board does not announce itself while tracking.
 bool bleOk = false, btOn = false, outBle = false;
 uint32_t btIdleSince = 0;
 char btName[16] = BOARD_NAME;
@@ -1028,6 +1028,7 @@ struct HopSeen {
   uint32_t id[2], ms[2];         // the last two messages that looked direct and end in this byte
 };
 HopSeen hopSeen[256];
+mst::RepId repId;                // at which offset each last hop is heard, in memory only
 bool nearHop[256];               // repeaters seen to pick up a message right after it was heard directly here
 uint32_t keyId(const uint8_t* key) {
   uint32_t id = 2166136261UL;
@@ -1106,6 +1107,7 @@ void hopForget() {
   memset(nearHop, 0, sizeof(nearHop));
   memset(pairBits, 0, sizeof(pairBits));
   radioId.forget();
+  repId.forget();
 }
 // Direct readings of the last while, so a stop's count can be corrected when a hop turns out to be a repeater.
 struct Hit {
@@ -1355,7 +1357,7 @@ void pendFinish(Pend& q) {
   // The path decides first: no other message came in through its last hop. The frequency offset then
   // overrules it both ways: the sender's own radio counts, and a radio far beside it does not.
   int rj = radioId.judge(millis(), q.foff);
-  bool rad = rj > 0 && q.contra < 2;
+  bool rad = (rj > 0 || q.alone) && q.contra < 2;  // alone: its offset was judged when it came in
   bool other = rj < 0 && !q.contra;
   bool ok = rad || (!q.contra && !q.alone && !other);
   bool conf = rad || (ok && q.ext && !q.relay);  // or a repeater's copy of it followed
@@ -1365,7 +1367,7 @@ void pendFinish(Pend& q) {
     room = to >= 0;
     if (room && to != q.stop) moveToStop(q, to);
   }
-  if (ok || other) radioId.learn(q.ms, q.foff, q.hop, !q.alone);
+  if (ok || other) radioId.learn(q.ms, q.foff, q.hop, !q.alone, q.rssi);
   Stop& st = stops[q.stop];
   if (ok) {
     if (q.bot) {
@@ -1458,11 +1460,11 @@ void antTick() {
 
 // foff: how far the sending radio is off this board's frequency, in Hz
 void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr, int32_t foff) {
-  antW.note(millis(), rssi);
   pktTotal++;
   Parsed p;
   if (!parsePacket(buf, len, p)) {
     pktBad++;
+    antW.note(millis(), rssi, false);
     return;
   }
 
@@ -1486,6 +1488,8 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr, int32_t foff) 
     if (bot) spam = false;
     else if (byHashRule) spam = false;
   }
+
+  antW.note(millis(), rssi, spam || bot);
 
   uint8_t key[12] = {0};
   key[0] = p.ptype;
@@ -1550,6 +1554,8 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr, int32_t foff) 
       uint8_t nb = p.path[(p.hops - 1) * p.hashSize];
       if (cand) hopSoft(nb, kid);
       else if (!hopHasSoft(nb, kid)) {
+        // a tracked message that comes in first can still be the sender's own with a made-up last hop
+        if (!isNew || (!spam && !bot) || radioId.judge(millis(), foff) < 0) repId.note(millis(), nb, foff);
         hopSeen[nb].hardMs = millis() | 1;
         demoteHop(nb);
       }
@@ -1562,17 +1568,18 @@ void handlePacket(uint8_t* buf, int len, int16_t rssi, float snr, int32_t foff) 
       if (spam || bot) {
         if (!aimed && radioId.judge(millis(), foff) == 1) aimed = true;
         direct = aimed;
-        if (direct) radioId.learn(millis(), foff, (uint8_t)kid, true);
+        if (direct) radioId.learn(millis(), foff, (uint8_t)kid, true, rssi);
       }
     }
     else {
       uint8_t lastHop = p.path[(p.hops - 1) * p.hashSize];
       bool unk = millis() > DIRECT_WARMUP_MS && !relayHash[lastHop] && !ignoreHash[lastHop] && legitCount[lastHop] < 2;
       if (spam || bot) {
-        cand = millis() > DIRECT_WARMUP_MS && p.hops <= DIRECT_MAX_HOPS && kp < 0 && !hopIsRep(lastHop, kid) && !ignoreHash[lastHop] && aimed && p.pathBytes <= 32;
+        int says = repId.says(millis(), lastHop, foff);  // 1 = it sounds like the repeater of that name
+        cand = millis() > DIRECT_WARMUP_MS && says != 1 && p.hops <= DIRECT_MAX_HOPS && kp < 0 && !hopIsRep(lastHop, kid) && !ignoreHash[lastHop] && aimed && p.pathBytes <= 32;
         // The sender's own radio, although a made-up hop looks like a repeater or the message is of
         // another kind than the one followed (a bot post from the same radio, for example).
-        if (!cand && p.pathBytes <= 32 && radioId.alone(millis(), foff, lastHop)) {
+        if (!cand && p.pathBytes <= 32 && radioId.alone(millis(), foff, lastHop, rssi, says, hopIsRep(lastHop, kid))) {
           cand = alone = aimed = true;
           radioId.noteAlone(millis(), lastHop);
         }
@@ -2300,7 +2307,12 @@ void drawMain() {
 }
 
 void drawBt();
+uint32_t splashUntil = 0;  // the start screen with the version stays until then, or until the button
 void drawScreen() {
+  if (splashUntil) {
+    if ((int32_t)(splashUntil - millis()) > 0 && !pairAt) return;
+    splashUntil = 0;
+  }
   cv.fillScreen(C_BLACK);
   char l[40];
   if (pairAt) {
@@ -2871,6 +2883,7 @@ void setup() {
   T(0, 56, BOARD_NAME "  v" FW_VERSION, C_WHITE, 2);
   T(0, 90, "starting...", C_GREY, 2);
   pushScreen();
+  splashUntil = millis() + 4000;
 
   // GPS power and serial
 #ifndef BOARD_WIO_L1
@@ -3005,6 +3018,7 @@ void loop() {
   }
 #endif
   if (down && !btnWas) {
+    splashUntil = 0;
     btnDownAt = millis();
     btnFired = false;
   }

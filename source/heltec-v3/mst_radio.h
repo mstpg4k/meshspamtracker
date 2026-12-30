@@ -20,6 +20,52 @@ namespace mst {
 #define MST_RAD_NEAR 9             // Hz, plus half a Hz for every minute since the last message
 #define MST_RAD_NEAR_MAX 14
 #define MST_RAD_FAR 60             // Hz: this far from every known offset is another radio
+// On the road this board itself warms up and cools down, and its own frequency moves by 10 to 25 Hz within
+// minutes. So a message up to MST_RAD_WIDE beside the known offset still counts as the sender's own when
+// more speaks for it: about as strong as the last direct one, a few minutes ago at most, and its last hop is
+// no repeater that could have sent it.
+#define MST_RAD_WIDE 25            // Hz
+#define MST_RAD_WIDE_MS 360000UL   // 6 minutes
+#define MST_RAD_WIDE_DB 15
+
+// ---------------- what repeaters sound like ----------------
+// The offset at which each last hop is heard, to tell a real last hop from a made-up one that happens to be
+// the same byte: a repeater sends with its own radio, so its messages come in at its own offset. Kept in
+// memory only, to answer this one question. It is never shown, logged or sent.
+#define MST_REP_NEAR 15   // Hz: the repeater may have sent this
+#define MST_REP_FAR 40    // Hz: it did not
+#define MST_REP_MIN 90    // minutes until it is forgotten
+struct RepId {
+  struct R {
+    int16_t f;
+    uint16_t at;     // minutes
+    uint8_t n;       // messages in a row at this offset
+    bool mixed;      // two repeaters with the same byte: needs more messages in a row
+  } r[256];
+  RepId() { forget(); }
+  void forget() { memset(r, 0, sizeof(r)); }
+  static uint16_t mins(uint32_t ms) { return (uint16_t)(ms / 60000UL); }
+  static bool fits(int foff) { return foff > -15000 && foff < 15000; }
+  void note(uint32_t ms, uint8_t hop, int foff) {
+    R& a = r[hop];
+    if (!fits(foff)) return;
+    if (a.n && (uint16_t)(mins(ms) - a.at) > MST_REP_MIN) a.n = 0, a.mixed = false;
+    if (a.n && (foff - a.f > 30 || a.f - foff > 30)) a.n = 0, a.mixed = true;
+    a.f = (int16_t)foff;
+    a.at = mins(ms);
+    if (a.n < 200) a.n++;
+  }
+  // Can the repeater with this byte have sent it? 1 = yes, -1 = no, 2 = cannot say, 0 = no such repeater heard
+  int says(uint32_t ms, uint8_t hop, int foff) const {
+    const R& a = r[hop];
+    if (!a.n || (uint16_t)(mins(ms) - a.at) > MST_REP_MIN) return 0;
+    if (!fits(foff)) return 2;
+    int d = foff > a.f ? foff - a.f : a.f - foff;
+    if (d <= MST_REP_NEAR) return 1;
+    return d >= MST_REP_FAR && a.n >= (a.mixed ? 5 : 2) ? -1 : 2;
+  }
+};
+
 struct RadioId {
   struct Track {
     bool used;
@@ -29,6 +75,7 @@ struct RadioId {
     uint8_t nh, hh;
     uint16_t n;
     uint32_t ms, born;
+    int16_t last, rssi;  // offset and level of the newest message
   } t[MST_RAD_N];
   struct Took { uint8_t hop; uint32_t ms; } took[16];  // last hops of messages recognised by the offset alone
   uint8_t tookAt;
@@ -78,9 +125,16 @@ struct RadioId {
     return any && far_ ? -1 : 0;
   }
   // Is a message the sender's own although its path does not say so? Stricter than judge().
-  bool alone(uint32_t ms, int foff, uint8_t hop) const {
+  // says = RepId::says() for its last hop, isRep = that byte belongs to a repeater heard here lately.
+  bool alone(uint32_t ms, int foff, uint8_t hop, int rssi, int says, bool isRep) const {
     int b = nearest(ms, foff);
-    if (b < 0 || !known(t[b]) || ms - t[b].ms > MST_RAD_FRESH_MS || iabs(foff - mid(t[b])) > tol(t[b], ms)) return false;
+    if (b < 0 || !known(t[b]) || ms - t[b].ms > MST_RAD_FRESH_MS) return false;
+    if (says == 1) return false;  // the repeater of that name sounds the same
+    int d = iabs(foff - mid(t[b])), e = iabs(foff - t[b].last);
+    if (d > tol(t[b], ms)) {
+      if ((e < d ? e : d) > MST_RAD_WIDE || ms - t[b].ms > MST_RAD_WIDE_MS || iabs(rssi - t[b].rssi) > MST_RAD_WIDE_DB) return false;
+      if (says == 2 || (says == 0 && isRep)) return false;
+    }
     // made-up last hops hardly ever repeat: the same one a third time is a repeater with a similar offset
     int c = 0;
     for (int i = 0; i < 16; i++)
@@ -93,9 +147,9 @@ struct RadioId {
     tookAt = (uint8_t)((tookAt + 1) & 15);
   }
   // A message that was heard directly. count = false moves the offset along without adding evidence.
-  void learn(uint32_t ms, int foff, uint8_t hop, bool count) {
+  void learn(uint32_t ms, int foff, uint8_t hop, bool count, int rssi) {
     int b = nearest(ms, foff);
-    if (b >= 0 && iabs(foff - mid(t[b])) > 20) b = -1;
+    if (b >= 0 && iabs(foff - mid(t[b])) > (count ? 20 : 2 * MST_RAD_WIDE)) b = -1;
     if (b < 0) {
       if (!count) return;
       b = 0;
@@ -108,7 +162,9 @@ struct RadioId {
       t[b].born = ms;
     }
     Track& a = t[b];
-    a.f[a.head] = (int16_t)(foff > 32000 ? 32000 : foff < -32000 ? -32000 : foff);
+    a.last = (int16_t)(foff > 32000 ? 32000 : foff < -32000 ? -32000 : foff);
+    a.rssi = (int16_t)rssi;
+    a.f[a.head] = a.last;
     a.head = (uint8_t)((a.head + 1) % 3);
     if (a.k < 3) a.k++;
     if (count) {
@@ -179,14 +235,14 @@ static int levelNeed(int n1, int n2) {
 }
 
 // The stop to compare the current one with: the newest other one with enough messages to say something.
-static int compareWith(const Levels* lv, int cur, int last) {
+template <class LV> static int compareWith(const LV& lv, int cur, int last) {
   for (int want = 3; want > 0; want -= 2)
     for (int i = last; i >= 0; i--)
       if (i != cur && lv[i].n >= want) return i;
   return -1;
 }
 // The stop with the highest middle value, -1 = none with 3 direct messages or more.
-static int bestStop(const Levels* lv, int last) {
+template <class LV> static int bestStop(const LV& lv, int last) {
   int b = -1;
   for (int i = 0; i <= last; i++)
     if (lv[i].n >= 3 && (b < 0 || lv[i].mid() > lv[b].mid())) b = i;
@@ -198,7 +254,7 @@ struct CompareText {
   int8_t clear;  // 1 = this stop is stronger, -1 = the other one is, 0 = cannot say
   bool dirs;     // these are the directions of a finder at one place, not two places
 };
-static void compareText(const Levels* lv, int cur, int last, const RadioId& rad, uint32_t ms, CompareText& o) {
+template <class LV> static void compareText(const LV& lv, int cur, int last, const RadioId& rad, uint32_t ms, CompareText& o) {
   const Levels& a = lv[cur];
   int j = compareWith(lv, cur, last), b = bestStop(lv, last);
   memset(&o, 0, sizeof(o));
@@ -228,7 +284,7 @@ static void compareText(const Levels* lv, int cur, int last, const RadioId& rad,
 // antenna differ little. A direction with fewer than 3 messages does not count for the result, and
 // there is no result while the direction in use is one of those.
 // all = followed messages of each direction, heard directly or not.
-static void directionText(const Levels* lv, const int* id, const uint32_t* all, int n, int cur, CompareText& o) {
+template <class LV> static void directionText(const LV& lv, const int* id, const uint32_t* all, int n, int cur, CompareText& o) {
   int s[8], k = 0;
   memset(&o, 0, sizeof(o));
   o.dirs = true;

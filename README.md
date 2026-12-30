@@ -24,6 +24,7 @@ This tool exists to locate spam, flooding and bot traffic that damages a shared 
 | `index.html`, `guide.html`, `method.html`, `find-a-sender.html`, `changelog.html`, `privacy.html`, `style.css` | The website |
 | `map/`, `screens/` | Map of downloaded logs, and what the screens mean |
 | `t114/`, `l1/` | Setup, download and live-map pages for the T114 and the Wio Tracker L1 (Web Serial and Web Bluetooth) |
+| `v3/`, `v4/` | Pages of the Heltec V3 and V4 over Web Bluetooth |
 | `firmware/` | Ready-to-flash files |
 | `install/` | ESP Web Tools 10.5.2 (Apache-2.0), used by the browser installer for the Heltec V3 and V4 |
 | `source/` | Firmware source code |

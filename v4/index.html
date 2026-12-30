@@ -1,7 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MeshSpamTracker V4 by Bluetooth</title>
-<meta name="robots" content="noindex">
 <meta name="description" content="Connect a Heltec V3 or V4 with MeshSpamTracker to your Android phone or computer by Bluetooth.">
 <link href="../logo.svg" rel="icon" type="image/svg+xml"><link href="../logo-192.png" rel="apple-touch-icon">
 <style>
@@ -34,7 +33,7 @@ td,th{padding:4px;border-bottom:1px solid #333;text-align:left}
 <div class="card" id="bcard"><div class="row"><button class="p" id="bcon" onclick="bConnect()">Connect by Bluetooth</button><button id="bdis" onclick="bDisconnect()" disabled>Disconnect</button><span id="bst">Not connected.</span></div>
  <div class="muted" id="bdl" style="display:none;margin-top:6px"><button id="bca" onclick="bCancel=true">Cancel</button> <span id="bdt"></span></div></div>
 <div class="card" id="nobt" style="display:none;border:1px solid #a70">This browser has no Web Bluetooth. Use Chrome on Android, or Chrome or Edge on a computer. On an iPhone, use the board's own Wi-Fi and open http://192.168.4.1.</div>
-<div class="card muted" id="bhint"><div style="margin-bottom:6px">On the board, Bluetooth is on from the start. Press Connect, pick the board (V3-XXXX or V4-XXXX) and keep this page open. Mobile data can stay on. Needs firmware 3.7.0 or newer.</div><div style="margin-bottom:6px">The first time, the board shows six digits: type them on the phone or computer. After that it connects without a code.</div><div style="margin-bottom:6px">If the board is not in the list, press its button until the BLUETOOTH screen shows: hold 1 second to switch Bluetooth on or off, hold 8 seconds to forget all paired phones. After that, also forget the board in the Bluetooth settings of the phone.</div></div>
+<div class="card muted" id="bhint"><div style="margin-bottom:6px">On the board, Bluetooth is on from the start. Press Connect, pick the board (V3-XXXX or V4-XXXX) and keep this page open. Mobile data can stay on. Needs firmware 3.7.6 or newer.</div><div style="margin-bottom:6px">The first time, the board shows six digits: type them on the phone or computer. After that it connects without a code.</div><div style="margin-bottom:6px">If the board is not in the list, press its button until the BLUETOOTH screen shows: hold 1 second to switch Bluetooth on or off, hold 8 seconds to forget all paired phones. After that, also forget the board in the Bluetooth settings of the phone.</div><div style="margin-bottom:6px">On Android, if connecting fails: pair the board in the phone's own Bluetooth settings first, then press Connect here. If the board is already listed there, forget it first.</div></div>
 <div id="app" inert>
 <div class="card" id="setup" style="display:none;border:1px solid #e8710a"><b>Setup needed.</b> Enter your mesh's radio settings and what you want to track under <b>Settings</b> at the bottom, then press Save &amp; restart. The radio stays off until then.</div>
 <div class="card" id="anb" style="display:none;border:1px solid #e33"></div><div class="card" id="flb" style="display:none;border:1px solid #e90"></div>
@@ -184,6 +183,7 @@ async function bAskOne(path,prog){
 function bGet(path,again,prog){const r=bQ.then(async()=>{try{return await bAskOne(path,prog)}catch(e){if(!again||!bOn)throw e;return await bAskOne(path,prog)}});bQ=r.catch(()=>{});return r}
 function bFetch(u,o){if(u==='/api/status'){if(!bStatus)bStatus=bGet(u,true).finally(()=>{bStatus=null});return bStatus}
  return bGet(u+(o&&o.body?'?'+o.body.toString():''),!(o&&o.method))}
+const BHELP="If this keeps happening: remove the board in the Bluetooth settings of this phone or computer, hold the button on the board's BLUETOOTH screen for 8 seconds until it says FORGOTTEN, then connect again.";
 async function bOpen(d,ms){
  const gen=++bGen,dead=()=>gen!==bGen;let tm;
  const late=new Promise((_,no)=>{tm=setTimeout(()=>{if(!dead()){bGen++;try{d.gatt.disconnect()}catch(x){}}no(new Error(TR('No answer from the board.')))},ms)});
@@ -200,14 +200,14 @@ async function bOpen(d,ms){
   bUi();bSay(TR('Connected to ')+(d.name||''));
  })();
  work.catch(()=>{});
- try{await Promise.race([work,late])}finally{clearTimeout(tm)}
+ try{await Promise.race([work,late])}catch(e){if(!dead())try{d.gatt.disconnect()}catch(x){}throw e}finally{clearTimeout(tm)}
  try{await sync()}catch(e){}
  load();
 }
 async function bConnect(){
  bStop();
  try{const d=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'V3-'},{namePrefix:'V4-'}],optionalServices:[NUS]});await bOpen(d,75000)}
- catch(e){if(!bOn){bSay(e.name==='NotFoundError'?TR('Not connected.'):TR('Could not connect: ')+e.message);bUi()}}
+ catch(e){if(!bOn){bSay(e.name==='NotFoundError'?TR('Not connected.'):TR('Could not connect: ')+e.message+' '+TR(BHELP));bUi()}}
 }
 function bClosed(){bOn=false;bW=null;bFail(new Error('closed'));bUi()}
 function bStop(){clearTimeout(bRe&&bRe.t);bRe=null;bGen++}
@@ -254,8 +254,9 @@ const PRESETS=[['Australia',915.8,250,10,5,2],['Australia (Narrow)',916.575,62.5
 function preInfo(){const i=+$('pre').value;$('prei').textContent=i<0?'':(TR('Suggested MeshCore preset (list as in the MeshCore app, Dec 2026).')+(PRESETS[i][5]?TR(' This mesh uses ')+PRESETS[i][5]+TR('-byte path hashes; the tracker reads any size.'):''))}
 function usePre(){const i=+$('pre').value;if(i>=0){const p=PRESETS[i];$('fq').value=p[1];$('bw').value=String(p[2]);$('sf').value=String(p[3]);$('cr').value=String(p[4])}preInfo()}
 function matchPre(){const f=+$('fq').value,b=+$('bw').value,sf=+$('sf').value,cr=+$('cr').value;const i=PRESETS.findIndex(p=>Math.abs(p[1]-f)<0.001&&Math.abs(p[2]-b)<0.01&&p[3]==sf&&p[4]==cr);$('pre').value=String(i);preInfo()}
-let first=true;
+let first=true,ldT=0,fwB=false;
 async function load(){
+ if(fwB||(ldT&&Date.now()-ldT<15000))return;ldT=Date.now();
  try{
  const s=await (await bFetch('/api/status')).json();ST=s;
  cIngest(s);flShow(s);
@@ -287,6 +288,7 @@ async function load(){
  if(!s.hops.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.textContent=TR('No spam with a path heard since the board started');tr.appendChild(td);hb.appendChild(tr)}
  $('fs').textContent=TR('Packets ')+s.pk+TR(' · CRC errors ')+s.crc+TR(' · storage ')+s.fs+TR('% (when the log is full the oldest half is dropped)')+(s.full?TR(' · FULL - download and clear!'):'')+(s.heap?TR(' · free memory ')+Math.round(s.heap/1024)+' kB, '+TR('lowest ')+Math.round(s.heapMin/1024)+' kB':'');
  }catch(e){}
+ ldT=0;
 }
 // ---- compass maths (pure functions) ----
 function cXY(P,lat0,lon0){const kx=111320*Math.cos(lat0*Math.PI/180),ky=110540;return P.map(p=>({x:(p.lo-lon0)*kx,y:(p.la-lat0)*ky,r:p.r}))}
@@ -501,9 +503,9 @@ function impS(el){const f=el.files[0];if(!f)return;const r=new FileReader();
  r.readAsText(f)}
 async function fwUp(){const f=$('fwf').files[0];if(!f){alert(TR('Choose the -update.bin file first'));return}
  if(!confirm(TR('Install ')+f.name+TR(' and restart?')))return;
- $('fwi').textContent=TR('Uploading, keep this page open...');const fd=new FormData();fd.append('fw',f,f.name);
+ $('fwi').textContent=TR('Uploading, keep this page open...');const fd=new FormData();fd.append('fw',f,f.name);fwB=true;
  try{const r=await bFetch('/update',{method:'POST',body:fd});const tx=await r.text();$('fwi').textContent=r.ok?TR('Installed. Restarting...'):TR('Failed: ')+tx;if(r.ok)setTimeout(()=>location.reload(),9000)}
- catch(e){$('fwi').textContent=TR('Upload failed: ')+e}}
+ catch(e){$('fwi').textContent=TR('Upload failed: ')+e}fwB=false}
 async function pDone(){await post('/api/portal',{});$('pban').style.display='none'}
 let auA=null;
 function auSave(){localStorage.setItem('au',$('au').checked?'1':'0');localStorage.setItem('aud',$('aud').value);auA=null;if($('au').checked&&!cOn)cEnable()}

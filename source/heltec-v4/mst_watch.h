@@ -11,10 +11,15 @@
 namespace mst {
 
 // ---------------- antenna ----------------
-// Two signs, both taken from everything the radio receives:
-//  drop:    the strongest packet of a 3-minute period is 45 dB or more below the strongest of the
-//           period before (at least 3 packets in each). Moving away from a repeater rarely does
-//           that so fast; a connector coming off does.
+// Two signs:
+//  drop:    the level of a 3-minute period is 45 dB or more below that of the period before (at least
+//           3 packets in each). Moving away from a repeater rarely does that so fast; a connector
+//           coming off does. The level is that of the second strongest packet, so one message from
+//           somebody walking past does not set it. Tracked messages do not count: close to a sender
+//           they are far stronger than everything else, and it pauses for minutes. But one that comes in
+//           about as strong as the level before shows that the antenna is fine: a repeater close by may
+//           have passed on nothing else for a while.
+//  (silence counts every packet)
 //  silence: nothing received for 10 minutes after a steady half hour (30 packets or more).
 // The warning ends when the level comes back, when packets arrive again, after 15 minutes, or when
 // the user presses the button (ack).
@@ -32,7 +37,9 @@ struct AntWatch {
 
   uint32_t curMin = 0;
   uint16_t curN = 0, prevN = 0;
-  int16_t curMax = -32768, prevMax = -32768;
+  int16_t curMax = -32768, prevMax = -32768;  // the second strongest of the period
+  int16_t curTop = -32768;
+  int16_t curTr = -32768, prevTr = -32768;  // the strongest tracked message
   uint32_t prevMin = 0;
   uint32_t lastPk = 0;
   bool any = false;
@@ -45,10 +52,17 @@ struct AntWatch {
     since = ms;
     changed = true;
   }
+  // A tracked message near the level ref, and not itself much weaker than the tracked ones before.
+  bool proof(int16_t ref) const {
+    return curTr > -32768 && curTr >= ref - MST_ANT_DROP_DB / 2 && (prevTr == -32768 || curTr >= prevTr - MST_ANT_DROP_DB / 2);
+  }
   void roll(uint32_t ms) {
     uint32_t m = ms / MST_ANT_BUCKET_MS;
     if (m == curMin) return;
-    if (curN >= MST_ANT_MIN_PK) {
+    bool low = prevN >= MST_ANT_MIN_PK && curMin - prevMin <= 2 && curMax <= prevMax - MST_ANT_DROP_DB;
+    if (state == 1 && proof(before)) set(0, ms);
+    else if (state == 0 && low && proof(prevMax)) prevMin = curMin;  // nothing wrong, the reference stays
+    else if (curN >= MST_ANT_MIN_PK) {
       if (state == 0 && prevN >= MST_ANT_MIN_PK && curMin - prevMin <= 2 && curMax <= prevMax - MST_ANT_DROP_DB) {
         before = prevMax;
         after = curMax;
@@ -60,9 +74,11 @@ struct AntWatch {
         prevMin = curMin;
       }
     }
+    if (state != 1 && curTr > -32768) prevTr = curTr;
     curMin = m;
     curN = 0;
-    curMax = -32768;
+    curTr = -32768;
+    curMax = curTop = -32768;
     uint32_t b = ms / 300000UL;
     while (binAt < b) {
       binAt++;
@@ -70,10 +86,15 @@ struct AntWatch {
       if (b - binAt > 6) binAt = b - 6;
     }
   }
-  void note(uint32_t ms, int16_t rssi) {
+  void note(uint32_t ms, int16_t rssi, bool tracked) {
     roll(ms);
-    curN++;
-    if (rssi > curMax) curMax = rssi;
+    if (!tracked) {
+      curN++;
+      if (rssi > curTop) {
+        curMax = curTop;
+        curTop = rssi;
+      } else if (rssi > curMax) curMax = rssi;
+    } else if (rssi > curTr) curTr = rssi;
     bin[(ms / 300000UL) % 6]++;
     lastPk = ms;
     any = true;
