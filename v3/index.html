@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MeshSpamTracker V3 and V4 by Bluetooth</title>
+<title>MeshSpamTracker V3 by Bluetooth</title>
 <meta name="robots" content="noindex">
 <meta name="description" content="Connect a Heltec V3 or V4 with MeshSpamTracker to your Android phone or computer by Bluetooth.">
 <link href="../logo.svg" rel="icon" type="image/svg+xml"><link href="../logo-192.png" rel="apple-touch-icon">
@@ -24,13 +24,13 @@ td,th{padding:4px;border-bottom:1px solid #333;text-align:left}
 .muted{color:#999;font-size:12px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 </style>
-<script id="lgs">var LG='en',L={};try{LG=localStorage.getItem('mst_lang')||(navigator.language||'en').slice(0,2).toLowerCase()}catch(e){}if(!/^(pt|es|fr|de|it|pl)$/.test(LG))LG='en';if(LG!='en')document.write('<script src="l-'+LG+'.js?v=1"><\/script>')</script>
+<script id="lgs">var LG='en',L={};try{LG=localStorage.getItem('mst_lang')||(navigator.language||'en').slice(0,2).toLowerCase()}catch(e){}if(!/^(pt|es|fr|de|it|pl)$/.test(LG))LG='en';if(LG!='en')document.write('<script src="l-'+LG+'.js?v=2"><\/script>')</script>
 </head><body>
 <div id="pko" style="display:none;position:fixed;inset:0;z-index:99;background:#000;color:#444;flex-direction:column;align-items:center;justify-content:center;text-align:center;touch-action:none">
  <div>Pocket mode</div><div id="pkm" style="font-size:12px;margin:10px"></div>
  <button style="color:#666;border-color:#222;background:#000;padding:26px" onpointerdown="pkT=setTimeout(pkOff,3000)" onpointerup="clearTimeout(pkT)" onpointerleave="clearTimeout(pkT)" onpointercancel="clearTimeout(pkT)">Hold 3 seconds to exit</button></div>
 <div class="tnav"><a class="tb" href="../">MeshSpamTracker</a><a href="../guide.html">Guide</a><a href="../map/">Map</a><a href="../#downloads">Downloads</a></div>
-<h1><select id="lg" aria-label="Language" style="float:right;font-size:13px;padding:4px"><option value="en">EN</option><option value="pt">PT</option><option value="es">ES</option><option value="fr">FR</option><option value="de">DE</option><option value="it">IT</option><option value="pl">PL</option></select><img alt="" height="22" src="../logo.svg" style="vertical-align:-4px;margin-right:6px" width="22"><span>V3 and V4 by Bluetooth</span> <span id="band" class="muted"></span></h1>
+<h1><select id="lg" aria-label="Language" style="float:right;font-size:13px;padding:4px"><option value="en">EN</option><option value="pt">PT</option><option value="es">ES</option><option value="fr">FR</option><option value="de">DE</option><option value="it">IT</option><option value="pl">PL</option></select><img alt="" height="22" src="../logo.svg" style="vertical-align:-4px;margin-right:6px" width="22"><span>V3 by Bluetooth</span> <span id="brd" style="color:#e8710a"></span> <span id="band" class="muted"></span></h1>
 <div class="card" id="bcard"><div class="row"><button class="p" id="bcon" onclick="bConnect()">Connect by Bluetooth</button><button id="bdis" onclick="bDisconnect()" disabled>Disconnect</button><span id="bst">Not connected.</span></div>
  <div class="muted" id="bdl" style="display:none;margin-top:6px"><button id="bca" onclick="bCancel=true">Cancel</button> <span id="bdt"></span></div></div>
 <div class="card" id="nobt" style="display:none;border:1px solid #a70">This browser has no Web Bluetooth. Use Chrome on Android, or Chrome or Edge on a computer. On an iPhone, use the board's own Wi-Fi and open http://192.168.4.1.</div>
@@ -259,7 +259,7 @@ async function load(){
  try{
  const s=await (await bFetch('/api/status')).json();ST=s;
  cIngest(s);flShow(s);
- $('band').textContent=(s.configured?s.freq+' MHz SF'+s.sf+' BW'+s.bw:TR('not set up'))+' · fw '+s.fw+(s.batMv?TR(' · battery ')+s.batPct+'% ('+(s.batMv/1000).toFixed(2)+' V)':'');$('pban').style.display=s.portal?'block':'none';$('setup').style.display=s.configured?'none':'block';
+ $('brd').textContent=s.board+'-'+s.id;document.title=s.board+'-'+s.id+' MeshSpamTracker';$('band').textContent=(s.configured?s.freq+' MHz SF'+s.sf+' BW'+s.bw:TR('not set up'))+' · fw '+s.fw+(s.batMv?TR(' · battery ')+s.batPct+'% ('+(s.batMv/1000).toFixed(2)+' V)':'');$('pban').style.display=s.portal?'block':'none';$('setup').style.display=s.configured?'none':'block';
  if(first){if(s.configured)$('fq').value=s.freq;$('bw').value=String(s.bw);$('sf').value=String(s.sf);$('cr').value=String(s.cr);$('ch').value=s.chans;$('ln').value=s.lens;$('bt').value=s.botName;$('kw').value=s.kw;$('ig').value=s.ign;$('hs').value=String(s.hs);$('cp').checked=s.cp;$('fl').checked=!!s.fl;matchPre();$('xk').value=s.xkey;$('xki').textContent=s.xchan?TR('Extra channel hash: ')+s.xchan:(s.xkey?TR('Key not valid (needs 16 bytes)'):'');first=false}
  const st=s.stops[s.stops.length-1];
  $('bn').textContent=s.botName||s.kw?[s.botName,s.kw].filter(x=>x).join(' / '):TR('none set');$('bcnt').textContent=st.bot;
@@ -273,7 +273,7 @@ async function load(){
  $('bdir').textContent=st.botDir;$('bdbest').textContent=st.botDir?st.botDirBest:'--';
  const r=s.recent.find(x=>!x.bot);
  const w=r?Math.max(0,Math.min(100,(r.rssi+130)/90*100)):0;$('barv').style.width=w+'%';
- $(TR('last')).textContent=r?(TR('Last: ')+r.rssi+' dBm, '+r.snr+' dB, '+r.ago+TR(' s ago')):TR('No spam heard yet');
+ $('last').textContent=r?(TR('Last: ')+r.rssi+' dBm, '+r.snr+' dB, '+r.ago+TR(' s ago')):TR('No spam heard yet');
  const rb=$('rec');rb.innerHTML='';
  for(const x of s.recent){const tr=document.createElement('tr');
   for(const v of [t(x.epoch),x.bot?'BOT':x.ch,x.len,x.rssi,x.snr,x.hops,x.first?(x.direct?TR('1st direct'):TR('1st relayed')):'#'+x.copies]){const td=document.createElement('td');td.textContent=v;tr.appendChild(td)}

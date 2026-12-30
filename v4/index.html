@@ -1,2 +1,549 @@
-<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>MeshSpamTracker V4 by Bluetooth</title><meta http-equiv="refresh" content="0;url=../v3/"><link rel="canonical" href="https://meshspamtracker.org/v3/"></head><body style="background:#111;color:#eee;font-family:sans-serif"><a style="color:#8ab4ff" href="../v3/">V3 and V4 by Bluetooth</a></body></html>
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MeshSpamTracker V4 by Bluetooth</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Connect a Heltec V3 or V4 with MeshSpamTracker to your Android phone or computer by Bluetooth.">
+<link href="../logo.svg" rel="icon" type="image/svg+xml"><link href="../logo-192.png" rel="apple-touch-icon">
+<style>
+#pban,#chelp,#easy{display:none!important}
+#app[inert]{opacity:.35}
+#app .card{overflow-x:auto}
+.tnav{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:14px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid #333}.tnav a{color:#8ab4ff;text-decoration:none}.tnav a.tb{color:#fff;font-weight:600}
+#bcard{position:sticky;top:0;z-index:5;border:1px solid #2c5ba8}
+button:disabled{opacity:.4}
+body{font-family:system-ui,sans-serif;max-width:820px;margin:0 auto;padding:12px 12px 120px;background:#111;color:#eee}
+h1{font-size:18px;margin:0 0 8px}
+.card{background:#1d1d1d;border-radius:8px;padding:10px;margin-bottom:10px}
+.big{font-size:28px;font-weight:700}
+button,select,input{font-size:16px;padding:8px;border-radius:6px;border:1px solid #444;background:#2a2a2a;color:#eee}
+button.p{background:#e8710a;border:0;color:#000;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{padding:4px;border-bottom:1px solid #333;text-align:left}
+.bar{height:14px;background:#333;border-radius:4px;overflow:hidden}
+.bar>div{height:100%;background:#e8710a}
+.muted{color:#999;font-size:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+</style>
+<script id="lgs">var LG='en',L={};try{LG=localStorage.getItem('mst_lang')||(navigator.language||'en').slice(0,2).toLowerCase()}catch(e){}if(!/^(pt|es|fr|de|it|pl)$/.test(LG))LG='en';if(LG!='en')document.write('<script src="../v3/l-'+LG+'.js?v=2"><\/script>')</script>
+</head><body>
+<div id="pko" style="display:none;position:fixed;inset:0;z-index:99;background:#000;color:#444;flex-direction:column;align-items:center;justify-content:center;text-align:center;touch-action:none">
+ <div>Pocket mode</div><div id="pkm" style="font-size:12px;margin:10px"></div>
+ <button style="color:#666;border-color:#222;background:#000;padding:26px" onpointerdown="pkT=setTimeout(pkOff,3000)" onpointerup="clearTimeout(pkT)" onpointerleave="clearTimeout(pkT)" onpointercancel="clearTimeout(pkT)">Hold 3 seconds to exit</button></div>
+<div class="tnav"><a class="tb" href="../">MeshSpamTracker</a><a href="../guide.html">Guide</a><a href="../map/">Map</a><a href="../#downloads">Downloads</a></div>
+<h1><select id="lg" aria-label="Language" style="float:right;font-size:13px;padding:4px"><option value="en">EN</option><option value="pt">PT</option><option value="es">ES</option><option value="fr">FR</option><option value="de">DE</option><option value="it">IT</option><option value="pl">PL</option></select><img alt="" height="22" src="../logo.svg" style="vertical-align:-4px;margin-right:6px" width="22"><span>V4 by Bluetooth</span> <span id="brd" style="color:#e8710a"></span> <span id="band" class="muted"></span></h1>
+<div class="card" id="bcard"><div class="row"><button class="p" id="bcon" onclick="bConnect()">Connect by Bluetooth</button><button id="bdis" onclick="bDisconnect()" disabled>Disconnect</button><span id="bst">Not connected.</span></div>
+ <div class="muted" id="bdl" style="display:none;margin-top:6px"><button id="bca" onclick="bCancel=true">Cancel</button> <span id="bdt"></span></div></div>
+<div class="card" id="nobt" style="display:none;border:1px solid #a70">This browser has no Web Bluetooth. Use Chrome on Android, or Chrome or Edge on a computer. On an iPhone, use the board's own Wi-Fi and open http://192.168.4.1.</div>
+<div class="card muted" id="bhint"><div style="margin-bottom:6px">On the board, Bluetooth is on from the start. Press Connect, pick the board (V3-XXXX or V4-XXXX) and keep this page open. Mobile data can stay on. Needs firmware 3.7.0 or newer.</div><div style="margin-bottom:6px">The first time, the board shows six digits: type them on the phone or computer. After that it connects without a code.</div><div style="margin-bottom:6px">If the board is not in the list, press its button until the BLUETOOTH screen shows: hold 1 second to switch Bluetooth on or off, hold 8 seconds to forget all paired phones. After that, also forget the board in the Bluetooth settings of the phone.</div></div>
+<div id="app" inert>
+<div class="card" id="setup" style="display:none;border:1px solid #e8710a"><b>Setup needed.</b> Enter your mesh's radio settings and what you want to track under <b>Settings</b> at the bottom, then press Save &amp; restart. The radio stays off until then.</div>
+<div class="card" id="anb" style="display:none;border:1px solid #e33"></div><div class="card" id="flb" style="display:none;border:1px solid #e90"></div>
+<div class="card" id="pban" style="display:none;border:1px solid #39c">Opened from the Wi-Fi sign-in window? <button onclick="pDone()">Keep this Wi-Fi connected</button>
+ <div class="muted">Then open http://192.168.4.1 in Chrome. GPS, downloads, choosing files and the firmware update only work there, not in this sign-in window.</div></div>
+<div class="card">
+ <div class="row"><input id="lbl" placeholder="Place name (e.g. market square)" style="flex:1">
+ <button class="p" onclick="stop()">New stop</button></div>
+ <div class="row" style="margin-top:6px"><label><input type="checkbox" id="au" onchange="auSave()"> New stop automatically every</label>
+ <select id="aud" onchange="auSave()"><option>100</option><option selected>200</option><option>500</option><option>1000</option></select> m <span class="muted" id="aui"></span></div>
+ <div class="muted" id="stopinfo"></div>
+</div>
+<div class="card">
+ <div class="muted">This stop: first copies of spam packets</div>
+ <div class="big" id="cnt">0</div>
+ <div>Heard <b>directly</b>: <b id="dcnt">0</b> · best <b id="dbest">--</b> dBm · avg <b id="davg">--</b> dBm</div>
+ <div id="dprob" class="small"></div>
+ <div id="dmid" class="small"></div>
+ <div class="muted">All first copies (most come via repeaters): best <span id="best">--</span> dBm · avg <span id="avg">--</span> · SNR <span id="snr">--</span> dB · min hops <span id="mh">--</span></div>
+ <div class="bar" style="margin-top:6px"><div id="barv" style="width:0"></div></div>
+ <div class="muted" id="last"></div>
+</div>
+<div class="card" id="botcard">
+ <div class="muted">Tracked bot (<span id="bn"></span>), this stop (first copies)</div>
+ <div class="big" id="bcnt">0</div>
+ <div>Heard directly: <b id="bdir">0</b> · best <b id="bdbest">--</b> dBm</div>
+ <div class="muted">All first copies: best <span id="bbest">--</span> dBm · SNR <span id="bsnr">--</span> dB</div>
+ <div class="muted" id="blast"></div>
+</div>
+<div class="card"><b>Repeaters seen most in spam paths</b>
+ <div class="muted">The spammer's made-up hops change every time, so the real repeaters near the source rise to the top. "Last hop" means it handed the packet to this board.</div>
+ <table><thead><tr><th>Hash</th><th>Spam packets</th><th>Share</th><th>As last hop</th></tr></thead><tbody id="hops"></tbody></table></div>
+<div class="card" id="cmp">
+ <b>Signal compass</b> <span class="muted" id="cst">off</span>
+ <div class="row" style="margin-top:6px">Follow <select id="cmode" onchange="cAim()"><option value="spam">Spam</option><option value="bot">Bot</option><option value="both">Both</option></select>
+ last <select id="cwin" onchange="cDraw()"><option>10</option><option selected>20</option><option>40</option><option>90</option></select> min
+ <button class="p" id="cen" onclick="cEnable()">Turn on GPS + compass</button></div>
+ <div id="chelp" class="muted" style="display:none;margin-top:6px;color:#fc6">One-time setup in Chrome on Android: open <b>chrome://flags</b>, search <b>Insecure origins treated as secure</b>, type <b>http://192.168.4.1</b>, set it to Enabled, press Relaunch. Then open http://192.168.4.1 in Chrome itself (not the Wi-Fi sign-in window) and allow location. iPhones can't do this.</div>
+ <div id="easy" class="muted" style="margin-top:6px">Easier on Android: open meshspamtracker.org/v3 in Chrome and connect by Bluetooth. Mobile data can stay on, and GPS works without the setup above.</div>
+ <div id="gd" style="margin-top:8px;padding:10px;border-radius:8px;background:#0d2a12;border:1px solid #2c6b36"><div id="gdt" style="font-size:22px;font-weight:700">No direct signal yet. Keep moving.</div><div id="gdc" class="muted" style="margin-top:4px"></div>
+ <div class="row" style="margin-top:8px"><a id="gdl" target="_blank" rel="noopener" style="display:none;padding:8px 12px;border-radius:6px;background:#e8710a;color:#000;font-weight:700;text-decoration:none">Go there (Google Maps)</a><label><input type="checkbox" id="gvo" onchange="gVoice()"> <span>Voice</span></label></div>
+ <div class="muted" style="margin-top:6px">Next point: worked out from the direct readings so far. It moves as new ones arrive.</div></div>
+ <div style="text-align:center"><svg viewBox="-60 -60 120 120" width="210" height="210">
+  <circle r="55" fill="#1a1a1a" stroke="#444"/>
+  <g id="cnorth"><text y="-44" text-anchor="middle" fill="#e33" font-size="11" font-weight="700">N</text></g>
+  <path id="cwedge" fill="rgba(232,113,10,.18)" style="display:none"/>
+  <g id="cbest" style="display:none"><circle cy="-50" r="4" fill="#fff"/></g>
+  <g id="carr" style="display:none"><path d="M0,-46 L9,-8 L3,-10 L3,22 L-3,22 L-3,-10 L-9,-8 Z"/></g>
+  <circle r="3" fill="#ccc"/></svg></div>
+ <div class="big" id="cdir" style="text-align:center">--</div>
+ <div id="cinfo" style="margin:6px 0"></div>
+ <div class="muted">Arrow: direction where the signal rises (wedge = uncertainty). White dot: strongest spot so far. Uses only copies heard straight from the transmitter and confirmed by a repeater's copy a few seconds later.</div>
+ <div class="muted" style="margin-top:6px">Map of your readings (fills in as you move, red = strong):</div><canvas id="cmap" width="320" height="320" style="width:100%;max-width:320px;border-radius:6px;margin-top:4px;background:#161616;border:1px solid #333"></canvas>
+ <div class="row" style="margin-top:6px"><button id="swb" onclick="cSweepBtn()">Start turn test</button><button onclick="cClear()">Clear readings</button></div>
+ <div class="row" style="margin-top:6px"><button class="p" onclick="pkOn()">Pocket mode</button></div>
+ <div class="muted">Pocket mode keeps this phone's screen on but black and ignores touches, so its GPS keeps feeding the board while the phone is in your pocket. Read the result on the board: press PRG to change screen (signal, compass, GPS, repeaters), hold PRG for 1 second to make a stop.</div>
+ <div style="margin-top:6px"><label><input type="checkbox" id="yg" onchange="ygSave()"> Directional antenna (Yagi) on the board</label></div>
+ <div class="muted" id="swi" style="margin-top:4px">Turn test: for the last few hundred metres, when the signal is strong (better than about −90 dBm).</div>
+</div>
+<div class="card"><b>Last spam and bot receptions</b>
+ <table><thead><tr><th>Time</th><th>Ch</th><th>Len</th><th>RSSI</th><th>SNR</th><th>Hops</th><th>Copy</th></tr></thead><tbody id="rec"></tbody></table></div>
+<div class="card"><b>Stops</b>
+ <table><thead><tr><th>#</th><th>Place</th><th>Spam</th><th>Direct</th><th>Dir mid</th><th>Dir best</th><th>All best</th><th>Min h</th><th>Bot</th><th>Bot dir</th><th>Bot best</th></tr></thead><tbody id="stops"></tbody></table></div>
+<div class="card row">
+ <a href="/log.csv"><button>Download full log</button></a>
+ <a href="/stops.csv"><button>Download stop summary</button></a>
+ <a href="/stops.kml"><button>Stops map (KML)</button></a>
+ <a href="/stops.gpx"><button>Stops (GPX)</button></a>
+ <button onclick="ptsKml()">Readings map (KML)</button>
+ <button onclick="ptsGpx()">Readings (GPX)</button>
+ <div class="muted">KML files open in Google Earth or Google My Maps. Stops need GPS turned on in the compass card to get a position.</div>
+</div>
+<div class="card"><b>Settings</b>
+ <div class="muted">Radio: copy these from your mesh's settings in the MeshCore app. The board only listens, it never transmits.</div>
+ <div class="row" style="margin-top:6px">Preset <select id="pre" onchange="usePre()" style="flex:1"><option value="-1">Custom (type the values below)</option></select></div>
+ <div class="muted" id="prei"></div>
+ <div class="row" style="margin-top:6px">Frequency MHz <input id="fq" type="number" step="any" oninput="matchPre()" placeholder="e.g. 869.525" style="width:9em"></div>
+ <div class="row" style="margin-top:6px">Bandwidth kHz <select id="bw" onchange="matchPre()"><option>7.8</option><option>10.4</option><option>15.6</option><option>20.8</option><option>31.25</option><option>41.7</option><option>62.5</option><option>125</option><option>250</option><option>500</option></select>
+ SF <select id="sf" onchange="matchPre()"><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select>
+ CR 4/<select id="cr" onchange="matchPre()"><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
+ <div class="muted" style="margin-top:10px">Spam: channel messages on these channel hashes count as spam. Leave lengths empty to count any size.</div>
+ <div class="row" style="margin-top:6px">Channel hashes (hex) <input id="ch" placeholder="e.g. 11,5c" style="flex:1"></div>
+ <div class="row" style="margin-top:6px">Ciphertext lengths <input id="ln" placeholder="e.g. 64,120 (empty = any)" style="flex:1"></div>
+ <div class="row" style="margin-top:6px">Also spam: channel messages with <select id="hs"><option value="0">(off)</option><option value="1">1-byte</option><option value="2">2-byte</option><option value="3">3-byte</option></select> path hashes</div>
+ <div class="muted">Use this when the spam's path hash size differs from your mesh's normal traffic. Readable messages from other senders are not counted.</div>
+ <div class="muted" style="margin-top:10px">Bot: messages on the Public channel (and on the extra channel below) are decoded. A sender name or a keyword below makes it count as the bot. Lookalike letters (Cyrillic, Greek...) are folded, so one spelling is enough. Comma separated, up to 8 each.</div>
+ <div class="row" style="margin-top:6px">Bot names <input id="bt" placeholder="e.g. spammer,alert" style="flex:1"></div>
+ <div class="row" style="margin-top:6px">Keywords <input id="kw" placeholder="words found in the bot's text" style="flex:1"></div>
+ <div class="row" style="margin-top:6px">Extra channel key <input id="xk" placeholder="hex or base64, optional" style="flex:1"></div>
+ <div class="muted" id="xki"></div>
+ <div class="muted" style="margin-top:10px">Your own or nearby repeaters (hex hashes, e.g. a1,b2). Copies relayed by them never count as "direct". The board also learns repeaters by itself during its first 10 minutes.</div>
+ <div class="row" style="margin-top:6px">Ignore repeaters <input id="ig" placeholder="e.g. a1,b2" style="flex:1"></div>
+ <div class="row" style="margin-top:6px">Wi-Fi password <input id="ap" placeholder="8 or more characters" style="flex:1"></div>
+ <div style="margin-top:6px"><label><input type="checkbox" id="cp"> Open this page by itself when a phone joins the Wi-Fi</label></div>
+ <div style="margin-top:6px"><label><input type="checkbox" id="fl"> Turn the screen upside down</label></div>
+ <div class="row" style="margin-top:6px"><button onclick="save()">Save &amp; restart</button>
+ <button onclick="clr()">Clear log</button></div>
+ <div class="row" style="margin-top:6px"><button onclick="expS()">Export settings</button><button onclick="$('impf').click()">Import settings</button>
+ <input type="file" id="impf" accept=".json,application/json" style="display:none" onchange="impS(this)"></div>
+ <div class="muted">Export saves everything above except the extra channel key and the Wi-Fi password, to share with your community. Import fills the form; press Save &amp; restart to apply.</div>
+ <div class="muted" style="margin-top:10px">Firmware updates go over the board's Wi-Fi page or a USB cable, not over Bluetooth.</div>
+ <div class="muted" id="fs"></div>
+</div>
+</div>
+<script>
+function TR(s){return(window.L&&L[s])||s}
+function flAdd(len,ch){const a=$('ch').value.split(',').map(x=>x.trim().toLowerCase()).filter(x=>x),had=a.length;ch.split(',').forEach(c=>{if(a.indexOf(c)<0)a.push(c)});$('ch').value=a.join(',');const b=$('ln').value.split(',').map(x=>x.trim()).filter(x=>x);if((b.length||!had)&&b.indexOf(String(len))<0)b.push(String(len));$('ln').value=b.join(',');alert(TR('Added to the settings below. Check them, then press Save & restart.'))}
+function flShow(s){const a=$('anb');a.style.display=s.ant?'block':'none';a.textContent=TR('Check the antenna: reception dropped suddenly.');const b=$('flb'),f=s.fl||[];b.style.display=f.length?'block':'none';b.innerHTML='';f.forEach(g=>{const d=document.createElement('div');d.textContent=TR('Possible flood: messages of length ')+g.len+TR(', about ')+g.rate+TR(' per hour, channels ')+g.ch+' ';const k=document.createElement('button');k.textContent=TR('Add to tracking');k.onclick=()=>flAdd(g.len,g.ch);d.appendChild(k);b.appendChild(d)})}
+(function(){const g=document.getElementById('lg');if(g){g.value=window.LG||'en';g.onchange=()=>{try{localStorage.setItem('mst_lang',g.value)}catch(e){}location.reload()}}
+ if(!window.LG||LG=='en'||!document.createTreeWalker)return;document.documentElement.lang=LG;
+ const w=document.createTreeWalker(document.body,4);let n;while(n=w.nextNode()){const p=n.parentNode;if(p&&(p.nodeName=='SCRIPT'||p.nodeName=='STYLE'))continue;const s=n.nodeValue,k=s.replace(/\s+/g,' ').trim();if(k&&L[k])n.nodeValue=(/^\s/.test(s)?' ':'')+L[k]+(/\s$/.test(s)?' ':'')}
+ document.querySelectorAll('[placeholder]').forEach(e=>{const v=L[e.placeholder];if(v)e.placeholder=v})})();
+
+const $=id=>document.getElementById(id);
+// ---- Bluetooth: carries the same questions as the board's Wi-Fi page ----
+// Question: "<number> <address>?<fields>\n". Answer: packets [count][kind][data], see ble_link.h in the source.
+const NUS='6e400001-b5a3-f393-e0a9-e50e24dcca9e',NUSW='6e400002-b5a3-f393-e0a9-e50e24dcca9e',NUSN='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+let bOn=false,bDev=null,bW=null,bGen=0,bRe=null,bUntil=0,bNo=0,bAsk=null,bQ=Promise.resolve(),bStatus=null,bCancel=false,bMiss=0;
+const bEnc=new TextEncoder(),bWait=ms=>new Promise(r=>setTimeout(r,ms));
+function bSay(t){$('bst').textContent=t}
+function bUi(){$('bcon').disabled=bOn||!navigator.bluetooth;$('bdis').disabled=!bOn&&!bRe;$('app').inert=!bOn;$('bhint').style.display=bOn?'none':''}
+function bFail(e){const a=bAsk;bAsk=null;if(a){clearTimeout(a.t);a.no(e)}}
+function bIn(v){const a=bAsk;if(!a||v.byteLength<2)return;
+ const n=v.getUint8(0),k=v.getUint8(1),d=new Uint8Array(v.buffer.slice(v.byteOffset+2,v.byteOffset+v.byteLength));
+ if(a.last===n)return;                                  // Chrome on Windows can deliver a packet twice
+ if(a.last===null){if(k!==1||n!==0)return}              // rest of an older answer
+ else if(n!==((a.last+1)&255)){bFail(new Error('lost'));return}
+ a.last=n;clearTimeout(a.t);a.t=setTimeout(()=>bFail(new Error('timeout')),8000);
+ if(k===1)a.head.push(d);
+ else{if(!a.no1){const h=new TextDecoder().decode(bJoin(a.head)),l=h.split('\n'),w=l[0].split(' ');
+   if(w[0]!==String(a.n)){a.last=null;a.head=[];return}
+   a.no1=true;a.code=+w[1];a.type=w[2]||'';a.file=l[1]||''}
+  if(k===2){a.body.push(d);a.got+=d.length;if(a.prog)a.prog(a.got)}
+  else if(k===3){const want=+new TextDecoder().decode(d);if(want!==a.got){bFail(new Error('short'));return}
+   bAsk=null;clearTimeout(a.t);bMiss=0;const b=bJoin(a.body),tx=()=>new TextDecoder().decode(b);
+   a.ok({ok:a.code>=200&&a.code<300,status:a.code,type:a.type,file:a.file,bytes:b,text:async()=>tx(),json:async()=>JSON.parse(tx())})}}}
+function bJoin(L){let n=0;for(const x of L)n+=x.length;const o=new Uint8Array(n);n=0;for(const x of L){o.set(x,n);n+=x.length}return o}
+async function bAskOne(path,prog){
+ if(!bOn||!bW)throw new Error('closed');
+ const n=bNo=bNo%9999999+1,w=bW,d=bEnc.encode(n+' '+path+'\n');
+ const p=new Promise((ok,no)=>{bAsk={n,ok,no,last:null,head:[],body:[],got:0,prog,t:setTimeout(()=>bFail(new Error('timeout')),10000)}});
+ p.catch(()=>{});
+ try{for(let i=0;i<d.length;i+=120){const c=d.slice(i,i+120);await (w.writeValueWithResponse?w.writeValueWithResponse(c):w.writeValue(c))}}catch(e){bFail(e)}
+ try{return await p}catch(e){if(e.message==='timeout'&&++bMiss>=2&&bDev){bMiss=0;try{bDev.gatt.disconnect()}catch(x){}}throw e}
+}
+// One question at a time. A question that only reads is asked once more when its answer got damaged.
+function bGet(path,again,prog){const r=bQ.then(async()=>{try{return await bAskOne(path,prog)}catch(e){if(!again||!bOn)throw e;return await bAskOne(path,prog)}});bQ=r.catch(()=>{});return r}
+function bFetch(u,o){if(u==='/api/status'){if(!bStatus)bStatus=bGet(u,true).finally(()=>{bStatus=null});return bStatus}
+ return bGet(u+(o&&o.body?'?'+o.body.toString():''),!(o&&o.method))}
+async function bOpen(d,ms){
+ const gen=++bGen,dead=()=>gen!==bGen;let tm;
+ const late=new Promise((_,no)=>{tm=setTimeout(()=>{if(!dead()){bGen++;try{d.gatt.disconnect()}catch(x){}}no(new Error(TR('No answer from the board.')))},ms)});
+ const work=(async()=>{
+  bSay(TR('Connecting to ')+(d.name||'')+'...');
+  const s=await (await d.gatt.connect()).getPrimaryService(NUS),w=await s.getCharacteristic(NUSW),n=await s.getCharacteristic(NUSN);
+  if(dead())throw new Error('late');
+  // An empty line first: if the board wants a pairing code, the browser asks for it here.
+  const nl=new Uint8Array([10]);await (w.writeValueWithResponse?w.writeValueWithResponse(nl):w.writeValue(nl));
+  if(dead())throw new Error('late');
+  n.oncharacteristicvaluechanged=e=>bIn(e.target.value);await n.startNotifications();
+  if(dead())throw new Error('late');
+  bDev=d;bW=w;bQ=Promise.resolve();bStatus=null;bMiss=0;bOn=true;bRe=null;d.ongattserverdisconnected=bGone;
+  bUi();bSay(TR('Connected to ')+(d.name||''));
+ })();
+ work.catch(()=>{});
+ try{await Promise.race([work,late])}finally{clearTimeout(tm)}
+ try{await sync()}catch(e){}
+ load();
+}
+async function bConnect(){
+ bStop();
+ try{const d=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'V3-'},{namePrefix:'V4-'}],optionalServices:[NUS]});await bOpen(d,75000)}
+ catch(e){if(!bOn){bSay(e.name==='NotFoundError'?TR('Not connected.'):TR('Could not connect: ')+e.message);bUi()}}
+}
+function bClosed(){bOn=false;bW=null;bFail(new Error('closed'));bUi()}
+function bStop(){clearTimeout(bRe&&bRe.t);bRe=null;bGen++}
+function bDisconnect(){const d=bDev||(bRe&&bRe.d);bStop();bDev=null;if(d){d.ongattserverdisconnected=null;try{d.gatt.disconnect()}catch(e){}}bClosed();bSay(TR('Not connected.'))}
+// The link dropped without the user asking: keep trying the same board for 10 minutes.
+function bGone(){const d=bDev;if(!d)return;bDev=null;bRe={d,t:0};bUntil=Date.now()+600000;bClosed();bTry()}
+function bTry(){const r=bRe;if(!r)return;
+ if(Date.now()>bUntil){bRe=null;bUi();bSay(TR('Not connected.'));return}
+ bSay(TR('Connection lost. Reconnecting to ')+(r.d.name||'')+'...');
+ r.t=setTimeout(async()=>{if(bRe!==r)return;try{await bOpen(r.d,15000)}catch(e){if(bRe===r)bTry()}},2000)}
+// ---- downloads by Bluetooth ----
+let bBusy=false;
+function bShow(t){$('bdl').style.display=t?'':'none';$('bdt').textContent=t||''}
+function bKb(n){return n<1e6?Math.round(n/1000)+' kB':(n/1e6).toFixed(1)+' MB'}
+async function bLog(){let g='',tot=0,name='',at=0,L=[],bad=0;
+ for(;;){if(bCancel)return null;
+  if(!bOn){if(!bRe)throw new Error('closed');bShow(TR('Download waits for the connection'));await bWait(500);continue}
+  try{
+   if(!g){const w=(await (await bGet('/api/log',true)).text()).split(' ');g=w[0];tot=+w[1];name=w[2];at=0;L=[]}
+   const r=await bGet('/api/log?g='+g+'&from='+at+'&n=8192',true);
+   if(r.status===409){g='';continue}                       // the log was cleared or its older half dropped: start again
+   if(!r.ok)throw new Error(await r.text());
+   if(!r.bytes.length&&at<tot)throw new Error('empty');
+   L.push(r.bytes);at+=r.bytes.length;bad=0;bShow(TR('Downloading: ')+bKb(at)+' / '+bKb(tot));
+   if(at>=tot)return{file:name,type:'text/csv',bytes:bJoin(L)}
+  }catch(e){if(bOn&&++bad>4)throw e;await bWait(300)}}}
+async function bDownload(path){if(bBusy||!bOn)return;bBusy=true;bCancel=false;$('bca').style.display=path==='/log.csv'?'':'none';bShow(TR('Downloading: '));
+ try{const r=path==='/log.csv'?await bLog():await bGet(path,true,n=>bShow(TR('Downloading: ')+bKb(n)));if(r)dl(r.file||path.slice(1),r.bytes,r.type);bShow('')}
+ catch(e){bShow('');alert(TR('The download stopped. Try again.'))}
+ bBusy=false}
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="/"]');if(a&&/^\/(log|stops)\./.test(a.getAttribute('href'))){e.preventDefault();bDownload(a.getAttribute('href'))}});
+if(!navigator.bluetooth)$('nobt').style.display='block';
+bUi();
+
+function t(e){if(!e||e=="0")return"--";return new Date(Number(e)).toLocaleTimeString()}
+async function post(u,b){return bFetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(b)})}
+async function sync(){await post('/api/time',{t:Date.now()})}
+async function stop(){const b={label:$('lbl').value||'stop',t:Date.now()};const fx=cPos&&Date.now()-cPos.t<10000?cPos:null;if(fx){b.lat=fx.lat.toFixed(6);b.lon=fx.lon.toFixed(6);auA={lat:fx.lat,lon:fx.lon}}await post('/api/stop',b);$('lbl').value='';load()}
+async function save(){if(!confirm(TR('Save settings and restart?')))return;const ap=$('ap').value;if(ap&&ap.length<8){alert(TR('Wi-Fi password needs 8 or more characters'));return}
+ await post('/api/settings',{freq:$('fq').value,bw:$('bw').value,sf:$('sf').value,cr:$('cr').value,chans:$('ch').value,lens:$('ln').value,bot:$('bt').value,kw:$('kw').value,xkey:$('xk').value,ign:$('ig').value,hs:$('hs').value,cp:$('cp').checked?'1':'0',fl:$('fl').checked?'1':'0',appass:ap});first=true;bSay(TR('The board restarts. Reconnecting...'))}
+async function clr(){if(!confirm(TR('Delete the whole log on the device? Download it first!')))return;await post('/api/clear',{});load()}
+const PRESETS=[['Australia',915.8,250,10,5,2],['Australia (Narrow)',916.575,62.5,7,7,2],['Australia (Mid)',915.075,125,9,5,2],['Australia: SA, WA',923.125,62.5,8,8,2],['Australia: QLD',923.125,62.5,8,5,2],['Brazil',923.125,62.5,8,8,0],['Canada',910.525,62.5,7,5,3],['Costa Rica',910.525,125,11,5,0],['EU/UK (Narrow)',869.618,62.5,8,8,0],['EU/UK (Deprecated)',869.525,250,11,5,0],['Czech Republic (Narrow)',869.432,62.5,7,5,2],['EU 433MHz (Long Range)',433.65,250,11,5,0],['EU 433MHz (Narrow)',433.65,62.5,8,8,0],['Hungary',869.618,62.5,7,5,2],['Netherlands',869.618,62.5,7,5,0],['Netherlands (Limburg)',869.618,62.5,8,8,2],['New Zealand (Narrow)',917.375,62.5,7,5,2],['New Zealand (Gisborne)',917.375,250,11,5,1],['Portugal 433',433.375,62.5,9,6,2],['Portugal 868',869.618,62.5,7,6,2],['Slovakia',869.618,62.5,7,5,2],['Switzerland',869.618,62.5,8,8,0],['Thailand',921.0,62.5,7,5,0],['USA',910.525,62.5,7,5,0],['USA - Southern California',927.875,62.5,7,5,3],['Vietnam (Narrow)',920.25,62.5,8,5,0],['Vietnam (Deprecated)',920.25,250,11,5,0]];
+(function(){const sel=$('pre');PRESETS.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=p[0]+' · '+p[1]+' MHz SF'+p[3]+' BW'+p[2]+' CR'+p[4];sel.appendChild(o)})})();
+function preInfo(){const i=+$('pre').value;$('prei').textContent=i<0?'':(TR('Suggested MeshCore preset (list as in the MeshCore app, Dec 2026).')+(PRESETS[i][5]?TR(' This mesh uses ')+PRESETS[i][5]+TR('-byte path hashes; the tracker reads any size.'):''))}
+function usePre(){const i=+$('pre').value;if(i>=0){const p=PRESETS[i];$('fq').value=p[1];$('bw').value=String(p[2]);$('sf').value=String(p[3]);$('cr').value=String(p[4])}preInfo()}
+function matchPre(){const f=+$('fq').value,b=+$('bw').value,sf=+$('sf').value,cr=+$('cr').value;const i=PRESETS.findIndex(p=>Math.abs(p[1]-f)<0.001&&Math.abs(p[2]-b)<0.01&&p[3]==sf&&p[4]==cr);$('pre').value=String(i);preInfo()}
+let first=true;
+async function load(){
+ try{
+ const s=await (await bFetch('/api/status')).json();ST=s;
+ cIngest(s);flShow(s);
+ $('brd').textContent=s.board+'-'+s.id;document.title=s.board+'-'+s.id+' MeshSpamTracker';$('band').textContent=(s.configured?s.freq+' MHz SF'+s.sf+' BW'+s.bw:TR('not set up'))+' · fw '+s.fw+(s.batMv?TR(' · battery ')+s.batPct+'% ('+(s.batMv/1000).toFixed(2)+' V)':'');$('pban').style.display=s.portal?'block':'none';$('setup').style.display=s.configured?'none':'block';
+ if(first){if(s.configured)$('fq').value=s.freq;$('bw').value=String(s.bw);$('sf').value=String(s.sf);$('cr').value=String(s.cr);$('ch').value=s.chans;$('ln').value=s.lens;$('bt').value=s.botName;$('kw').value=s.kw;$('ig').value=s.ign;$('hs').value=String(s.hs);$('cp').checked=s.cp;$('fl').checked=!!s.fl;matchPre();$('xk').value=s.xkey;$('xki').textContent=s.xchan?TR('Extra channel hash: ')+s.xchan:(s.xkey?TR('Key not valid (needs 16 bytes)'):'');first=false}
+ const st=s.stops[s.stops.length-1];
+ $('bn').textContent=s.botName||s.kw?[s.botName,s.kw].filter(x=>x).join(' / '):TR('none set');$('bcnt').textContent=st.bot;
+ $('bbest').textContent=st.bot?st.botBest:'--';$('bsnr').textContent=st.bot?st.botSnr:'--';
+ $('blast').textContent=s.botAgo>=0?(TR('Last: "')+s.botLast+'" '+s.botRssi+' dBm, '+s.botSnr+' dB, '+Math.round(s.botAgo/60)+TR(' min ago · total ')+s.botTotal):(s.botName||s.kw?TR('Not heard yet'):TR('Set bot names or keywords in Settings to track a bot'));
+ $('stopinfo').textContent=TR('Current stop #')+st.id+' "'+st.label+TR('" since ')+t(st.epoch)+(s.timeSrc==2?'':s.timeSrc==1?TR(' (time from the mesh)'):TR(' (time not synced)'))+(s.learning&&s.configured?TR(' · learning repeaters, direct counts start in ')+Math.ceil(s.learning/60)+' min':'');
+ $('cnt').textContent=st.first;
+ $('best').textContent=st.first?st.best:'--';$('avg').textContent=st.first?st.avg:'--';
+ $('snr').textContent=st.first?st.snr:'--';$('mh').textContent=st.first?st.minh:'--';
+ if(st.aimed!=null)$('dprob').textContent=TR('Share heard directly at this stop')+': '+st.dir+' / '+st.aimed+(st.aimed<10?' · '+TR('stay until 10 messages'):' = '+Math.round(100*st.dir/st.aimed)+'%');$('dmid').textContent=s.turn||midText(s.stops);$('dcnt').textContent=st.dir;$('dbest').textContent=st.dir?st.dirBest:'--';$('davg').textContent=st.dir?st.dirAvg:'--';
+ $('bdir').textContent=st.botDir;$('bdbest').textContent=st.botDir?st.botDirBest:'--';
+ const r=s.recent.find(x=>!x.bot);
+ const w=r?Math.max(0,Math.min(100,(r.rssi+130)/90*100)):0;$('barv').style.width=w+'%';
+ $('last').textContent=r?(TR('Last: ')+r.rssi+' dBm, '+r.snr+' dB, '+r.ago+TR(' s ago')):TR('No spam heard yet');
+ const rb=$('rec');rb.innerHTML='';
+ for(const x of s.recent){const tr=document.createElement('tr');
+  for(const v of [t(x.epoch),x.bot?'BOT':x.ch,x.len,x.rssi,x.snr,x.hops,x.first?(x.direct?TR('1st direct'):TR('1st relayed')):'#'+x.copies]){const td=document.createElement('td');td.textContent=v;tr.appendChild(td)}
+  rb.appendChild(tr)}
+ const sb=$('stops');sb.innerHTML='';
+ for(const x of s.stops.slice().reverse()){const tr=document.createElement('tr');
+  for(const v of [x.id,x.label,x.first,x.dir,x.midN?x.mid+' ('+x.midN+')':'--',x.dir?x.dirBest:'--',x.first?x.best:'--',x.first?x.minh:'--',x.bot,x.botDir,x.bot?x.botBest:'--']){const td=document.createElement('td');td.textContent=v;tr.appendChild(td)}
+  sb.appendChild(tr)}
+ const hb=$('hops');hb.innerHTML='';
+ for(const h of s.hops){const tr=document.createElement('tr');for(const v of [h.h,h.n,(s.hopN?Math.round(h.n*100/s.hopN):0)+'%',h.l]){const td=document.createElement('td');td.textContent=v;tr.appendChild(td)}hb.appendChild(tr)}
+ if(!s.hops.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.textContent=TR('No spam with a path heard since the board started');tr.appendChild(td);hb.appendChild(tr)}
+ $('fs').textContent=TR('Packets ')+s.pk+TR(' · CRC errors ')+s.crc+TR(' · storage ')+s.fs+TR('% (when the log is full the oldest half is dropped)')+(s.full?TR(' · FULL - download and clear!'):'')+(s.heap?TR(' · free memory ')+Math.round(s.heap/1024)+' kB, '+TR('lowest ')+Math.round(s.heapMin/1024)+' kB':'');
+ }catch(e){}
+}
+// ---- compass maths (pure functions) ----
+function cXY(P,lat0,lon0){const kx=111320*Math.cos(lat0*Math.PI/180),ky=110540;return P.map(p=>({x:(p.lo-lon0)*kx,y:(p.la-lat0)*ky,r:p.r}))}
+// several senders: direct readings within 500 m of each other (also through a chain) are one target;
+// the guide follows the target whose strongest reading is nearest to you (without GPS, the one heard last)
+function cTarget(P,cur){const n=P.length;if(!n)return{P:P,count:0,active:0};
+ const kx=111320*Math.cos(P[0].la*Math.PI/180),ky=110540,X=P.map(p=>(p.lo-P[0].lo)*kx),Y=P.map(p=>(p.la-P[0].la)*ky),g=P.map((p,i)=>i);
+ const root=i=>{while(g[i]!=i){g[i]=g[g[i]];i=g[i]}return i};
+ for(let i=1;i<n;i++)for(let j=0;j<i;j++){const dx=X[i]-X[j],dy=Y[i]-Y[j];if(dx*dx+dy*dy<=250000){const a=root(i),b=root(j);if(a!=b){if(a<b)g[b]=a;else g[a]=b}}}
+ let pick=-1,pd=0,pt=0,count=0,active=0;const cx=cur?(cur.lon-P[0].lo)*kx:0,cy=cur?(cur.lat-P[0].la)*ky:0;
+ for(let r=0;r<n;r++){if(root(r)!=r)continue;count++;let bi=r,last=P[r].t;
+  for(let i=r+1;i<n;i++)if(root(i)==r){if(P[i].r>=P[bi].r)bi=i;last=P[i].t}
+  let d=0,better;if(cur){d=(X[bi]-cx)**2+(Y[bi]-cy)**2;better=pick<0||d<pd}else better=pick<0||last>pt;
+  if(better){pick=r;pd=d;pt=last;active=count}}
+ return{P:P.filter((p,i)=>root(i)==pick),count:count,active:active}}
+function cSolve(P,cur){
+ if(P.length<1)return{n:0};
+ let lat0=0,lon0=0;for(const p of P){lat0+=p.la;lon0+=p.lo}lat0/=P.length;lon0/=P.length;
+ const Q=cXY(P,lat0,lon0);const n=Q.length;
+ let mx=0,my=0,mr=0;for(const q of Q){mx+=q.x;my+=q.y;mr+=q.r}mx/=n;my/=n;mr/=n;
+ let sxx=0,syy=0,sxy=0,sxr=0,syr=0,srr=0;
+ for(const q of Q){const dx=q.x-mx,dy=q.y-my,dr=q.r-mr;sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy;sxr+=dx*dr;syr+=dy*dr;srr+=dr*dr}
+ const spread=Math.sqrt((sxx+syy)/n);const det=sxx*syy-sxy*sxy;
+ const out={n,spread,lat0,lon0};
+ // strongest spot: smoothed RSSI at each point (neighbours within 60 m)
+ let best=null;for(const a of Q){let s=0,c=0;for(const b of Q){if(Math.hypot(a.x-b.x,a.y-b.y)<60){s+=b.r;c++}}const v=s/c;if(!best||v>best.v)best={x:a.x,y:a.y,v,c}}
+ out.best=best;
+ if(cur){const c=cXY([{la:cur.lat,lo:cur.lon,r:0}],lat0,lon0)[0];out.cur=c;const dx=best.x-c.x,dy=best.y-c.y;out.bestDist=Math.hypot(dx,dy);out.bestBrg=(Math.atan2(dx,dy)*180/Math.PI+360)%360}
+ // guide: rough direction from the middle of all readings towards the middle of the strong ones (3 readings or more)
+ let gu=null;if(n>=3&&spread>=40){let rm=-1e9;for(const q of Q)rm=Math.max(rm,q.r);let sw=0,wx=0,wy=0;for(const q of Q){const w=Math.pow(10,(q.r-rm)/10);sw+=w;wx+=w*q.x;wy+=w*q.y}
+  const dx=wx/sw-mx,dy=wy/sw-my,len=Math.hypot(dx,dy);if(len>=15)gu={x:dx/len,y:dy/len}}
+ const fin=()=>{let nx=best.x,ny=best.y,kind=1,step=0;if(gu){step=Math.min(400,Math.max(50,400-(best.v+110)*8.75));nx+=gu.x*step;ny+=gu.y*step;kind=2}
+  const kx=111320*Math.cos(lat0*Math.PI/180),ky=110540;out.next={lat:lat0+ny/ky,lon:lon0+nx/kx,kind,step,x:nx,y:ny};
+  if(out.cur){const dx=nx-out.cur.x,dy=ny-out.cur.y;out.next.dist=Math.hypot(dx,dy);out.next.brg=(Math.atan2(dx,dy)*180/Math.PI+360)%360}return out};
+ if(n<6||spread<40||det<=1e-6*Math.max(1,sxx*syy))return fin();
+ const b=(sxr*syy-syr*sxy)/det,c=(syr*sxx-sxr*sxy)/det; // dB per metre east / north
+ const ssr=b*sxr+c*syr;out.r2=srr>0?ssr/srr:0;
+ out.slope=Math.hypot(b,c)*100;out.brg=(Math.atan2(b,c)*180/Math.PI+360)%360;
+ // uncertainty of the direction, from the regression's standard errors
+ const s2=Math.max(0,srr-ssr)/Math.max(1,n-3);const g=Math.hypot(b,c);
+ const ux=b/g,uy=c/g; // variance of the gradient across its direction
+ const vPerp=s2*(uy*uy*syy+ux*ux*sxx+2*ux*uy*sxy)/det;
+ out.err=Math.min(90,Math.atan2(Math.sqrt(vPerp),g)*180/Math.PI*1.5);
+ out.q=out.err<=15&&n>=8?'good':out.err<=30?'fair':'weak';
+ if(out.q!='weak')gu={x:ux,y:uy}; // a trustworthy arrow replaces the rough direction
+ return fin();
+}
+// ---- guide: one instruction, voice, and a link to navigate to the point ----
+let gVo=false,gNx=null,gSayAt=0,gD={},gInit=false,gBest=-999;
+const DIRW=['north','north-east','east','south-east','south','south-west','west','north-west'];function dirWord(b){return TR(DIRW[Math.round(b/45)%8])}
+function say(t,now){if(!gVo||!window.speechSynthesis)return;try{const u=new SpeechSynthesisUtterance(t);u.lang=window.LG||'en';if(now)speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function gVoice(){gVo=$('gvo').checked;if(gVo)say(TR('Voice on'),1)}
+function gHit(r){const nb=r>gBest;if(nb)gBest=r;try{if(navigator.vibrate)navigator.vibrate(nb?[200,100,200]:150)}catch(e){}
+ say(TR('Direct signal, minus ')+Math.abs(r)+(nb?TR(', strongest so far'):''),1)}
+function gRound(d){return d<1000?Math.round(d/10)*10:Math.round(d/100)*100}
+function gDraw(o){const gd=$('gd');if(!gd)return;gd.style.display='';const nx=o.next,ln=$('gdl');
+ if(!nx){$('gdt').textContent=TR('No direct signal yet. Keep moving.');$('gdc').textContent='';ln.style.display='none';return}
+ const d=nx.dist,here=d!=null&&d<40;
+ $('gdt').textContent=(nx.kind==2?TR('Next point: '):TR('Go to the strongest spot: '))+(d==null?'':here?TR('here'):gRound(d)+' m '+dirName(nx.brg));
+ $('gdc').textContent=nx.lat.toFixed(5)+', '+nx.lon.toFixed(5)+' · '+TR('best ')+Math.round(o.best.v)+' dBm · '+o.n+TR(' direct')+(o.tc>1?' · '+o.ta+'/'+o.tc:'');
+ ln.href='https://www.google.com/maps/dir/?api=1&destination='+nx.lat.toFixed(6)+','+nx.lon.toFixed(6)+'&travelmode=driving';ln.style.display='';
+ if(d==null)return;
+ // speak when the point moves, and again when you have driven 200 m further away from it
+ const moved=!gNx||gNx.kind!=nx.kind||gDist(gNx,nx)>30,away=gNx&&d>gNx.d+200;
+ if((moved||away)&&Date.now()-gSayAt>15000){gNx={lat:nx.lat,lon:nx.lon,kind:nx.kind,d};gSayAt=Date.now();
+  if(!here)say((nx.kind==2?TR('Next point, '):TR('Go back to the strongest spot, '))+gRound(d)+TR(' metres, direction ')+dirWord(nx.brg))}
+ else if(gNx&&d<gNx.d)gNx.d=d;
+}
+function angDiff(a,b){let d=((a-b)%360+540)%360-180;return Math.abs(d)}
+function cSweep(S){
+ const sec=Array.from({length:8},()=>({s:0,c:0}));
+ for(const v of S){const i=Math.round(((v.h%360)+360)%360/45)%8;sec[i].s+=v.r;sec[i].c++}
+ const ok=sec.map((x,i)=>({i,c:x.c,a:x.c?x.s/x.c:null})).filter(x=>x.c);
+ if(S.length<5||ok.length<4)return{ok:false,n:S.length,sectors:ok.length};
+ let hi=ok[0],lo=ok[0];for(const x of ok){if(x.a>hi.a)hi=x;if(x.a<lo.a)lo=x}
+ const strong=hi.i*45,weakOpp=(lo.i*45+180)%360;
+ // average the two estimates on the circle
+ const rad=Math.PI/180,ex=Math.sin(strong*rad)+Math.sin(weakOpp*rad),ey=Math.cos(strong*rad)+Math.cos(weakOpp*rad);
+ const brg=(Math.atan2(ex,ey)/rad+360)%360;
+ return{ok:true,n:S.length,sectors:ok.length,brg,strong,weakOpp,agree:angDiff(strong,weakOpp)<=60,range:hi.a-lo.a};
+}
+const DIRS=['N','NE','E','SE','S','SW','W','NW'];function dirName(b){return DIRS[Math.round(b/45)%8]}
+// The middle value of the last direct messages, and the last stop before this one that has 3 or more.
+function midText(S){const a=S[S.length-1];if(!a||!a.midN)return '';
+ let t=TR('Middle value of this stop')+': '+a.mid+' dBm ('+a.midN+')'+(a.midN<5?' · '+TR('needs 5 direct messages, a step or two apart'):'');
+ let o=null;for(let i=S.length-2;i>=0&&!o;i--)if(S[i].midN>=3)o=S[i];
+ if(o){const n=Math.min(a.midN,o.midN),need=n>=8?8:n>=5?10:15,d=a.mid-o.mid;
+  t+=' · '+TR('stop')+' '+o.id+': '+o.mid+' dBm ('+o.midN+')'+(n<3?'':', '+(Math.abs(d)>=need?(d>0?'+':'−')+Math.abs(d)+' dB':TR('no clear difference')));}
+ return t}
+// ---- compass UI ----
+let cPos=null,cHdg=null,cLastSeq=-1,cPts=[],cSw=null,cOn=false,cLast=null,cCrs=null,cCrsT=0;
+try{cPts=JSON.parse(localStorage.getItem('pts')||'[]');for(const p of cPts)p.q=0}catch(e){cPts=[]}
+function cEnable(){
+ if(!window.isSecureContext||!navigator.geolocation){$('cst').textContent='GPS and compass are blocked on this page.';$('chelp').style.display='block';return}
+ navigator.geolocation.watchPosition(p=>{cPos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy,spd:p.coords.speed,t:Date.now()};
+   if(p.coords.heading!=null&&p.coords.speed>0.8){cCrs=p.coords.heading;cCrsT=Date.now()}
+   if(p.coords.heading!=null&&p.coords.speed>2&&!cOri)cHdg=p.coords.heading},
+  e=>{$('cst').textContent='GPS: '+e.message},{enableHighAccuracy:true,maximumAge:2000,timeout:20000});
+ const start=()=>{window.addEventListener('deviceorientationabsolute',cOnOri,true);window.addEventListener('deviceorientation',cOnOri,true)};
+ if(typeof DeviceOrientationEvent!=='undefined'&&DeviceOrientationEvent.requestPermission)DeviceOrientationEvent.requestPermission().then(start).catch(start);else start();
+ cOn=true;$('cen').textContent='GPS + compass on';
+}
+let cOri=false;
+function cOnOri(e){let h=null;if(e.webkitCompassHeading!=null)h=e.webkitCompassHeading;else if(e.absolute&&e.alpha!=null)h=360-e.alpha;if(h==null)return;
+ const so=(screen.orientation&&screen.orientation.angle)||0;cHdg=(h+so+360)%360;cOri=true}
+const AIMV={both:0,bot:1,spam:2};let cAimInit=false;
+function cAim(){const m=$('cmode').value;post('/api/aim',{v:m[0]=='L'?m.slice(1):AIMV[m]});cDraw()}
+function cAimFill(s){if(cAimInit||s.aim===undefined)return;cAimInit=true;const sel=$('cmode');
+ for(const l of String(s.lens||'').split(',')){const n=parseInt(l);if(n>=16){const o=document.createElement('option');o.value='L'+n;o.textContent=TR('Spam, length ')+n;sel.appendChild(o)}}
+ const want=s.aim>2?'L'+s.aim:s.aim==1?'bot':s.aim==2?'spam':'both';if([...sel.options].some(o=>o.value==want))sel.value=want}
+function cIngest(s){cAimFill(s);
+ for(const x of s.recent){const k=x.seq+':'+x.rssi;if(x.first&&x.direct&&!gD[k]){gD[k]=1;if(gInit)gHit(x.rssi);else if(x.rssi>gBest)gBest=x.rssi}}gInit=true;
+ // a reading becomes direct a few seconds after it was heard (confirmed by a repeater's copy), and stops being direct when its last hop turns out to be a repeater
+ for(const x of s.recent){if(!x.first)continue;for(let i=cPts.length-1;i>=0&&i>=cPts.length-60;i--){const p=cPts[i];if(p.q===x.seq){p.d=x.direct?1:0;p.h=x.lh||'';break}}}
+ if(s.und)for(const h of s.und.split(','))if(h)for(const p of cPts)if(p.d&&p.h===h)p.d=0;
+ let mx=0;for(const x of s.recent)mx=Math.max(mx,x.seq||0);
+ if(cLastSeq<0||mx<cLastSeq){cLastSeq=mx;for(const p of cPts)p.q=0;return} // first load or board restarted: don't re-use old readings
+ const fix=cPos&&Date.now()-cPos.t<10000&&cPos.acc<60?cPos:null;
+ for(const x of s.recent.slice().reverse()){if(x.seq<=cLastSeq)continue;
+  if(!x.first)continue;
+  if(cSw&&cHdg!=null&&x.direct)cSw.push({h:cHdg,r:x.rssi,b:x.bot?1:0});
+  if(fix){cPts.push({la:fix.lat,lo:fix.lon,r:x.rssi,d:x.direct?1:0,b:x.bot?1:0,t:Date.now(),q:x.seq,l:x.len,h:x.lh||''});
+   post('/api/pos',{seq:x.seq,lat:fix.lat.toFixed(6),lon:fix.lon.toFixed(6),acc:Math.round(fix.acc),hdg:cHdg==null?'':Math.round(cHdg),rssi:x.rssi})}}
+ cLastSeq=mx;
+ if(cPts.length>800)cPts=cPts.slice(-800);try{localStorage.setItem('pts',JSON.stringify(cPts))}catch(e){}
+}
+function cSel(){const m=$('cmode').value,now=Date.now(),win=+$('cwin').value*60000;
+ let P=cPts.filter(p=>now-p.t<win&&(m=='both'||(m[0]=='L'?(!p.b&&p.l==+m.slice(1)):(m=='bot')==(p.b==1))));cAll=P.length;return P.filter(p=>p.d)}
+let cAll=0;
+function cDraw(){
+ if(!cOn&&!cPts.length)return;
+ const TG=cTarget(cSel(),cPos),P=TG.P,o=cSolve(P,cPos),hd=cHdg;o.tc=TG.count;o.ta=TG.active;cLast=o;
+ const fixTxt=cPos?('GPS ±'+Math.round(cPos.acc)+' m'):TR('no GPS fix yet');
+ $('cst').textContent=fixTxt+' · '+(hd==null?TR('no compass (map is north-up)'):TR('heading ')+Math.round(hd)+'°')+' · '+P.length+'/'+cAll+TR(' readings');
+ const rot=v=>hd==null?v:v-hd;
+ const arr=$('carr'),wedge=$('cwedge'),bst=$('cbest');
+ if(o.brg!=null){arr.setAttribute('transform','rotate('+rot(o.brg)+')');arr.style.display='';
+  arr.setAttribute('fill',o.q=='good'?'#3c3':o.q=='fair'?'#e8710a':'#777');
+  const e=Math.max(5,o.err||45),r=50,a1=(rot(o.brg)-e-90)*Math.PI/180,a2=(rot(o.brg)+e-90)*Math.PI/180;
+  wedge.setAttribute('d','M0,0 L'+(r*Math.cos(a1)).toFixed(1)+','+(r*Math.sin(a1)).toFixed(1)+' A'+r+','+r+' 0 '+(2*e>180?1:0)+' 1 '+(r*Math.cos(a2)).toFixed(1)+','+(r*Math.sin(a2)).toFixed(1)+' Z');wedge.style.display='';
+  $('cdir').textContent=Math.round(o.brg)+'° '+dirName(o.brg)+(o.q=='weak'?TR(' (weak)'):'');
+ }else{arr.style.display='none';wedge.style.display='none';$('cdir').textContent='--'}
+ $('cnorth').setAttribute('transform','rotate('+rot(0)+')');
+ if(o.bestBrg!=null&&o.bestDist>25){bst.style.display='';bst.setAttribute('transform','rotate('+rot(o.bestBrg)+')')}else bst.style.display='none';
+ let t='';
+ if(o.n<6)t=TR('Collecting: ')+o.n+TR(' of 6 direct readings with a GPS fix. Keep moving.')+(o.n==0&&cAll>0?TR(' Only relayed copies so far: they point at repeaters, so there is no arrow.'):'');
+ else if(o.brg==null)t=TR('Spread out more: readings cover only ')+Math.round(o.spread||0)+TR(' m. Move 100–300 m in different directions.');
+ else t=TR('Signal rises about ')+o.slope.toFixed(1)+TR(' dB per 100 m towards ')+Math.round(o.brg)+'° ('+dirName(o.brg)+'), ±'+Math.round(o.err)+'°. '+(o.q=='good'?'Reliable.':o.q=='fair'?TR('Rough, keep sampling.'):TR('Too noisy to trust yet: move around more, or use the strongest spot.'));
+ if(o.best&&o.bestDist!=null)t+=TR(' Strongest spot so far (')+Math.round(o.best.v)+TR(' dBm) is ')+(o.bestDist<25?TR('here'):Math.round(o.bestDist)+TR(' m away at ')+Math.round(o.bestBrg)+'° ('+dirName(o.bestBrg)+')')+'.';
+ $('cinfo').textContent=t;gDraw(o);
+ // map
+ const cv=$('cmap'),g=cv.getContext('2d'),W=cv.width;g.fillStyle='#000';g.fillRect(0,0,W,W);
+ if(P.length&&o.lat0!=null){const Q=cXY(P,o.lat0,o.lon0),C=o.cur;let m=50;for(const q of Q)m=Math.max(m,Math.abs(q.x),Math.abs(q.y));if(C)m=Math.max(m,Math.abs(C.x),Math.abs(C.y));
+  const sc=(W/2-14)/m,X=x=>W/2+x*sc,Y=y=>W/2-y*sc;let lo=1e9,hi=-1e9;for(const q of Q){lo=Math.min(lo,q.r);hi=Math.max(hi,q.r)}
+  for(const q of Q){const f=hi>lo?(q.r-lo)/(hi-lo):1;g.fillStyle='hsl('+(240-240*f)+',90%,55%)';g.beginPath();g.arc(X(q.x),Y(q.y),5,0,7);g.fill()}
+  if(o.brg!=null){g.strokeStyle='#fff';g.lineWidth=2;const a=o.brg*Math.PI/180;g.beginPath();g.moveTo(W/2,W/2);g.lineTo(W/2+Math.sin(a)*W*0.4,W/2-Math.cos(a)*W*0.4);g.stroke()}
+  if(C){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(X(C.x),Y(C.y),7,0,7);g.stroke()}
+  if(o.next){g.strokeStyle='#3c3';g.lineWidth=2;g.strokeRect(X(o.next.x)-6,Y(o.next.y)-6,12,12)}
+  g.fillStyle='#999';g.font='11px sans-serif';g.fillText('N↑  '+Math.round(m*2)+' m across  ·  red = strong, blue = weak  ·  ○ you',6,W-6)}
+}
+function cSweepY(S){
+ const N=12,sec=Array.from({length:N},()=>({s:0,c:0}));
+ for(const v of S){const i=Math.round(((v.h%360)+360)%360/30)%N;sec[i].s+=v.r;sec[i].c++}
+ const A=sec.map(x=>x.c?x.s/x.c:null),ok=A.map((a,i)=>({i,a})).filter(x=>x.a!=null);
+ if(S.length<6||ok.length<5)return{ok:false,n:S.length,sectors:ok.length};
+ let hi=ok[0],lo=ok[0];for(const x of ok){if(x.a>hi.a)hi=x;if(x.a<lo.a)lo=x}
+ // peak direction: the strongest 30-degree sector and its two neighbours, weighted by power
+ let ex=0,ey=0;for(const d of [-1,0,1]){const i=(hi.i+d+N)%N;if(A[i]==null)continue;const w=Math.pow(10,(A[i]-hi.a)/10),r=i*30*Math.PI/180;ex+=w*Math.sin(r);ey+=w*Math.cos(r)}
+ const op=A[(hi.i+6)%N];
+ return{ok:true,n:S.length,sectors:ok.length,brg:(Math.atan2(ex,ey)*180/Math.PI+360)%360,strong:hi.i*30,range:hi.a-lo.a,fb:op==null?null:hi.a-op};
+}
+function ygSave(){localStorage.setItem('yg',$('yg').checked?'1':'0')}
+function cSweepBtn(){
+ const yg=$('yg').checked;
+ if(!cSw){if(cHdg==null){$('swi').textContent=TR('No compass reading yet. Turn on GPS + compass first (and wave the phone in a figure 8).');return}
+  cSw=[];$('swb').textContent=yg?TR('Finish Yagi sweep'):TR('Finish turn test');
+  if(yg){$('swi').textContent=TR('Yagi sweep: hold the phone so its top points the same way as the antenna, at least 30 cm from it. Point, wait for two new readings, then turn about 30°. Go all the way round.');return}
+  $('swi').textContent=TR('Hold the board flat against your chest, antenna up, phone in front of you. Turn a little (about 45°) after each new reading, until you have gone round once (4–6 min).');return}
+ if(yg){const y=cSweepY(cSw);cSw=null;$('swb').textContent=TR('Start turn test');
+  $('swi').textContent=y.ok?(TR('Yagi sweep: strongest towards ')+Math.round(y.brg)+'° ('+dirName(y.brg)+'), '+y.range.toFixed(0)+TR(' dB above the weakest direction')+(y.fb==null?'':', '+y.fb.toFixed(0)+TR(' dB above the opposite side'))+'. '+(y.range<6?TR('That is a small difference, so reflections are strong here: try again from another spot.'):TR('From ')+y.n+TR(' readings in ')+y.sectors+TR(' of 12 directions.'))):
+   (TR('Not enough readings (')+y.n+TR(' readings in ')+y.sectors+TR(' directions). Stay longer in each direction and go all the way round.'));return}
+ const o=cSweep(cSw);cSw=null;$('swb').textContent=TR('Start turn test');
+ $('swi').textContent=o.ok?(TR('Turn test: transmitter most likely towards ')+Math.round(o.brg)+'° ('+dirName(o.brg)+TR('). Strongest facing ')+o.strong+TR('°, weakest with your back to ')+o.weakOpp+TR('°, difference ')+o.range.toFixed(0)+' dB'+(o.agree?TR('. Both agree.'):TR('. They disagree, so reflections are strong here: repeat it a bit further on.'))):
+  (TR('Not enough readings (')+o.n+TR(' readings in ')+o.sectors+TR(' directions). Turn more slowly and try again.'));
+}
+function cClear(){if(!confirm(TR('Delete the GPS readings stored on this phone?')))return;cPts=[];localStorage.removeItem('pts');cDraw()}
+// ---- downloads, settings file, firmware update, automatic stops ----
+let ST={};function fbase(){return 'mst_'+(ST.board||'V3')+(ST.id?'-'+ST.id:'')+'_'}function ulabel(){return (ST.board||'V3')+(ST.id?'-'+ST.id:'')+' '+(ST.band||'')}
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();a.remove()}
+function ptsKml(){
+ if(!cPts.length){alert(TR('No GPS readings stored on this phone yet'));return}
+ let lo=1e9,hi=-1e9;for(const p of cPts){lo=Math.min(lo,p.r);hi=Math.max(hi,p.r)}
+ const col=['ffff0000','ffffaa00','ff00ffff','ff00aaff','ff0000ff'];
+ let k='<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>MeshSpamTracker readings '+ulabel()+'</name>';
+ col.forEach((c,i)=>{k+='<Style id="s'+i+'"><IconStyle><color>'+c+'</color><scale>0.7</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/shaded_dot.png</href></Icon></IconStyle><LabelStyle><scale>0.6</scale></LabelStyle></Style>'});
+ for(const p of cPts){const i=hi>lo?Math.min(4,Math.floor((p.r-lo)/(hi-lo)*5)):4;
+  k+='<Placemark><name>'+p.r+'</name><description>'+(p.b?'bot':'spam')+(p.d?', direct':', relayed')+', '+new Date(p.t).toISOString()+'</description><styleUrl>#s'+i+'</styleUrl><Point><coordinates>'+p.lo+','+p.la+',0</coordinates></Point></Placemark>'}
+ dl(fbase()+'readings_'+(ST.band||'')+'.kml',k+'</Document></kml>','application/vnd.google-earth.kml+xml');
+}
+function ptsGpx(){
+ if(!cPts.length){alert(TR('No GPS readings stored on this phone yet'));return}
+ let g='<?xml version="1.0" encoding="UTF-8"?><gpx version="1.1" creator="MeshSpamTracker" xmlns="http://www.topografix.com/GPX/1/1"><metadata><name>MeshSpamTracker readings '+ulabel()+'</name></metadata>';
+ for(const p of cPts)g+='<wpt lat="'+p.la+'" lon="'+p.lo+'"><time>'+new Date(p.t).toISOString()+'</time><name>'+p.r+'</name><desc>'+(p.b?'bot':'spam')+(p.d?', direct':', relayed')+', '+p.r+' dBm</desc></wpt>';
+ g+='<trk><name>Path of the readings</name><trkseg>';
+ for(const p of cPts)g+='<trkpt lat="'+p.la+'" lon="'+p.lo+'"><time>'+new Date(p.t).toISOString()+'</time></trkpt>';
+ dl(fbase()+'readings_'+(ST.band||'')+'.gpx',g+'</trkseg></trk></gpx>','application/gpx+xml');
+}
+const SKEYS={fq:'freq',bw:'bw',sf:'sf',cr:'cr',ch:'chans',ln:'lens',hs:'hashSize',bt:'botNames',kw:'keywords',ig:'ignore'};
+function expS(){const o={app:'MeshSpamTracker',v:1};for(const k in SKEYS)o[SKEYS[k]]=$(k).value;dl(fbase()+'settings.json',JSON.stringify(o,null,1),'application/json')}
+function impS(el){const f=el.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{try{const o=JSON.parse(r.result);if(o.app!='MeshSpamTracker')throw 0;for(const k in SKEYS)if(o[SKEYS[k]]!=null)$(k).value=String(o[SKEYS[k]]);matchPre();alert(TR('Settings loaded into the form. Check them, then press Save & restart.'))}catch(e){alert(TR('This is not a MeshSpamTracker settings file'))}el.value=''};
+ r.readAsText(f)}
+async function fwUp(){const f=$('fwf').files[0];if(!f){alert(TR('Choose the -update.bin file first'));return}
+ if(!confirm(TR('Install ')+f.name+TR(' and restart?')))return;
+ $('fwi').textContent=TR('Uploading, keep this page open...');const fd=new FormData();fd.append('fw',f,f.name);
+ try{const r=await bFetch('/update',{method:'POST',body:fd});const tx=await r.text();$('fwi').textContent=r.ok?TR('Installed. Restarting...'):TR('Failed: ')+tx;if(r.ok)setTimeout(()=>location.reload(),9000)}
+ catch(e){$('fwi').textContent=TR('Upload failed: ')+e}}
+async function pDone(){await post('/api/portal',{});$('pban').style.display='none'}
+let auA=null;
+function auSave(){localStorage.setItem('au',$('au').checked?'1':'0');localStorage.setItem('aud',$('aud').value);auA=null;if($('au').checked&&!cOn)cEnable()}
+function gDist(a,b){const k=Math.PI/180,x=(b.lon-a.lon)*k*Math.cos((a.lat+b.lat)/2*k),y=(b.lat-a.lat)*k;return Math.hypot(x,y)*6371000}
+async function auTick(){
+ if(!bOn){$('aui').textContent='';return}
+ if(!$('au').checked){$('aui').textContent='';return}
+ if(!cOn){$('aui').textContent=TR('needs GPS: see the compass card');return}
+ const fix=cPos&&Date.now()-cPos.t<10000&&cPos.acc<40?cPos:null;
+ if(!fix){$('aui').textContent=TR('waiting for a good GPS fix');return}
+ if(!auA){auA={lat:fix.lat,lon:fix.lon};return}
+ const d=gDist(auA,fix);$('aui').textContent=Math.round(d)+TR(' m since the last stop');
+ if(d>=+$('aud').value){auA={lat:fix.lat,lon:fix.lon};await post('/api/stop',{label:'auto',t:Date.now(),lat:fix.lat.toFixed(6),lon:fix.lon.toFixed(6)})}
+}
+// ---- feed for the board's own screens, and pocket mode ----
+function navTick(){
+ if(!cOn||!bOn)return;
+ const o=cLast||{},fx=cPos&&Date.now()-cPos.t<10000?cPos:null,b={fix:fx?1:0,n:o.n||0,au:$('au').checked?1:0};
+ if(fx){b.acc=Math.round(fx.acc);b.lat=fx.lat.toFixed(6);b.lon=fx.lon.toFixed(6);if(fx.spd!=null)b.spd=Math.round(fx.spd*3.6)}
+ if(cCrs!=null&&Date.now()-cCrsT<6000)b.crs=Math.round(cCrs)%360;
+ if(o.brg!=null){b.brg=Math.round(o.brg)%360;b.err=Math.round(o.err);b.q=o.q=='good'?3:o.q=='fair'?2:1}
+ if(o.best&&o.bestDist!=null){b.bdist=Math.round(o.bestDist);b.bbrg=Math.round(o.bestBrg)%360;b.brssi=Math.round(o.best.v)}
+ if(auA&&fx&&$('au').checked)b.dstop=Math.round(gDist(auA,fx));
+ b.tc=o.tc||0;b.ta=o.ta||0;if(o.next){b.nk=o.next.kind;b.nlat=o.next.lat.toFixed(6);b.nlon=o.next.lon.toFixed(6);if(o.next.dist!=null){b.ndist=Math.round(o.next.dist);b.nbrg=Math.round(o.next.brg)%360}}
+ post('/api/nav',b).catch(()=>{});
+}
+let wl=null,pk=false,pkT=null;
+async function wlOn(){try{wl=navigator.wakeLock?await navigator.wakeLock.request('screen'):null}catch(e){wl=null}}
+document.addEventListener('visibilitychange',()=>{if(pk&&document.visibilityState=='visible')wlOn()});
+async function pkOn(){
+ if(!cOn)cEnable();
+ if(!cOn){alert('GPS is blocked on this page. See the one-time Chrome setup in the compass card.');return}
+ pk=true;await wlOn();$('pko').style.display='flex';
+ $('pkm').textContent=wl?'The screen stays on. Put the phone in your pocket.':'This phone did not allow keeping the screen on. Set the screen timeout to the longest value in the phone settings.';
+ try{await document.documentElement.requestFullscreen()}catch(e){}
+}
+function pkOff(){pk=false;$('pko').style.display='none';try{if(wl)wl.release()}catch(e){}wl=null;try{if(document.fullscreenElement)document.exitFullscreen()}catch(e){}}
+(function(){$('au').checked=localStorage.getItem('au')=='1';const d=localStorage.getItem('aud');if(d)$('aud').value=d;$('yg').checked=localStorage.getItem('yg')=='1';
+ if($('au').checked&&window.isSecureContext&&navigator.geolocation)cEnable()})();
+
+setInterval(()=>{if(bOn)load()},2000);setInterval(cDraw,500);setInterval(auTick,2000);setInterval(navTick,2000);
+</script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body></html>
