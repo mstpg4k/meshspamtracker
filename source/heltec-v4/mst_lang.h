@@ -18,7 +18,7 @@ static uint8_t langOf(const char* code) {
 static const char* const MST_TEXT[][MST_LANGS] = {
   {"starting...", "a arrancar...", "arrancando...", "d\351marrage...", "startet...", "avvio...", "uruchamianie..."},  // a arrancar... | arrancando... | démarrage... | startet... | avvio... | uruchamianie...
   {"waiting for spam...", "\340 espera de spam...", "esperando spam...", "attente de spam...", "warte auf Spam...", "attendo spam...", "czekam na spam..."},  // à espera de spam... | esperando spam... | attente de spam... | warte auf Spam... | attendo spam... | czekam na spam...
-  {"DIRECT %s %lus", "DIRETO %s %lus", "DIRECTO %s %lus", "DIRECT %s %lus", "DIREKT %s %lus", "DIRETTO %s %lus", "BEZP. %s %lus"},  // DIRETO %s %lus | DIRECTO %s %lus | DIRECT %s %lus | DIREKT %s %lus | DIRETTO %s %lus | BEZP. %s %lus
+  {"DIRECT %s %lus", "%s DIRETO %lus", "%s DIRECTO %lus", "%s DIRECT %lus", "%s DIREKT %lus", "%s DIRETTO %lus", "%s BEZP. %lus"},  // %s DIRETO %lus | %s DIRECTO %lus | %s DIRECT %lus | %s DIREKT %lus | %s DIRETTO %lus | %s BEZP. %lus
   {"relayed h%u %lus", "via rep h%u %lus", "via rep h%u %lus", "via r\351p h%u %lus", "via Rep h%u %lus", "via rip h%u %lus", "przekaz h%u %lus"},  // via rep h%u %lus | via rep h%u %lus | via rép h%u %lus | via Rep h%u %lus | via rip h%u %lus | przekaz h%u %lus
   {"S%d best before %d", "S%d antes m\341x %d", "S%d antes m\341x %d", "S%d max avant %d", "S%d bisher max %d", "S%d prima max %d", "S%d dot\200d max %d"},  // S%d antes máx %d | S%d antes máx %d | S%d max avant %d | S%d bisher max %d | S%d prima max %d | S%d dotąd max %d
   {"S%d mid %d n%d/%d", "S%d med %d n%d/%d", "S%d med %d n%d/%d", "S%d m\351d %d n%d/%d", "S%d Med %d n%d/%d", "S%d med %d n%d/%d", "S%d med %d n%d/%d"},  // S%d med %d n%d/%d | S%d med %d n%d/%d | S%d méd %d n%d/%d | S%d Med %d n%d/%d | S%d med %d n%d/%d | S%d med %d n%d/%d
@@ -39,7 +39,7 @@ static const char* const MST_TEXT[][MST_LANGS] = {
   {"spread", "alargue", "ampl\355a", "\351largir", "weiter", "allarga", "poszerz"},  // alargue | amplía | élargir | weiter | allarga | poszerz
   {"out more", "a zona", "la zona", "la zone", "verteilen", "la zona", "obszar"},  // a zona | la zona | la zone | verteilen | la zona | obszar
   {"relayed", "retransm.", "retransm.", "relay\351", "Repeater", "ritrasm.", "przekaz."},  // retransm. | retransm. | relayé | Repeater | ritrasm. | przekaz.
-  {"only:", "apenas:", "solo:", "seulement", "nur:", "soltanto", "tylko:"},  // apenas: | solo: | seulement | nur: | soltanto | tylko:
+  {"only:", "apenas:", "solo:", "seulement", "allein:", "soltanto", "tylko:"},  // apenas: | solo: | seulement | allein: | soltanto | tylko:
   {"no arrow", "sem seta", "0 flechas", "0 fl\350che", "0 Pfeile", "0 frecce", "bez strz."},  // sem seta | 0 flechas | 0 flèche | 0 Pfeile | 0 frecce | bez strz.
   {"keep on", "continue", "sigue", "continuez", "weiter", "continua", "dalej"},  // continue | sigue | continuez | weiter | continua | dalej
   {"best %d", "m\341x %d", "m\341x %d", "max %d", "max %d", "max %d", "max %d"},  // máx %d | máx %d | max %d | max %d | max %d | max %d
