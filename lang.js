@@ -21,6 +21,13 @@ function snap(){
   var m=document.querySelector('meta[name=description]');if(m)EN.desc=m.getAttribute('content');
   var a=document.querySelector('img[data-alt]');if(a)EN.alt=a.getAttribute('alt');
 }
+// home page: the demo video in the reader's language (img/meshspamtracker-demo-<code>.mp4, English without code)
+function demo(code){
+  var v=document.getElementById('demo'),a=document.getElementById('demodl');if(!v)return;
+  var f='meshspamtracker-demo'+(code==='en'?'':'-'+code)+'.mp4',u=base+'img/'+f+'?v=2';
+  if(v.src!==u){v.poster=base+'img/demo-poster-'+code+'.jpg';v.src=u}
+  if(a){a.href=u;a.setAttribute('download',f)}
+}
 function apply(d,code){
   document.querySelectorAll('[data-t]').forEach(function(e){var k=e.getAttribute('data-t');if(d[k]!=null)e.innerHTML=d[k]});
   if(d['title_'+page])document.title=d['title_'+page];
@@ -28,6 +35,7 @@ function apply(d,code){
   var a=document.querySelector('img[data-alt]');if(a&&d.alt)a.setAttribute('alt',d.alt);
   document.documentElement.lang=code;
   var s=document.getElementById('langsel');if(s)s.value=code;
+  demo(code);
 }
 function set(code,keep){
   snap();
