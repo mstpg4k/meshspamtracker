@@ -24,7 +24,7 @@ function snap(){
 // home page: the demo video in the reader's language (img/meshspamtracker-demo-<code>.mp4, English without code)
 function demo(code){
   var v=document.getElementById('demo'),a=document.getElementById('demodl');if(!v)return;
-  var f='meshspamtracker-demo'+(code==='en'?'':'-'+code)+'.mp4',u=base+'img/'+f+'?v=3';
+  var f='meshspamtracker-demo'+(code==='en'?'':'-'+code)+'.mp4',u=base+'img/'+f+'?v=4';
   if(v.src!==u){v.poster=base+'img/demo-poster-'+code+'.jpg';v.src=u}
   if(a){a.href=u;a.setAttribute('download',f)}
 }
@@ -41,7 +41,7 @@ function set(code,keep){
   snap();
   if(keep){try{localStorage.setItem('mst_lang',code)}catch(e){}}
   if(code==='en'){apply(EN,'en');return}
-  fetch(base+'lang/'+code+'.json?v=53').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){apply(d,code)}).catch(function(){apply(EN,'en')});
+  fetch(base+'lang/'+code+'.json?v=54').then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){apply(d,code)}).catch(function(){apply(EN,'en')});
 }
 function init(){
   var nav=document.querySelector('header.top nav');
