@@ -17,7 +17,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 .warn{background:#3a2a00;border-color:#a70}
 @media(max-width:560px){.row{grid-template-columns:1fr 1fr}}
 </style></head><body>
-<div class="tnav"><a class="tb" href="../">MeshSpamTracker</a><a data-t="349838" href="../#install">Install</a><a data-t="6602bb" href="../guide.html">Guide</a><a href="../t114/">T114</a><a href="../l1/">L1</a><a data-t="mpnav" href="../map/">Map</a><a data-t="c20c35" href="../#downloads">Downloads</a><select aria-label="Language" id="langsel" style="width:auto;margin-left:auto;padding:4px 6px;font-size:13px"></select></div><h1><img alt="" height="24" src="../logo.svg" style="vertical-align:-4px;margin-right:8px" width="24"/><span data-t="s3a70d">MeshSpamTracker T114 setup</span></h1>
+<div class="tnav"><a class="tb" href="../">MeshSpamTracker</a><a data-t="349838" href="../#install">Install</a><a data-t="6602bb" href="../guide.html">Guide</a><a href="../v3/">V3</a><a href="../v4/">V4</a><a href="../t114/">T114</a><a href="../l1/">L1</a><a data-t="mpnav" href="../map/">Map</a><a data-t="c20c35" href="../#downloads">Downloads</a><select aria-label="Language" id="langsel" style="width:auto;margin-left:auto;padding:4px 6px;font-size:13px"></select></div><h1><img alt="" height="24" src="../logo.svg" style="vertical-align:-4px;margin-right:8px" width="24"/><span data-t="s3a70d">MeshSpamTracker T114 setup</span></h1>
 <div class="hint" data-t="sd6a41"><b>USB (computer):</b> connect the Heltec T114 with a USB data cable, press "Connect by USB" and pick the port named "MeshSpamTracker T114". Chrome or Edge on a computer.<br/>
 <b>Bluetooth (Android phone or computer):</b> press "Connect by Bluetooth" here and pick the device named T114-XXXX. With firmware 2.8.3 or newer, Bluetooth is on from power-up. If it is off (older firmware, or switched off in the settings below), press the board's button until the BLUETOOTH screen shows and hold the button 1 second.</div>
 <div class="hint" data-t="pair" style="margin-top:6px"><b>Pairing code (T114 and L1):</b> the first time you connect by Bluetooth, the board shows six digits. Type them on the phone or computer. After that it connects without a code. If it does not connect after an update, forget the board once in the phone's Bluetooth settings. To make the board forget all paired phones, hold the button for 8 seconds on its BLUETOOTH screen. If Bluetooth is off afterwards, hold it for 1 second to switch it on. The code needs firmware 3.6.2 or newer.</div>
@@ -87,7 +87,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="hint" data-t="adv" style="margin:14px 0;color:#e7eaf0">Report your findings only to your national radio regulator, or to the police if you believe a crime is involved. Do not publish or share a suspected person's name, address or location, and do not confront anyone. Results are an estimate, not proof.</div>
 <div class="hint" data-t="gcnote" style="text-align:center;opacity:.6">This site counts visits and downloads without cookies and without storing personal data.</div>
 <div class="hint" style="text-align:center"><a href="../privacy.html" data-t="prvl" style="color:#8ab4ff">Privacy and licences</a></div>
-<div class="hint" style="text-align:center;opacity:.6">page build 29 Dec 23:50</div>
+<div class="hint" style="text-align:center;opacity:.6">page build 31 Dec 11:00</div>
 <div id="dlp" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#2563eb;color:#fff;padding:12px 16px;font-weight:600;text-align:center"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -391,7 +391,7 @@ function langApply(code){
 function langSet(code,keep){
  if(keep){try{localStorage.setItem('mst_lang',code)}catch(e){}}
  if(code=='en'){TR={};langApply('en');return}
- fetch('../lang/t114-'+code+'.json?v=24').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
+ fetch('../lang/t114-'+code+'.json?v=25').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
 (function(){const s=$('langsel');for(const c in LNAMES){const o=document.createElement('option');o.value=c;o.textContent=LNAMES[c];s.appendChild(o)}
  s.onchange=()=>langSet(s.value,true);let c='en';const q=/[?&]lang=([a-z]{2})/.exec(location.search);let sv=null;try{sv=localStorage.getItem('mst_lang')}catch(e){}
  if(q&&LNAMES[q[1]])c=q[1];else if(sv&&LNAMES[sv])c=sv;else for(const l of (navigator.languages||[navigator.language||'en'])){const x=String(l).slice(0,2).toLowerCase();if(LNAMES[x]){c=x;break}}

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html data-page="f" lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
 <title>Install from the browser · MeshSpamTracker</title>
-<link href="../logo.svg" rel="icon" type="image/svg+xml"/><link href="../logo-192.png" rel="apple-touch-icon"/><link href="../style.css?v=3" rel="stylesheet"/></head><body>
+<link href="../logo.svg" rel="icon" type="image/svg+xml"/><link href="../logo-192.png" rel="apple-touch-icon"/><link href="../style.css?v=4" rel="stylesheet"/></head><body>
 <header class="top"><div class="wrap"><a class="brand" href="../"><img alt="" height="26" src="../logo.svg" style="vertical-align:-6px;margin-right:8px" width="26"/>Mesh<span>Spam</span>Tracker</a><nav><a data-t="349838" href="../#install">Install</a><a data-t="6602bb" href="../guide.html">Guide</a><a href="../v3/">V3</a><a href="../v4/">V4</a><a href="../t114/">T114</a><a href="../l1/">L1</a><a data-t="mpnav" href="../map/">Map</a><a data-t="c20c35" href="../#downloads">Downloads</a></nav></div></header><div class="wrap"><section class="hero" style="padding-bottom:6px"><h1 data-t="flh">Install from the browser</h1><p data-t="flp" style="max-width:none">For the Heltec T114. The page sends the firmware to the board over the USB cable, so there is no file to copy. It needs Chrome or Edge on a computer; phones cannot do this.</p></section>
 <div class="note" id="nosup" style="display:none" data-t="flno">This browser cannot talk to USB boards. Use Chrome or Edge on a computer, or install with the .uf2 file from the downloads.</div>
 <p><label><span data-t="flb">Board:</span> <select id="bd" style="font-size:16px;padding:6px"><option value="t114">Heltec T114</option></select></label></p>
@@ -13,7 +13,7 @@
 <p><button class="btn" id="b2" data-t="fl3b">Install firmware</button> <span id="ver" style="color:var(--dim)"></span></p>
 <div style="height:14px;background:#2a2a2a;border-radius:7px;overflow:hidden;max-width:520px"><div id="bar" style="height:100%;width:0;background:#3c6"></div></div>
 <p id="st" style="font-size:16px;min-height:1.4em"></p></div>
-<p data-t="flaf">Afterwards, open the board's page to set it up: <a href="../t114/">T114 page</a> or <a href="../l1/">L1 page</a>. Your settings, stops and log stay on the board when you update.</p>
+<p data-t="flaf">Afterwards, open the board's page to set it up: <a href="../t114/">T114 page</a>. Your settings, stops and log stay on the board when you update.</p>
 <div class="note" data-t="flfail">If the installation stops halfway, nothing is broken: the board stays in update mode. Run step 3 again, or copy the .uf2 file from the downloads onto the USB drive the board shows.</div>
 <div hidden><span id="t_flpick" data-t="flpick">No board was chosen.</span><span id="t_fltouch" data-t="fltouch">Update mode requested. Wait three seconds, then go to step 3.</span><span id="t_flget" data-t="flget">Downloading the firmware...</span><span id="t_flsend" data-t="flsend">Installing: {0}%</span><span id="t_flfin" data-t="flfin">Finishing, do not unplug...</span><span id="t_fldone" data-t="fldone">Done. The board restarts by itself with firmware {0}.</span><span id="t_flnoans" data-t="flnoans">The board did not answer, so it is probably not in update mode. Press its reset button twice quickly and run step 3 again.</span><span id="t_flerr" data-t="flerr">It did not work: {0}</span><span id="t_flbusy" data-t="flbusy">The board is in use by another program or tab. Close it and try again.</span><span id="t_flwrong" data-t="flwrong">The board you picked is not the one selected above. Nothing was sent to it.</span></div>
 <script src="dfu.js?v=1"></script>
@@ -45,6 +45,6 @@ $('b2').onclick=async()=>{if(busy)return;const p=await pick();if(!p)return;busy=
  busy=false};
 </script>
 <footer><div class="wrap" data-t="6149d7">MeshSpamTracker is an independent community tool. It is not affiliated with the MeshCore project, Heltec or Seeed Studio; their names only say what it works with. On LoRa it only receives. Use it within the radio and privacy rules of your country.</div><div class="wrap" style="margin-top:6px"><span data-t="lic">Open source under the MIT licence.</span> <a href="https://github.com/mstpg4k/meshspamtracker">GitHub</a> · <a href="../privacy.html" data-t="prvl">Privacy and licences</a></div><div class="wrap" data-t="gcnote" style="margin-top:6px">This site counts visits and downloads without cookies and without storing personal data.</div></footer>
-<script src="../lang.js?v=49"></script>
+<script src="../lang.js?v=50"></script>
 <script src="../stats.js?v=2"></script><script data-goatcounter="https://mstpg4k.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body></html>

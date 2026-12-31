@@ -25,6 +25,7 @@ This tool exists to locate spam, flooding and bot traffic that damages a shared 
 | `map/`, `screens/` | Map of downloaded logs, and what the screens mean |
 | `t114/`, `l1/` | Setup, download and live-map pages for the T114 and the Wio Tracker L1 (Web Serial and Web Bluetooth) |
 | `v3/`, `v4/` | Pages of the Heltec V3 and V4 over Web Bluetooth |
+| `flash/` | Installs the T114 firmware from the browser |
 | `firmware/` | Ready-to-flash files |
 | `install/` | ESP Web Tools 10.5.2 (Apache-2.0), used by the browser installer for the Heltec V3 and V4 |
 | `source/` | Firmware source code |
@@ -37,6 +38,6 @@ One board is enough to start. New versions come from what we learn in the field,
 
 ## Licence
 
-MIT, see `LICENSE`. Third-party parts keep their own licences: ESP Web Tools in `install/` (Apache-2.0), and the board variant files under `source/` that come from the MeshCore project (MIT). The firmware binaries are built with RadioLib (MIT), U8g2 (BSD-2-Clause), the Adafruit libraries (BSD/MIT) and the ESP32 and Adafruit nRF52 Arduino cores (LGPL-2.1). All notices are in `THIRD-PARTY-NOTICES.txt`.
+MIT, see `LICENSE`. Third-party parts keep their own licences: ESP Web Tools in `install/` (Apache-2.0), and the board variant files under `source/` that come from the MeshCore project (MIT). The firmware binaries are built with RadioLib (MIT), U8g2 (BSD-2-Clause), NimBLE-Arduino (Apache-2.0), TinyCrypt (BSD-3-Clause), the Adafruit libraries (BSD/MIT) and the ESP32 and Adafruit nRF52 Arduino cores (LGPL-2.1). All notices are in `THIRD-PARTY-NOTICES.txt`.
 
 Not affiliated with the MeshCore project, Heltec or Seeed Studio.
