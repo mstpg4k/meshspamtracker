@@ -25,6 +25,8 @@
 #include <Adafruit_ST7789.h>
 #endif
 #include <time.h>
+#define MST_GFX_LETTERS
+#include "mst_lang.h"
 #include "mst_crypto.h"
 #include "mst_nav.h"
 #include "mst_watch.h"
@@ -32,7 +34,7 @@
 
 using namespace Adafruit_LittleFS_Namespace;
 
-#define FW_VERSION "3.7.6"
+#define FW_VERSION "3.8.2"
 #define FW_NAME "MeshSpamTracker"
 
 #ifdef BOARD_WIO_L1
@@ -449,6 +451,8 @@ bool parseKey(const String& in, uint8_t* key) {
 }
 
 void applySettings() {
+  mstLang = (cfg.logAll >> 3) & 7;
+  if (mstLang >= MST_LANGS) mstLang = 0;
   parseList(String(cfg.chans), true, nSpamChans, 16, spamChans, nullptr);
   parseList(String(cfg.lens), false, nSpamLens, 8, nullptr, spamLens);
   if (cfg.hs > 3) cfg.hs = 0;
@@ -485,6 +489,7 @@ void cfgDefaults() {
 // Which tracked messages the direct figures, the compass and the map readings follow:
 // 0 = all, 1 = bot posts only, 2 = spam only, other = spam messages of exactly this length. Kept in the upper
 // bits of cfg.flip so settings saved by older firmware stay valid.
+// Bits 3 to 5 of cfg.logAll hold the language of the screen (0 = English).
 int aimVal() {
   int c = cfg.flip >> 1;
   return c <= 2 ? c : c * 2;
@@ -982,7 +987,7 @@ void noteDirect(int16_t rssi, bool bot) {
 #endif
   // a glance is enough while driving: the screen says so and the light stays on longer for a new best
   bool newBest = rssi > dirBest;
-  snprintf(flashMsg, sizeof(flashMsg), "%s %d", newBest ? "BEST" : "DIRECT", rssi);
+  snprintf(flashMsg, sizeof(flashMsg), "%s %d", newBest ? tr("BEST") : tr("DIRECT"), rssi);
   flashUntil = millis() + (newBest ? 2500 : 1500);
   digitalWrite(LED_GRN, LED_ON);
   ledOffAt = millis() + (newBest ? 3000 : 800);
@@ -1207,17 +1212,17 @@ bool hitKept(uint32_t ms) {
 uint8_t placeNew = 0;  // the board has just changed the stop by itself: 1 = a new one, 2 = back at an old one
 void levelAdd(int stop, int16_t rssi) {
   if (stop < 0) {  // a new place, but no stop left for it
-    snprintf(flashMsg, sizeof(flashMsg), "STOPS FULL");
+    snprintf(flashMsg, sizeof(flashMsg), tr("STOPS FULL"));
     flashUntil = millis() + 3000;
     return;
   }
   mst::Levels& v = stopLv[stop];
   uint8_t before = v.n;
   v.add(rssi);
-  if (placeNew && strncmp(flashMsg, "BEST", 4)) snprintf(flashMsg, sizeof(flashMsg), "%s S%d %d", placeNew == 1 ? "NEW" : "BACK", stop, rssi);
+  if (placeNew && strncmp(flashMsg, tr("BEST"), 4)) snprintf(flashMsg, sizeof(flashMsg), "%s S%d %d", placeNew == 1 ? tr("NEW") : tr("BACK"), stop, rssi);
   placeNew = 0;
   if (stop != curStop || before != MST_ENOUGH - 1 || v.n != MST_ENOUGH) return;
-  snprintf(flashMsg, sizeof(flashMsg), "STOP OK %d", v.mid());
+  snprintf(flashMsg, sizeof(flashMsg), tr("STOP OK %d"), v.mid());
   flashUntil = millis() + 3000;
 #ifdef BOARD_WIO_L1
   if (cfg.logAll & 2) tone(BUZZER_PIN, 1800, 500);
@@ -1453,7 +1458,7 @@ void antTick() {
   }
   if (antW.state && millis() - antFlashAt > 20000UL && !(flashUntil && millis() < flashUntil)) {
     antFlashAt = millis();
-    snprintf(flashMsg, sizeof(flashMsg), "CHECK ANTENNA");
+    snprintf(flashMsg, sizeof(flashMsg), tr("CHECK ANTENNA"));
     flashUntil = millis() + 3000;
   }
 }
@@ -1890,7 +1895,7 @@ void gpsTick() {
     }
     if (cfg.autoM >= 20 && lastStop < MAX_STOPS - 21 && radioOk && mst::distM(anchorLat, anchorLon, gps.lat, gps.lon) >= cfg.autoM) {
       newStop(String("auto ") + (lastStop + 1), 0);
-      snprintf(flashMsg, sizeof(flashMsg), "AUTO STOP %d", curStop);
+      snprintf(flashMsg, sizeof(flashMsg), tr("AUTO STOP %d"), curStop);
       flashUntil = millis() + 1200;
     }
   }
@@ -1942,6 +1947,15 @@ void navCompute() {
 #define ROW(i) (3 + (i) * 19)
 
 void T(int x, int y, const char* s, uint16_t c, uint8_t sz) {
+  for (const char* p = s; *p; p++)
+    if ((uint8_t)*p >= 0x80) {  // letters with accents are drawn one by one
+#ifdef BOARD_WIO_L1
+      mstPrint(oled, Scr::k(x), Scr::k(y), s, c ? 1 : 0, sz >= 7 ? 3 : sz == 5 ? 2 : 1);
+#else
+      mstPrint(cv, x, y, s, c, sz);
+#endif
+      return;
+    }
   cv.setTextSize(sz);
   cv.setTextColor(c);
   cv.setCursor(x, y);
@@ -1987,7 +2001,7 @@ void pushScreen() {
 
 const char* dirName8(int b) {
   static const char* D[] = {"N", "NE", "E", "SE", "S", "SW", "W", "NW"};
-  return D[((b % 360 + 360) % 360 * 2 + 45) / 90 % 8];
+  return tr(D[((b % 360 + 360) % 360 * 2 + 45) / 90 % 8]);
 }
 
 void header(const char* title) {
@@ -2020,15 +2034,15 @@ void header(const char* title) {
 
 void drawBig(bool dirNow) {
   char l[32];
-  header("SIGNAL 2/8");
+  header(tr("SIGNAL 2/8"));
   if (!dirNow && !lastSpamMs) {
-    L(3, "waiting for spam...", C_GREY);
+    L(3, tr("waiting for spam..."), C_GREY);
     return;
   }
   int16_t v = dirNow ? lastDirRssi : lastRssi;
   uint32_t ago = (millis() - (dirNow ? lastDirMs : lastSpamMs)) / 1000;
-  if (dirNow) snprintf(l, sizeof(l), "DIRECT %s %lus", lastDirBot ? "BOT" : "SPAM", (unsigned long)ago);
-  else snprintf(l, sizeof(l), "relayed h%u %lus", lastHops, (unsigned long)ago);
+  if (dirNow) snprintf(l, sizeof(l), tr("DIRECT %s %lus"), lastDirBot ? "BOT" : "SPAM", (unsigned long)ago);
+  else snprintf(l, sizeof(l), tr("relayed h%u %lus"), lastHops, (unsigned long)ago);
   L(1, l, dirNow ? C_GREEN : C_YELLOW);
   snprintf(l, sizeof(l), "%d", v);
   T(0, 46, l, dirNow ? C_GREEN : C_WHITE, 7);
@@ -2040,17 +2054,17 @@ void drawBig(bool dirNow) {
     else if (trend < 0) cv.fillTriangle(ax, ay + 14, ax - 18, ay - 16, ax + 18, ay - 16, C_RED);
     else cv.fillRect(ax - 16, ay - 4, 32, 8, C_GREY);
     const mst::Levels& lv = stopLv[curStop];
-    if (lv.n) snprintf(l, sizeof(l), "S%d mid %d n%d/%d", curStop, lv.mid(), lv.n, MST_ENOUGH);
-    else snprintf(l, sizeof(l), "S%d best before %d", curStop, dirBest);
+    if (lv.n) snprintf(l, sizeof(l), tr("S%d mid %d n%d/%d"), curStop, lv.mid(), lv.n, MST_ENOUGH);
+    else snprintf(l, sizeof(l), tr("S%d best before %d"), curStop, dirBest);
   } else {
-    snprintf(l, sizeof(l), "direct: none yet S%d", curStop);
+    snprintf(l, sizeof(l), tr("direct: none yet S%d"), curStop);
   }
   L(6, l, C_WHITE);
 }
 
 // This stop against the one before it: two places, or two directions of a direction finder.
 void drawCompare() {
-  header("COMPARE 3/8");
+  header(tr("COMPARE 3/8"));
   mst::CompareText t;
   compareNow(t);
   if (t.dirs) {
@@ -2071,7 +2085,7 @@ void drawCompass() {
   char l[32];
   int crs = gpsCourse();
   bool rel = crs >= 0;
-  header(rel ? "UP=AHEAD 4/8" : "UP=NORTH 4/8");
+  header(rel ? tr("UP=AHEAD 4/8") : tr("UP=NORTH 4/8"));
   const int cx = 60, cy = 77, r = 54;
   cv.drawCircle(cx, cy, r, C_GREY);
   cv.drawCircle(cx, cy, r - 1, C_GREY);
@@ -2095,37 +2109,37 @@ void drawCompass() {
                     tx + (int)(sinf(a2) * 18), ty - (int)(cosf(a2) * 18), col);
     snprintf(l, sizeof(l), "%d %s", (int)(sol.brg + 0.5f), dirName8((int)(sol.brg + 0.5f)));
     T(tx0, ROW(1), l, col, 2);
-    snprintf(l, sizeof(l), "+-%d %s", (int)(sol.err + 0.5f), sol.q >= 3 ? "good" : sol.q == 2 ? "fair" : "weak");
+    snprintf(l, sizeof(l), "+-%d %s", (int)(sol.err + 0.5f), sol.q >= 3 ? tr("good") : sol.q == 2 ? tr("fair") : tr("weak"));
     T(tx0, ROW(2), l, C_WHITE, 2);
   } else {
     cv.fillCircle(cx, cy, 4, C_GREY);
-    if (!gpsAlive()) T(tx0, ROW(1), "no GPS", C_RED, 2);
-    else if (!gpsFresh()) T(tx0, ROW(1), "no fix", C_ORANGE, 2);
+    if (!gpsAlive()) T(tx0, ROW(1), tr("no GPS"), C_RED, 2);
+    else if (!gpsFresh()) T(tx0, ROW(1), tr("no fix"), C_ORANGE, 2);
     else if (sol.n < 6) {
-      snprintf(l, sizeof(l), "direct %d/6", sol.n);
+      snprintf(l, sizeof(l), tr("direct %d/6"), sol.n);
       T(tx0, ROW(1), l, C_WHITE, 2);
-    } else T(tx0, ROW(1), "spread", C_WHITE, 2);
-    if (sol.n >= 6) T(tx0, ROW(2), "out more", C_GREY, 2);
+    } else T(tx0, ROW(1), tr("spread"), C_WHITE, 2);
+    if (sol.n >= 6) T(tx0, ROW(2), tr("out more"), C_GREY, 2);
     else if (solAll > sol.n && sol.n == 0) {  // only relayed signal so far: no arrow on purpose
-      T(tx0, ROW(2), "relayed", C_ORANGE, 2);
-      if (!aimVal()) T(tx0, ROW(3), "only:", C_ORANGE, 2);
-      T(tx0, ROW(4), "no arrow", C_ORANGE, 2);
-      T(tx0, ROW(5), "keep on", C_GREY, 2);
-    } else T(tx0, ROW(2), "keep on", C_GREY, 2);
+      T(tx0, ROW(2), tr("relayed"), C_ORANGE, 2);
+      if (!aimVal()) T(tx0, ROW(3), tr("only:"), C_ORANGE, 2);
+      T(tx0, ROW(4), tr("no arrow"), C_ORANGE, 2);
+      T(tx0, ROW(5), tr("keep on"), C_GREY, 2);
+    } else T(tx0, ROW(2), tr("keep on"), C_GREY, 2);
   }
   if (sol.hasBest) {
     float a = (sol.bestBrg - base) * DEG_TO_RAD;
     if (sol.bestDist > 25) cv.fillCircle(cx + (int)(sinf(a) * r), cy - (int)(cosf(a) * r), 6, C_CYAN);
-    snprintf(l, sizeof(l), "best %d", (int)lroundf(sol.bestV));
+    snprintf(l, sizeof(l), tr("best %d"), (int)lroundf(sol.bestV));
     T(tx0, ROW(4), l, C_CYAN, 2);
-    if (sol.bestDist <= 25) snprintf(l, sizeof(l), "is here");
+    if (sol.bestDist <= 25) snprintf(l, sizeof(l), tr("is here"));
     else snprintf(l, sizeof(l), "%ldm %s", (long)sol.bestDist, dirName8((int)sol.bestBrg));
     T(tx0, ROW(5), l, C_CYAN, 2);
   }
   if (aimVal()) {
-    if (aimVal() == 1) snprintf(l, sizeof(l), "aim bot");
-    else if (aimVal() == 2) snprintf(l, sizeof(l), "aim spam");
-    else snprintf(l, sizeof(l), "aim %d", aimVal());
+    if (aimVal() == 1) snprintf(l, sizeof(l), tr("aim bot"));
+    else if (aimVal() == 2) snprintf(l, sizeof(l), tr("aim spam"));
+    else snprintf(l, sizeof(l), tr("aim %d"), aimVal());
     T(tx0, ROW(3), l, C_YELLOW, 2);
   }
   snprintf(l, sizeof(l), "n %d/%d", sol.n, solAll);
@@ -2136,35 +2150,35 @@ void drawCompass() {
 void drawGuide() {
   char l[32];
   if (tgtCount > 1) {  // several senders: which one the guide follows now
-    snprintf(l, sizeof(l), "GUIDE 5/8 T%d/%d", tgtActive > 9 ? 9 : tgtActive, tgtCount > 9 ? 9 : tgtCount);
+    snprintf(l, sizeof(l), tr("GUIDE 5/8 T%d/%d"), tgtActive > 9 ? 9 : tgtActive, tgtCount > 9 ? 9 : tgtCount);
     header(l);
-  } else header("GUIDE 5/8");
+  } else header(tr("GUIDE 5/8"));
   if (!gpsAlive() || !gpsFresh()) {
-    L(1, gpsAlive() ? "waiting for GPS fix" : "no data from the GPS", C_ORANGE);
+    L(1, gpsAlive() ? tr("waiting for GPS fix") : tr("no data from the GPS"), C_ORANGE);
     if (sol.hasPos) {
-      L(3, "strongest spot:", C_CYAN);
+      L(3, tr("strongest spot:"), C_CYAN);
       snprintf(l, sizeof(l), "%.5f %.5f", sol.bestLat, sol.bestLon);
       L(4, l, C_WHITE);
     }
     return;
   }
   if (!sol.hasPos || !sol.hasNext) {
-    L(1, "NO DIRECT SIGNAL YET", C_ORANGE);
-    L(3, solAll ? "only relayed copies" : "nothing heard yet", C_WHITE);
-    L(4, "here: keep moving", C_WHITE);
-    snprintf(l, sizeof(l), "heard %d  direct 0", solAll);
+    L(1, tr("NO DIRECT SIGNAL YET"), C_ORANGE);
+    L(3, solAll ? tr("only relayed copies") : tr("nothing heard yet"), C_WHITE);
+    L(4, tr("here: keep moving"), C_WHITE);
+    snprintf(l, sizeof(l), tr("heard %d  direct 0"), solAll);
     L(6, l, C_GREY);
     return;
   }
   bool here = sol.nextDist <= 40;
   bool fresh = lastDirMs && millis() - lastDirMs < 90000UL;
-  if (here) L(1, sol.nextKind == 2 ? "AT THE POINT: wait" : "AT STRONGEST SPOT", C_GREEN);
-  else if (sol.nextKind == 2) L(1, fresh && stopTrend() > 0 ? "STRONGER: GO ON TO" : "GO TO NEXT POINT", C_GREEN);
-  else L(1, fresh && stopTrend() < 0 ? "WEAKER: GO BACK TO" : "GO TO STRONGEST", C_CYAN);
+  if (here) L(1, sol.nextKind == 2 ? tr("AT THE POINT: wait") : tr("AT STRONGEST SPOT"), C_GREEN);
+  else if (sol.nextKind == 2) L(1, fresh && stopTrend() > 0 ? tr("STRONGER: GO ON TO") : tr("GO TO NEXT POINT"), C_GREEN);
+  else L(1, fresh && stopTrend() < 0 ? tr("WEAKER: GO BACK TO") : tr("GO TO STRONGEST"), C_CYAN);
   uint16_t col = sol.nextKind == 2 ? C_GREEN : C_CYAN;
   if (sol.nextDist < 9950) snprintf(l, sizeof(l), "%ldm", (long)(lroundf(sol.nextDist / 10) * 10));
   else snprintf(l, sizeof(l), "%ldkm", (long)lroundf(sol.nextDist / 1000));
-  T(0, 44, here ? "HERE" : l, col, 7);
+  T(0, 44, here ? tr("HERE") : l, col, 7);
   // arrow: up = ahead when moving, else up = north
   int crs = gpsCourse();
   const int cx = 208, cy = 68, r = 24;
@@ -2181,7 +2195,7 @@ void drawGuide() {
       cv.drawLine(bx, by + d, tx, ty + d, col);
     }
   } else cv.fillCircle(cx, cy, 6, col);
-  snprintf(l, sizeof(l), "%s %s", dirName8((int)sol.nextBrg), crs >= 0 ? "^=ahead" : "^=north");
+  snprintf(l, sizeof(l), "%s %s", dirName8((int)sol.nextBrg), crs >= 0 ? tr("^=ahead") : tr("^=north"));
   T(120, ROW(5), here ? "" : l, C_GREY, 2);
   snprintf(l, sizeof(l), "%.5f", sol.nextLat);
   T(0, ROW(5), l, C_WHITE, 2);
@@ -2196,9 +2210,9 @@ void drawGps() {
   header("GPS 6/8");
   if (!gpsAlive()) {
     bool any = gpsBytesA + gpsBytesB > 0;
-    L(1, any ? "GPS data unreadable" : "no data from the GPS", C_RED);
-    L(2, any ? "trying other speeds" : "check the module is", C_WHITE);
-    L(3, any ? "" : "plugged in", C_WHITE);
+    L(1, any ? tr("GPS data unreadable") : tr("no data from the GPS"), C_RED);
+    L(2, any ? tr("trying other speeds") : tr("check the module is"), C_WHITE);
+    L(3, any ? "" : tr("plugged in"), C_WHITE);
     snprintf(l, sizeof(l), "A %lu bytes", (unsigned long)gpsBytesA);
     L(4, l, C_GREY);
     snprintf(l, sizeof(l), "B %lu bytes", (unsigned long)gpsBytesB);
@@ -2208,7 +2222,7 @@ void drawGps() {
     return;
   }
   if (gpsFresh()) snprintf(l, sizeof(l), "fix %dsat hdop %.1f", gps.sats, gps.hdop);
-  else snprintf(l, sizeof(l), "no fix yet, %d sats", gps.sats);
+  else snprintf(l, sizeof(l), tr("no fix yet, %d sats"), gps.sats);
   L(1, l, gpsGood() ? C_GREEN : C_ORANGE);
   if (gpsFresh()) {
     snprintf(l, sizeof(l), "%.5f", gps.lat);
@@ -2216,23 +2230,23 @@ void drawGps() {
     snprintf(l, sizeof(l), "%.5f", gps.lon);
     L(3, l, C_WHITE);
     int crs = gpsCourse();
-    if (crs >= 0) snprintf(l, sizeof(l), "%d km/h to %d %s", (int)(gps.spdKmh + 0.5f), crs, dirName8(crs));
-    else snprintf(l, sizeof(l), "%d km/h (standing)", (int)(gps.spdKmh + 0.5f));
+    if (crs >= 0) snprintf(l, sizeof(l), tr("%d km/h to %d %s"), (int)(gps.spdKmh + 0.5f), crs, dirName8(crs));
+    else snprintf(l, sizeof(l), tr("%d km/h (standing)"), (int)(gps.spdKmh + 0.5f));
     L(4, l, C_WHITE);
   } else {
-    L(3, "go outside, wait", C_GREY);
+    L(3, tr("go outside, wait"), C_GREY);
   }
-  snprintf(l, sizeof(l), "readings %d  pin %c", nPts, gpsUseB ? 'B' : 'A');
+  snprintf(l, sizeof(l), tr("readings %d  pin %c"), nPts, gpsUseB ? 'B' : 'A');
   L(5, l, C_WHITE);
   if (cfg.autoM >= 20 && haveAnchor && gpsFresh())
     snprintf(l, sizeof(l), "S%d auto %ld/%um", curStop, (long)mst::distM(anchorLat, anchorLon, gps.lat, gps.lon), cfg.autoM);
-  else snprintf(l, sizeof(l), "S%d new one at %dm", curStop, PLACE_M);  // made by a direct message there
+  else snprintf(l, sizeof(l), tr("S%d new one at %dm"), curStop, PLACE_M);  // made by a direct message there
   L(6, l, C_WHITE);
 }
 
 void drawHops() {
   char l[32];
-  header("REPEATERS 7/8");
+  header(tr("REPEATERS 7/8"));
   static bool used[256];
   memset(used, 0, sizeof(used));
   int row = 0;
@@ -2242,10 +2256,10 @@ void drawHops() {
       if (!used[i] && hopSpam[i] && (bi < 0 || hopSpam[i] > hopSpam[bi])) bi = i;
     if (bi < 0) break;
     used[bi] = true;
-    snprintf(l, sizeof(l), "%02x %3lu%%  last %u", bi, (unsigned long)(hopPkts ? hopSpam[bi] * 100UL / hopPkts : 0), hopSpamLast[bi]);
+    snprintf(l, sizeof(l), "%02x %3lu%%  %s %u", bi, (unsigned long)(hopPkts ? hopSpam[bi] * 100UL / hopPkts : 0), tr("last"), hopSpamLast[bi]);
     L(1 + row, l, row == 0 ? C_YELLOW : C_WHITE);
   }
-  if (!row) L(3, "no spam heard yet", C_GREY);
+  if (!row) L(3, tr("no spam heard yet"), C_GREY);
 }
 
 void drawMain() {
@@ -2261,14 +2275,15 @@ void drawMain() {
   }
   header(l);
   Stop& st = stops[curStop];
-  snprintf(l, sizeof(l), "SPAM %lu  copies %lu", (unsigned long)st.spamFirst, (unsigned long)st.spamAll);
+  snprintf(l, sizeof(l), tr("SPAM %lu  copies %lu"), (unsigned long)st.spamFirst, (unsigned long)st.spamAll);
+  if (strlen(l) > 20) snprintf(l, sizeof(l), tr("SPAM %lu cop. %lu"), (unsigned long)st.spamFirst, (unsigned long)st.spamAll);
   L(1, l, C_YELLOW);
   if (lastSpamMs) {
     uint32_t ago = (millis() - lastSpamMs) / 1000;
     snprintf(l, sizeof(l), "%ddBm %.0fdB h%u %lus", lastRssi, lastSnr, lastHops, (unsigned long)ago);
     L(2, l, C_WHITE);
   } else {
-    L(2, "waiting for spam...", C_GREY);
+    L(2, tr("waiting for spam..."), C_GREY);
   }
   int w = lastSpamMs ? map(constrain(lastRssi, -130, -40), -130, -40, 0, 236) : 0;
   cv.drawRect(0, ROW(3), 240, 15, C_GREY);
@@ -2279,11 +2294,11 @@ void drawMain() {
     const mst::Levels& lv = stopLv[curStop];
     int bst = st.spamFirst ? st.rssiMax : 0;
     char sh[8];
-    if (an < MST_STOP_ENOUGH) strcpy(sh, "wait");
+    if (an < MST_STOP_ENOUGH) strcpy(sh, tr("wait"));
     else snprintf(sh, sizeof(sh), "%lu%%", dn * 100 / an);
-    if (lv.n) snprintf(l, sizeof(l), "DIR %lu/%lu mid %d", dn, an, lv.mid());  // the middle value of this stop
-    else if (bst) snprintf(l, sizeof(l), "dir %lu/%lu %s %d", dn, an, sh, bst);
-    else snprintf(l, sizeof(l), "dir 0/%lu %s", an, sh);
+    if (lv.n) snprintf(l, sizeof(l), tr("DIR %lu/%lu mid %d"), dn, an, lv.mid());  // the middle value of this stop
+    else if (bst) snprintf(l, sizeof(l), tr("dir %lu/%lu %s %d"), dn, an, sh, bst);
+    else snprintf(l, sizeof(l), tr("dir 0/%lu %s"), an, sh);
     L(4, l, lv.n >= MST_ENOUGH ? C_GREEN : lv.n ? C_YELLOW : !st.spamFirst ? C_GREY : an < MST_STOP_ENOUGH ? C_YELLOW : C_WHITE);
   }
   if (lastBotMs && millis() - lastBotMs < 900000UL) {
@@ -2296,7 +2311,7 @@ void drawMain() {
   {
     mst::FloodSug g[1];
     if (floodNew(g, 1)) {
-      if ((millis() / 2500) & 1) snprintf(l, sizeof(l), "hold 1s = track it");
+      if ((millis() / 2500) & 1) snprintf(l, sizeof(l), tr("hold 1s = track it"));
       else snprintf(l, sizeof(l), "FLOOD? L%u %u/h", g[0].len, g[0].perHour);
       L(6, l, C_ORANGE);
       return;
@@ -2316,23 +2331,23 @@ void drawScreen() {
   cv.fillScreen(C_BLACK);
   char l[40];
   if (pairAt) {
-    header("PAIRING CODE");
+    header(tr("PAIRING CODE"));
     T(15, 44, pairCode, C_GREEN, 5);
-    L(5, "Type it on the phone", C_WHITE);
-    L(6, "or computer.", C_WHITE);
+    L(5, tr("Type it on the phone"), C_WHITE);
+    L(6, tr("or computer."), C_WHITE);
   } else if (!radioConfigured) {
-    header("SETUP NEEDED");
-    L(1, "Plug the USB cable", C_WHITE);
-    L(2, "into a computer and", C_WHITE);
-    L(3, "open the setup page", C_WHITE);
-    L(4, "in Chrome or Edge.", C_WHITE);
-    snprintf(l, sizeof(l), "v" FW_VERSION " GPS %s", gpsGood() ? "fix" : gpsAlive() ? "no fix" : "silent");
+    header(tr("SETUP NEEDED"));
+    L(1, tr("Plug the USB cable"), C_WHITE);
+    L(2, tr("into a computer and"), C_WHITE);
+    L(3, tr("open the setup page"), C_WHITE);
+    L(4, tr("in Chrome or Edge."), C_WHITE);
+    snprintf(l, sizeof(l), "v" FW_VERSION " GPS %s", gpsGood() ? "fix" : gpsAlive() ? tr("no fix") : tr("silent"));
     L(6, l, C_GREY);
   } else if (!radioOk) {
-    header("RADIO FAILED");
-    snprintf(l, sizeof(l), "error %d", radioErr);
+    header(tr("RADIO FAILED"));
+    snprintf(l, sizeof(l), tr("error %d"), radioErr);
     L(2, l, C_RED);
-    L(3, "check the settings", C_WHITE);
+    L(3, tr("check the settings"), C_WHITE);
   } else if (flashUntil && millis() < flashUntil) {
     // words on top, the number big underneath, so it reads at a glance
     const char* sp = strrchr(flashMsg, ' ');
@@ -2406,7 +2421,7 @@ void btTick() {
     lastDraw = 0;
   }
   if (pairDone) {
-    strcpy(flashMsg, pairDone == 1 ? "PHONE OK" : "PAIR FAILED");
+    strcpy(flashMsg, pairDone == 1 ? tr("PHONE OK") : tr("PAIR FAILED"));
     pairDone = 0;
     pairAt = 0;
     flashUntil = millis() + 2000;
@@ -2439,29 +2454,29 @@ void drawBt() {
   char l[32];
   header("BLUETOOTH 8/8");
   if (!bleOk) {
-    L(2, "Bluetooth failed to", C_RED);
-    L(3, "start on this board", C_RED);
+    L(2, tr("Bluetooth failed to"), C_RED);
+    L(3, tr("start on this board"), C_RED);
     return;
   }
   if (!btOn) {
-    L(1, "off", C_GREY);
-    L(3, "Hold the button 1 s", C_WHITE);
-    L(4, "to switch it on.", C_WHITE);
+    L(1, tr("off"), C_GREY);
+    L(3, tr("Hold the button 1 s"), C_WHITE);
+    L(4, tr("to switch it on."), C_WHITE);
     return;
   }
-  if (btSecure()) L(1, "phone connected", C_GREEN);
-  else if (Bluefruit.connected()) L(1, "phone needs a code", C_YELLOW);
-  else L(1, "waiting for phone", C_YELLOW);
-  snprintf(l, sizeof(l), "name %s", btName);
+  if (btSecure()) L(1, tr("phone connected"), C_GREEN);
+  else if (Bluefruit.connected()) L(1, tr("phone needs a code"), C_YELLOW);
+  else L(1, tr("waiting for phone"), C_YELLOW);
+  snprintf(l, sizeof(l), tr("name %s"), btName);
   L(2, l, C_WHITE);
-  L(3, "Open the setup page", C_GREY);
-  L(4, "in Chrome on Android", C_GREY);
-  if (cfg.btAuto == 1) L(5, "always on (setting)", C_GREY);
+  L(3, tr("Open the setup page"), C_GREY);
+  L(4, tr("in Chrome on Android"), C_GREY);
+  if (cfg.btAuto == 1) L(5, tr("always on (setting)"), C_GREY);
   else if (!Bluefruit.connected()) {
-    snprintf(l, sizeof(l), "off in %lu min", (unsigned long)((600000UL - (millis() - btIdleSince)) / 60000UL + 1));
+    snprintf(l, sizeof(l), tr("off in %lu min"), (unsigned long)((600000UL - (millis() - btIdleSince)) / 60000UL + 1));
     L(5, l, C_GREY);
   }
-  L(6, "1s off, 8s forget", C_GREY);
+  L(6, tr("1s off, 8s forget"), C_GREY);
 }
 
 // ---------------- USB serial commands ----------------
@@ -2488,7 +2503,7 @@ void sendStatus() {
   jsonStr(o, "kw", cfg.kw);
   jsonStr(o, "ign", cfg.ign);
   jsonStr(o, "xkey", cfg.xkey);
-  o += String("\"auto\":") + cfg.autoM + ",\"win\":" + cfg.winMin + ",\"logall\":" + (cfg.logAll & 1) + ",\"beep\":" + ((cfg.logAll & 2) ? 1 : 0) + ",\"flip\":" + (cfg.flip & 1) + ",\"day\":" + ((cfg.logAll & 4) ? 1 : 0) + ",\"aim\":" + aimVal() + ",\"bton\":" + (cfg.btAuto == 1 ? 1 : 0) + ",";
+  o += String("\"auto\":") + cfg.autoM + ",\"win\":" + cfg.winMin + ",\"logall\":" + (cfg.logAll & 1) + ",\"beep\":" + ((cfg.logAll & 2) ? 1 : 0) + ",\"lang\":\"" + MST_LANG_CODE[mstLang] + "\"" + ",\"flip\":" + (cfg.flip & 1) + ",\"day\":" + ((cfg.logAll & 4) ? 1 : 0) + ",\"aim\":" + aimVal() + ",\"bton\":" + (cfg.btAuto == 1 ? 1 : 0) + ",";
   o += String("\"radio\":") + (radioOk ? 1 : 0) + ",\"radioErr\":" + radioErr + ",\"fs\":" + (fsOk ? 1 : 0) + ",";
   o += String("\"pk\":") + pktTotal + ",\"crc\":" + pktCrc + ",\"spam\":" + spamFirstTotal + ",\"copies\":" + spamAllTotal + ",\"bots\":" + botTotal + ",";
   o += String("\"stop\":") + curStop + ",\"bat\":" + batMv + ",\"batPct\":" + batPct + ",\"logPct\":" + lrUsedPct() + ",";
@@ -2595,6 +2610,7 @@ bool setKV(const char* k, const char* v) {
   if (!strcmp(k, "logall")) { cfg.logAll = (cfg.logAll & ~1) | (atoi(v) ? 1 : 0); return true; }
   if (!strcmp(k, "beep")) { cfg.logAll = (cfg.logAll & ~2) | (atoi(v) ? 2 : 0); return true; }
   if (!strcmp(k, "day")) { cfg.logAll = (cfg.logAll & ~4) | (atoi(v) ? 4 : 0); return true; }
+  if (!strcmp(k, "lang")) { cfg.logAll = (cfg.logAll & ~0x38) | (langOf(v) << 3); return true; }
   if (!strcmp(k, "flip")) { cfg.flip = (cfg.flip & 0xFE) | (atoi(v) ? 1 : 0); return true; }
   if (!strcmp(k, "aim")) {
     int a = atoi(v);
@@ -2722,8 +2738,9 @@ void runCommand(char* l) {
   if (!strcmp(l, "help")) {
     usbPrint("#HELP " FW_NAME " " BOARD_NAME " " FW_VERSION "\n"
              "# get                  show settings and status\n"
-             "# set name=value       names: freq bw sf cr chans lens hs bot kw ign xkey auto win logall flip bton beep aim\n"
+             "# set name=value       names: freq bw sf cr chans lens hs bot kw ign xkey auto win logall flip bton beep aim lang\n"
              "#   aim=0 follow every tracked message, 1 bot posts only, 2 spam only, 96 only spam of that length\n"
+             "#   lang=en | pt | es | fr | de | it | pl   language of the screen\n"
              "# save                 store the settings and restart\n"
              "# log | stops | kml    print the packet log, the stops table (CSV) or the stops map (KML)\n"
              "# stop [label]         start a new stop\n"
@@ -2881,7 +2898,7 @@ void setup() {
   cv.fillScreen(C_BLACK);
   T(0, 30, FW_NAME, C_WHITE, 2);
   T(0, 56, BOARD_NAME "  v" FW_VERSION, C_WHITE, 2);
-  T(0, 90, "starting...", C_GREY, 2);
+  T(0, 90, tr("starting..."), C_GREY, 2);
   pushScreen();
   splashUntil = millis() + 4000;
 
@@ -2967,7 +2984,7 @@ bool floodAccept() {
   if (fsOk) saveCfg();
   applySettings();
   logLine(String("# TRACK,") + c + "," + g[0].len + "\n");
-  snprintf(flashMsg, sizeof(flashMsg), "TRACKING L%u", g[0].len);
+  snprintf(flashMsg, sizeof(flashMsg), tr("TRACKING L%u"), g[0].len);
   flashUntil = millis() + 2500;
   return true;
 }
@@ -3032,7 +3049,7 @@ void loop() {
   if (btHeld && millis() - btnDownAt > 8000) {
     btHeld = false;
     btForget();
-    strcpy(flashMsg, "FORGOT PHONES");
+    strcpy(flashMsg, tr("FORGOT PHONES"));
     flashUntil = millis() + 2500;
     lastDraw = 0;
   }
@@ -3043,7 +3060,7 @@ void loop() {
   if (down && !btnFired && millis() - btnDownAt > 1000 && radioOk) {
     btnFired = true;
     newStop(String("button ") + (lastStop + 1), 0);
-    snprintf(flashMsg, sizeof(flashMsg), "NEW STOP %d", curStop);
+    snprintf(flashMsg, sizeof(flashMsg), tr("NEW STOP %d"), curStop);
     flashUntil = millis() + 1500;
     lastDraw = 0;
   }

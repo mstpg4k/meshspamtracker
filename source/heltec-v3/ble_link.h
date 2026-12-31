@@ -266,7 +266,7 @@ bool BleLink::tick() {
     uint8_t d = pairDone;
     pairDone = 0;
     if (d == 2) drop();
-    if (pairAt || d == 2) flash = d == 1 ? "PHONE OK" : "PAIR FAILED";
+    if (pairAt || d == 2) flash = d == 1 ? tr("PHONE OK") : tr("PAIR FAILED");
     pairAt = 0;
     draw = true;
   }

@@ -9,6 +9,7 @@ Website, browser installer and guide: **https://meshspamtracker.org**
 - You describe what to track: radio preset, channel hashes, message lengths, bot names, keywords.
 - Finds a flood of messages by itself and offers to track it.
 - Shows signal strength, tells direct from relayed messages, logs everything, and exports KML and GPX maps.
+- The board's screen can speak English, Portuguese, Spanish, French, German, Italian or Polish.
 - Recognises the sender's own radio by its small frequency error, says which of two places is stronger, and ranks the directions of a directional antenna.
 
 ## Intended use

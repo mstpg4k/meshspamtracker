@@ -1,6 +1,7 @@
 // Which readings come from the sender's own radio, and what one stop measured.
 // No platform dependencies, tested on a PC.
 #pragma once
+#include "mst_lang.h"  // tr()
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -258,26 +259,26 @@ template <class LV> static void compareText(const LV& lv, int cur, int last, con
   const Levels& a = lv[cur];
   int j = compareWith(lv, cur, last), b = bestStop(lv, last);
   memset(&o, 0, sizeof(o));
-  if (a.n) snprintf(o.l[0], 24, "S%d mid %d n%d", cur, a.mid(), a.n);
-  else snprintf(o.l[0], 24, "S%d no direct yet", cur);
-  if (j >= 0) snprintf(o.l[1], 24, "S%d mid %d n%d", j, lv[j].mid(), lv[j].n);
-  else snprintf(o.l[1], 24, "no other stop yet");
+  if (a.n) snprintf(o.l[0], 24, tr("S%d mid %d n%d"), cur, a.mid(), a.n);
+  else snprintf(o.l[0], 24, tr("S%d no direct yet"), cur);
+  if (j >= 0) snprintf(o.l[1], 24, tr("S%d mid %d n%d"), j, lv[j].mid(), lv[j].n);
+  else snprintf(o.l[1], 24, tr("no other stop yet"));
   if (j >= 0 && a.n) {
     int need = levelNeed(a.n, lv[j].n), d = a.mid() - lv[j].mid(), m = a.n < lv[j].n ? a.n : lv[j].n;
-    if (need && d >= need) { o.clear = 1; snprintf(o.l[2], 24, "S%d STRONGER +%d", cur, d); }
-    else if (need && -d >= need) { o.clear = -1; snprintf(o.l[2], 24, "S%d STRONGER +%d", j, -d); }
-    else if (m >= MST_ENOUGH) snprintf(o.l[2], 24, "NO CLEAR DIFFERENCE");
-    else snprintf(o.l[2], 24, "S%d needs %d more", a.n < MST_ENOUGH ? cur : j, MST_ENOUGH - (a.n < MST_ENOUGH ? a.n : lv[j].n));
-  } else if (a.n && a.n < MST_ENOUGH) snprintf(o.l[2], 24, "S%d needs %d more", cur, MST_ENOUGH - a.n);
-  if (b >= 0) snprintf(o.l[3], 24, "best S%d mid %d n%d", b, lv[b].mid(), lv[b].n);
+    if (need && d >= need) { o.clear = 1; snprintf(o.l[2], 24, tr("S%d STRONGER +%d"), cur, d); }
+    else if (need && -d >= need) { o.clear = -1; snprintf(o.l[2], 24, tr("S%d STRONGER +%d"), j, -d); }
+    else if (m >= MST_ENOUGH) snprintf(o.l[2], 24, tr("NO CLEAR DIFFERENCE"));
+    else snprintf(o.l[2], 24, tr("S%d needs %d more"), a.n < MST_ENOUGH ? cur : j, MST_ENOUGH - (a.n < MST_ENOUGH ? a.n : lv[j].n));
+  } else if (a.n && a.n < MST_ENOUGH) snprintf(o.l[2], 24, tr("S%d needs %d more"), cur, MST_ENOUGH - a.n);
+  if (b >= 0) snprintf(o.l[3], 24, tr("best S%d mid %d n%d"), b, lv[b].mid(), lv[b].n);
   // standing still repeats the same value: the readings only add something a step or two apart
-  snprintf(o.l[4], 24, a.n < MST_ENOUGH ? "step 2 m each time" : "hold 1s = new stop");
+  snprintf(o.l[4], 24, a.n < MST_ENOUGH ? tr("step 2 m each time") : tr("hold 1s = new stop"));
   const RadioId::Track* t;
   int c = rad.count(ms, &t);
-  if (c > 1) snprintf(o.l[5], 24, "%d SENDERS HERE", c);
-  else if (c == 1) snprintf(o.l[5], 24, "sender %dHz n%d", RadioId::mid(*t), t->n);
-  else if (t) snprintf(o.l[5], 24, "sender learning %d/%d", t->n < MST_RAD_LEARN ? t->n : MST_RAD_LEARN, MST_RAD_LEARN);
-  else snprintf(o.l[5], 24, "sender not heard yet");
+  if (c > 1) snprintf(o.l[5], 24, tr("%d SENDERS HERE"), c);
+  else if (c == 1) snprintf(o.l[5], 24, tr("sender %dHz n%d"), RadioId::mid(*t), t->n);
+  else if (t) snprintf(o.l[5], 24, tr("sender learning %d/%d"), t->n < MST_RAD_LEARN ? t->n : MST_RAD_LEARN, MST_RAD_LEARN);
+  else snprintf(o.l[5], 24, tr("sender not heard yet"));
 }
 // The same screen for a direction finder: the directions at this place, the strongest first. The
 // result says how far the strongest is above the weakest, because neighbouring directions of a small
@@ -301,11 +302,11 @@ template <class LV> static void directionText(const LV& lv, const int* id, const
   }
   int c = lv[cur].n, d = top == low ? 0 : lv[top].mid() - lv[low].mid();
   int need = top == low ? 0 : levelNeed(lv[top].n, lv[low].n);
-  if (!c) snprintf(o.l[0], 24, "S%d no direct yet", cur);
-  else if (c >= 3 && need && d >= need) { o.clear = 1; snprintf(o.l[0], 24, "S%d STRONGEST +%d", top, d); }
-  else if (c < MST_ENOUGH) snprintf(o.l[0], 24, "S%d needs %d more", cur, MST_ENOUGH - c);
-  else if (top == low) snprintf(o.l[0], 24, "S%d, now turn", cur);
-  else snprintf(o.l[0], 24, "NO CLEAR DIRECTION");
+  if (!c) snprintf(o.l[0], 24, tr("S%d no direct yet"), cur);
+  else if (c >= 3 && need && d >= need) { o.clear = 1; snprintf(o.l[0], 24, tr("S%d STRONGEST +%d"), top, d); }
+  else if (c < MST_ENOUGH) snprintf(o.l[0], 24, tr("S%d needs %d more"), cur, MST_ENOUGH - c);
+  else if (top == low) snprintf(o.l[0], 24, tr("S%d, now turn"), cur);
+  else snprintf(o.l[0], 24, tr("NO CLEAR DIRECTION"));
   int row = 1;
   for (int i = 0; i < 4 && i < k; i++) {
     int x = i == 3 && at > 3 ? at : i;  // the one in use is always on the screen
@@ -313,9 +314,9 @@ template <class LV> static void directionText(const LV& lv, const int* id, const
   }
   // messages came in by a repeater, but none directly while the finder pointed there
   for (int i = 0; i < n && row < 5; i++)
-    if (!lv[id[i]].n && all[i]) snprintf(o.l[row++], 24, "S%d none of %u%s", id[i], (unsigned)(all[i] > 99 ? 99 : all[i]), id[i] == cur ? " <" : "");
-  if (k > 4) snprintf(o.l[5], 24, "weakest S%d %d n%d", s[k - 1], lv[s[k - 1]].mid(), lv[s[k - 1]].n);
-  else snprintf(o.l[5], 24, "turn, then hold 1s");
+    if (!lv[id[i]].n && all[i]) snprintf(o.l[row++], 24, tr("S%d none of %u%s"), id[i], (unsigned)(all[i] > 99 ? 99 : all[i]), id[i] == cur ? " <" : "");
+  if (k > 4) snprintf(o.l[5], 24, tr("weakest S%d %d n%d"), s[k - 1], lv[s[k - 1]].mid(), lv[s[k - 1]].n);
+  else snprintf(o.l[5], 24, tr("turn, then hold 1s"));
 }
 
 }  // namespace mst

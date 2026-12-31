@@ -23,7 +23,7 @@ td,th{padding:4px;border-bottom:1px solid #333;text-align:left}
 .muted{color:#999;font-size:12px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 </style>
-<script id="lgs">var LG='en',L={};try{LG=(/[?&]lang=([a-z]{2})/.exec(location.search)||[])[1]||localStorage.getItem('mst_lang')||(navigator.language||'en').slice(0,2).toLowerCase()}catch(e){}if(!/^(pt|es|fr|de|it|pl)$/.test(LG))LG='en';if(LG!='en')document.write('<script src="../v3/l-'+LG+'.js?v=3"><\/script>')</script>
+<script id="lgs">var LG='en',L={};try{LG=(/[?&]lang=([a-z]{2})/.exec(location.search)||[])[1]||localStorage.getItem('mst_lang')||(navigator.language||'en').slice(0,2).toLowerCase()}catch(e){}if(!/^(pt|es|fr|de|it|pl)$/.test(LG))LG='en';if(LG!='en')document.write('<script src="../v3/l-'+LG+'.js?v=4"><\/script>')</script>
 </head><body>
 <div id="pko" style="display:none;position:fixed;inset:0;z-index:99;background:#000;color:#444;flex-direction:column;align-items:center;justify-content:center;text-align:center;touch-action:none">
  <div>Pocket mode</div><div id="pkm" style="font-size:12px;margin:10px"></div>
@@ -128,6 +128,7 @@ td,th{padding:4px;border-bottom:1px solid #333;text-align:left}
  <div class="row" style="margin-top:6px">Ignore repeaters <input id="ig" placeholder="e.g. a1,b2" style="flex:1"></div>
  <div class="row" style="margin-top:6px">Wi-Fi password <input id="ap" placeholder="8 or more characters" style="flex:1"></div>
  <div style="margin-top:6px"><label><input type="checkbox" id="cp"> Open this page by itself when a phone joins the Wi-Fi</label></div>
+ <div class="row" id="slr" style="margin-top:6px">Language on the board's screen <select id="sl"><option value="en">English</option><option value="pt">Português</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="pl">Polski</option></select></div>
  <div style="margin-top:6px"><label><input type="checkbox" id="fl"> Turn the screen upside down</label></div>
  <div class="row" style="margin-top:6px"><button onclick="save()">Save &amp; restart</button>
  <button onclick="clr()">Clear log</button></div>
@@ -143,7 +144,7 @@ td,th{padding:4px;border-bottom:1px solid #333;text-align:left}
 <script>
 function TR(s){return(window.L&&L[s])||s}
 function flAdd(len,ch){const a=$('ch').value.split(',').map(x=>x.trim().toLowerCase()).filter(x=>x),had=a.length;ch.split(',').forEach(c=>{if(a.indexOf(c)<0)a.push(c)});$('ch').value=a.join(',');const b=$('ln').value.split(',').map(x=>x.trim()).filter(x=>x);if((b.length||!had)&&b.indexOf(String(len))<0)b.push(String(len));$('ln').value=b.join(',');alert(TR('Added to the settings below. Check them, then press Save & restart.'))}
-function flShow(s){const a=$('anb');a.style.display=s.ant?'block':'none';a.textContent=TR('Check the antenna: reception dropped suddenly.');const b=$('flb'),f=s.fl||[];b.style.display=f.length?'block':'none';b.innerHTML='';f.forEach(g=>{const d=document.createElement('div');d.textContent=TR('Possible flood: messages of length ')+g.len+TR(', about ')+g.rate+TR(' per hour, channels ')+g.ch+' ';const k=document.createElement('button');k.textContent=TR('Add to tracking');k.onclick=()=>flAdd(g.len,g.ch);d.appendChild(k);b.appendChild(d)})}
+function flShow(s){const a=$('anb');a.style.display=s.ant?'block':'none';a.textContent=TR('Check the antenna: reception dropped suddenly.');const b=$('flb'),f=s.floods||[];b.style.display=f.length?'block':'none';b.innerHTML='';f.forEach(g=>{const d=document.createElement('div');d.textContent=TR('Possible flood: messages of length ')+g.len+TR(', about ')+g.rate+TR(' per hour, channels ')+g.ch+' ';const k=document.createElement('button');k.textContent=TR('Add to tracking');k.onclick=()=>flAdd(g.len,g.ch);d.appendChild(k);b.appendChild(d)})}
 (function(){const g=document.getElementById('lg');if(g){g.value=window.LG||'en';g.onchange=()=>{try{localStorage.setItem('mst_lang',g.value)}catch(e){}if(/[?&]lang=/.test(location.search))location.search='';else location.reload()}}
  if(!window.LG||LG=='en'||!document.createTreeWalker)return;document.documentElement.lang=LG;
  const w=document.createTreeWalker(document.body,4);let n;while(n=w.nextNode()){const p=n.parentNode;if(p&&(p.nodeName=='SCRIPT'||p.nodeName=='STYLE'))continue;const s=n.nodeValue,k=s.replace(/\s+/g,' ').trim();if(k&&L[k])n.nodeValue=(/^\s/.test(s)?' ':'')+L[k]+(/\s$/.test(s)?' ':'')}
@@ -248,8 +249,8 @@ function t(e){if(!e||e=="0")return"--";return new Date(Number(e)).toLocaleTimeSt
 async function post(u,b){return bFetch(u,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(b)})}
 async function sync(){await post('/api/time',{t:Date.now()})}
 async function stop(){const b={label:$('lbl').value||'stop',t:Date.now()};const fx=cPos&&Date.now()-cPos.t<10000?cPos:null;if(fx){b.lat=fx.lat.toFixed(6);b.lon=fx.lon.toFixed(6);auA={lat:fx.lat,lon:fx.lon}}await post('/api/stop',b);$('lbl').value='';load()}
-async function save(){if(!confirm(TR('Save settings and restart?')))return;const ap=$('ap').value;if(ap&&ap.length<8){alert(TR('Wi-Fi password needs 8 or more characters'));return}
- await post('/api/settings',{freq:$('fq').value,bw:$('bw').value,sf:$('sf').value,cr:$('cr').value,chans:$('ch').value,lens:$('ln').value,bot:$('bt').value,kw:$('kw').value,xkey:$('xk').value,ign:$('ig').value,hs:$('hs').value,cp:$('cp').checked?'1':'0',fl:$('fl').checked?'1':'0',appass:ap});first=true;bSay(TR('The board restarts. Reconnecting...'))}
+async function save(){if(first){alert(TR('The settings of the board have not loaded yet. Wait a few seconds and try again.'));return}if(!confirm(TR('Save settings and restart?')))return;const ap=$('ap').value;if(ap&&ap.length<8){alert(TR('Wi-Fi password needs 8 or more characters'));return}
+ const sr=await post('/api/settings',{freq:$('fq').value,bw:$('bw').value,sf:$('sf').value,cr:$('cr').value,chans:$('ch').value,lens:$('ln').value,bot:$('bt').value,kw:$('kw').value,xkey:$('xk').value,ign:$('ig').value,hs:$('hs').value,cp:$('cp').checked?'1':'0',fl:$('fl').checked?'1':'0',lang:$('sl').value,appass:ap});if(sr&&sr.status==400){alert(TR('Not saved. The board needs a frequency between 150 and 960 MHz.'));return}first=true;bSay(TR('The board restarts. Reconnecting...'))}
 async function clr(){if(!confirm(TR('Delete the whole log on the device? Download it first!')))return;await post('/api/clear',{});load()}
 const PRESETS=[['Australia',915.8,250,10,5,2],['Australia (Narrow)',916.575,62.5,7,7,2],['Australia (Mid)',915.075,125,9,5,2],['Australia: SA, WA',923.125,62.5,8,8,2],['Australia: QLD',923.125,62.5,8,5,2],['Brazil',923.125,62.5,8,8,0],['Canada',910.525,62.5,7,5,3],['Costa Rica',910.525,125,11,5,0],['EU/UK (Narrow)',869.618,62.5,8,8,0],['EU/UK (Deprecated)',869.525,250,11,5,0],['Czech Republic (Narrow)',869.432,62.5,7,5,2],['EU 433MHz (Long Range)',433.65,250,11,5,0],['EU 433MHz (Narrow)',433.65,62.5,8,8,0],['Hungary',869.618,62.5,7,5,2],['Netherlands',869.618,62.5,7,5,0],['Netherlands (Limburg)',869.618,62.5,8,8,2],['New Zealand (Narrow)',917.375,62.5,7,5,2],['New Zealand (Gisborne)',917.375,250,11,5,1],['Portugal 433',433.375,62.5,9,6,2],['Portugal 868',869.618,62.5,7,6,2],['Slovakia',869.618,62.5,7,5,2],['Switzerland',869.618,62.5,8,8,0],['Thailand',921.0,62.5,7,5,0],['USA',910.525,62.5,7,5,0],['USA - Southern California',927.875,62.5,7,5,3],['Vietnam (Narrow)',920.25,62.5,8,5,0],['Vietnam (Deprecated)',920.25,250,11,5,0]];
 (function(){const sel=$('pre');PRESETS.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=p[0]+' · '+p[1]+' MHz SF'+p[3]+' BW'+p[2]+' CR'+p[4];sel.appendChild(o)})})();
@@ -261,9 +262,9 @@ async function load(){
  if(fwB||(ldT&&Date.now()-ldT<15000))return;ldT=Date.now();
  try{
  const s=await (await bFetch('/api/status')).json();ST=s;
+ if(first){if(s.configured)$('fq').value=s.freq;$('bw').value=String(s.bw);$('sf').value=String(s.sf);$('cr').value=String(s.cr);$('ch').value=s.chans;$('ln').value=s.lens;$('bt').value=s.botName;$('kw').value=s.kw;$('ig').value=s.ign;$('hs').value=String(s.hs);$('cp').checked=s.cp;$('fl').checked=!!s.fl;$('sl').value=s.lang||'en';$('slr').style.display=s.lang===undefined?'none':'';matchPre();$('xk').value=s.xkey;$('xki').textContent=s.xchan?TR('Extra channel hash: ')+s.xchan:(s.xkey?TR('Key not valid (needs 16 bytes)'):'');first=false}
  cIngest(s);flShow(s);
  $('brd').textContent=s.board+'-'+s.id;document.title=s.board+'-'+s.id+' MeshSpamTracker';$('band').textContent=(s.configured?s.freq+' MHz SF'+s.sf+' BW'+s.bw:TR('not set up'))+' · fw '+s.fw+(s.batMv?TR(' · battery ')+s.batPct+'% ('+(s.batMv/1000).toFixed(2)+' V)':'');$('pban').style.display=s.portal?'block':'none';$('setup').style.display=s.configured?'none':'block';
- if(first){if(s.configured)$('fq').value=s.freq;$('bw').value=String(s.bw);$('sf').value=String(s.sf);$('cr').value=String(s.cr);$('ch').value=s.chans;$('ln').value=s.lens;$('bt').value=s.botName;$('kw').value=s.kw;$('ig').value=s.ign;$('hs').value=String(s.hs);$('cp').checked=s.cp;$('fl').checked=!!s.fl;matchPre();$('xk').value=s.xkey;$('xki').textContent=s.xchan?TR('Extra channel hash: ')+s.xchan:(s.xkey?TR('Key not valid (needs 16 bytes)'):'');first=false}
  const st=s.stops[s.stops.length-1];
  $('bn').textContent=s.botName||s.kw?[s.botName,s.kw].filter(x=>x).join(' / '):TR('none set');$('bcnt').textContent=st.bot;
  $('bbest').textContent=st.bot?st.botBest:'--';$('bsnr').textContent=st.bot?st.botSnr:'--';
@@ -499,8 +500,8 @@ function ptsGpx(){
  dl(fbase()+'readings_'+(ST.band||'')+'.gpx',g+'</trkseg></trk></gpx>','application/gpx+xml');
 }
 const SKEYS={fq:'freq',bw:'bw',sf:'sf',cr:'cr',ch:'chans',ln:'lens',hs:'hashSize',bt:'botNames',kw:'keywords',ig:'ignore'};
-function expS(){const o={app:'MeshSpamTracker',v:1};for(const k in SKEYS)o[SKEYS[k]]=$(k).value;dl(fbase()+'settings.json',JSON.stringify(o,null,1),'application/json')}
-function impS(el){const f=el.files[0];if(!f)return;const r=new FileReader();
+function expS(){if(first){alert(TR('The settings of the board have not loaded yet. Wait a few seconds and try again.'));return}const o={app:'MeshSpamTracker',v:1};for(const k in SKEYS)o[SKEYS[k]]=$(k).value;dl(fbase()+'settings.json',JSON.stringify(o,null,1),'application/json')}
+function impS(el){if(first){el.value='';alert(TR('The settings of the board have not loaded yet. Wait a few seconds and try again.'));return}const f=el.files[0];if(!f)return;const r=new FileReader();
  r.onload=()=>{try{const o=JSON.parse(r.result);if(o.app!='MeshSpamTracker')throw 0;for(const k in SKEYS)if(o[SKEYS[k]]!=null)$(k).value=String(o[SKEYS[k]]);matchPre();alert(TR('Settings loaded into the form. Check them, then press Save & restart.'))}catch(e){alert(TR('This is not a MeshSpamTracker settings file'))}el.value=''};
  r.readAsText(f)}
 async function fwUp(){const f=$('fwf').files[0];if(!f){alert(TR('Choose the -update.bin file first'));return}
