@@ -150,7 +150,7 @@ struct RadioId {
   // A message that was heard directly. count = false moves the offset along without adding evidence.
   void learn(uint32_t ms, int foff, uint8_t hop, bool count, int rssi) {
     int b = nearest(ms, foff);
-    if (b >= 0 && iabs(foff - mid(t[b])) > (count ? 20 : 2 * MST_RAD_WIDE)) b = -1;
+    if (b >= 0 && iabs(foff - mid(t[b])) > (count ? MST_RAD_WIDE : 2 * MST_RAD_WIDE)) b = -1;
     if (b < 0) {
       if (!count) return;
       b = 0;

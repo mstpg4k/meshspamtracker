@@ -299,8 +299,14 @@ bool BleLink::tick() {
 
 bool BleLink::readLine(String& out) {
   if (!ok || !secure) return false;
-  if (lineLost) { lineLost = false; line = ""; xStreamBufferReset(in); return false; }
   char c;
+  if (lineLost) {
+    // emptied from this side: a reset would collide with a phone that is writing at this moment
+    lineLost = false;
+    line = "";
+    while (xStreamBufferReceive(in, &c, 1, 0) == 1) {}
+    return false;
+  }
   while (xStreamBufferReceive(in, &c, 1, 0) == 1) {
     if (c == '\r') continue;
     if (c != '\n') {

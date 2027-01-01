@@ -34,7 +34,7 @@
 
 using namespace Adafruit_LittleFS_Namespace;
 
-#define FW_VERSION "3.8.3"
+#define FW_VERSION "3.8.4"
 #define FW_NAME "MeshSpamTracker"
 
 #ifdef BOARD_WIO_L1
@@ -483,7 +483,7 @@ void cfgDefaults() {
   cfg.bw = 62.5f;
   cfg.sf = 7;
   cfg.cr = 5;
-  cfg.winMin = 30;
+  cfg.winMin = 240;
 }
 
 // Which tracked messages the direct figures, the compass and the map readings follow:
@@ -3049,6 +3049,7 @@ void loop() {
   if (btHeld && millis() - btnDownAt > 8000) {
     btHeld = false;
     btForget();
+    btSet(true);  // the hold has switched Bluetooth on or off on its way: ready for the next phone in any case
     strcpy(flashMsg, tr("FORGOT PHONES"));
     flashUntil = millis() + 2500;
     lastDraw = 0;

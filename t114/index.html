@@ -58,7 +58,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <label data-t="sd6d44">Extra channel key (optional, only for a channel you are a member of; hex or base64)</label><input id="xkey"/></div>
 <div class="card"><h2 data-t="saf55f">Field options</h2>
 <div class="row2"><div><label data-t="sbef62">Automatic new stop every (metres, 0 = off)</label><input id="auto" inputmode="numeric" value="0"/></div>
-<div><label data-t="sbe191">Compass uses readings of the last (minutes)</label><input id="win" inputmode="numeric" value="30"/></div></div>
+<div><label data-t="sbe191">Compass uses readings of the last (minutes)</label><input id="win" inputmode="numeric" value="240"/></div></div>
 <div id="dayrow" style="display:none"><label data-t="sday">Screen colours (firmware 3.3.0 or newer)</label><select id="day"><option data-t="sday0" value="0">dark (white on black)</option><option data-t="sday1" value="1">daylight (black on white, easier to read in the sun)</option></select></div>
 <div id="aimrow" style="display:none"><label data-t="saim">Compass and direct readings follow (firmware 2.9.0 or newer)</label><input id="aim" inputmode="numeric" value="0"/><div class="hint" data-t="saimh">0 = every tracked message. 1 = bot posts only. 2 = spam only. Or one message length from your list above (for example 64): then only spam of that length counts. Use it when two senders send different lengths, so the arrow follows one of them.</div></div>
 <div id="langrow" style="display:none"><label data-t="slang">Language on the board's screen (firmware 3.8.2 or newer)</label><select id="lang"><option value="en">English</option><option value="pt">Português</option><option value="es">Español</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="it">Italiano</option><option value="pl">Polski</option></select></div>
@@ -88,7 +88,7 @@ small,.hint{color:#999;font-size:12px}#st{font-size:14px;line-height:1.6}
 <div class="hint" data-t="adv" style="margin:14px 0;color:#e7eaf0">Report your findings only to your national radio regulator, or to the police if you believe a crime is involved. Do not publish or share a suspected person's name, address or location, and do not confront anyone. Results are an estimate, not proof.</div>
 <div class="hint" data-t="gcnote" style="text-align:center;opacity:.6">This site counts visits and downloads without cookies and without storing personal data.</div>
 <div class="hint" style="text-align:center"><a href="../privacy.html" data-t="prvl" style="color:#8ab4ff">Privacy and licences</a></div>
-<div class="hint" style="text-align:center;opacity:.6">page build 31 Dec 18:45</div>
+<div class="hint" style="text-align:center;opacity:.6">page build 1 Jan 11:45</div>
 <div id="dlp" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#2563eb;color:#fff;padding:12px 16px;font-weight:600;text-align:center"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -97,7 +97,7 @@ const PRESETS=[['Australia',915.8,250,10,5,2],['Australia (Narrow)',916.575,62.5
 (function(){const sel=$('pre');PRESETS.forEach((p,i)=>{const o=document.createElement('option');o.value=i;o.textContent=p[0]+' · '+p[1]+' MHz SF'+p[3]+' BW'+p[2]+' CR'+p[4];sel.appendChild(o)})})();
 function usePre(){const i=+$('pre').value;if(i>=0){const p=PRESETS[i];$('freq').value=p[1];$('bw').value=String(p[2]);$('sf').value=String(p[3]);$('cr').value=String(p[4])}}
 const KEYS=['freq','bw','sf','cr','chans','lens','hs','bot','kw','ign','xkey','auto','win','logall','flip','bton','beep','aim','day','lang'];
-const LATEST='3.8.2';function verLt(a,b){const x=String(a).split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)<(y[i]||0))return true;if((x[i]||0)>(y[i]||0))return false}return false}
+const LATEST='3.8.4';function verLt(a,b){const x=String(a).split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){if((x[i]||0)<(y[i]||0))return true;if((x[i]||0)>(y[i]||0))return false}return false}
 let capSeen=0,capFail=null,port=null,writer=null,reader=null,buf='',cap=null,capName='',capWait=null,lastStatus=null,filled=false,poll=null,dec=new TextDecoder();
 const NUS='6e400001-b5a3-f393-e0a9-e50e24dcca9e',NUS_RX='6e400002-b5a3-f393-e0a9-e50e24dcca9e',NUS_TX='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
 const HAS_SER='serial' in navigator,HAS_BT='bluetooth' in navigator;
@@ -393,7 +393,7 @@ function langApply(code){
 function langSet(code,keep){
  if(keep){try{localStorage.setItem('mst_lang',code)}catch(e){}}
  if(code=='en'){TR={};langApply('en');return}
- fetch('../lang/t114-'+code+'.json?v=27').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
+ fetch('../lang/t114-'+code+'.json?v=28').then(r=>{if(!r.ok)throw 0;return r.json()}).then(d=>{TR=d;langApply(code)}).catch(()=>{TR={};langApply('en')})}
 (function(){const s=$('langsel');for(const c in LNAMES){const o=document.createElement('option');o.value=c;o.textContent=LNAMES[c];s.appendChild(o)}
  s.onchange=()=>langSet(s.value,true);let c='en';const q=/[?&]lang=([a-z]{2})/.exec(location.search);let sv=null;try{sv=localStorage.getItem('mst_lang')}catch(e){}
  if(q&&LNAMES[q[1]])c=q[1];else if(sv&&LNAMES[sv])c=sv;else for(const l of (navigator.languages||[navigator.language||'en'])){const x=String(l).slice(0,2).toLowerCase();if(LNAMES[x]){c=x;break}}
