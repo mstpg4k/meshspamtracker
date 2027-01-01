@@ -34,7 +34,7 @@
 
 using namespace Adafruit_LittleFS_Namespace;
 
-#define FW_VERSION "3.8.4"
+#define FW_VERSION "3.8.5"
 #define FW_NAME "MeshSpamTracker"
 
 #ifdef BOARD_WIO_L1

@@ -69,7 +69,7 @@ static const char* unitId() {
 #define LED_PIN 35
 #define BTN_PIN 0
 
-#define FW_VERSION "3.8.4"
+#define FW_VERSION "3.8.5"
 #define STOPS_PATH "/stops.bin"
 #define STOPS_MAGIC 0x4D535432UL
 #define LEVELS_MAGIC 0x4D4C5631UL

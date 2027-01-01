@@ -136,6 +136,9 @@ struct AntWatch {
 //  2 or 3 bytes: neither hop 1 nor hop 2 has been seen in another message.
 // Two places are checked because the first repeater of a real message can be far away and new here,
 // while the next one is usually known. A path too short for that is not counted as made up.
+// A single ordinary message of the same length on another channel is not part of the flood. So a
+// channel is listed only after two messages with a made-up start; they may be 20 minutes apart,
+// because slow spam spread over several channels brings each one only about one message in 8 minutes.
 // The pattern also has to hold for MST_FL_HOLD_MS without a break. note() gets the path of every new
 // packet, feed() then the first copy of every group message that has a path.
 #define MST_FL_SLOTS 8
@@ -144,6 +147,8 @@ struct AntWatch {
 #define MST_FL_MIN 8
 #define MST_FL_HOLD_MS 120000UL
 #define MST_FL_CH 8
+#define MST_FL_CH_WIN_MS 1200000UL  // a channel belongs to a flood when it carried this many messages with a
+#define MST_FL_CH_MIN 2              // made-up start in this time
 #define MST_FL_STEP 3     // a step between 1-byte ids is known when seen in this many messages, itself included
 #define MST_FL_ID 2       // the same for a 2 or 3-byte id
 #define MST_FL_IDS 8192   // bytes, four 2-bit counters each
@@ -257,25 +262,29 @@ struct FloodWatch {
     if (!s.used) return false;
     uint8_t seen[32];
     memset(seen, 0, sizeof(seen));
-    uint8_t cc[MST_FL_CH], cn[MST_FL_CH];
+    uint8_t cc[MST_FL_RING], cn[MST_FL_RING];
     int n = 0, d = 0, m = 0, nc = 0;
     uint32_t oldest = 0;
     for (int i = 0; i < s.n; i++) {
       uint32_t age = ms - s.ms[i];
+      if (age > MST_FL_CH_WIN_MS) continue;
+      bool mu = madeUp(s, i);
+      if (mu) {
+        int j = 0;
+        while (j < nc && cc[j] != s.chan[i]) j++;
+        if (j < nc) cn[j]++;
+        else {
+          cc[nc] = s.chan[i];
+          cn[nc++] = 1;
+        }
+      }
       if (age > MST_FL_WIN_MS) continue;
       n++;
-      if (madeUp(s, i)) m++;
+      if (mu) m++;
       if (age > oldest) oldest = age;
       if (!(seen[s.hop[i] >> 3] & (1 << (s.hop[i] & 7)))) {
         seen[s.hop[i] >> 3] |= (uint8_t)(1 << (s.hop[i] & 7));
         d++;
-      }
-      int j = 0;
-      while (j < nc && cc[j] != s.chan[i]) j++;
-      if (j < nc) cn[j]++;
-      else if (nc < MST_FL_CH) {
-        cc[nc] = s.chan[i];
-        cn[nc++] = 1;
       }
     }
     if (n < MST_FL_MIN || d * 4 < n * 3 || m * 4 < n * 3) return false;
@@ -293,7 +302,9 @@ struct FloodWatch {
         cc[b] = cc[b - 1];
         cc[b - 1] = t;
       }
-    while (nc > 1 && cn[nc - 1] * 12 < n) nc--;  // one stray message does not make a channel part of it
+    // one stray message does not make a channel part of it, unless no channel has more than one
+    while (nc > 1 && cn[nc - 1] < MST_FL_CH_MIN && cn[0] >= MST_FL_CH_MIN) nc--;
+    if (nc > MST_FL_CH) nc = MST_FL_CH;
     g.nch = (uint8_t)nc;
     memcpy(g.ch, cc, nc);
     return true;
